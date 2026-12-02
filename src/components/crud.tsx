@@ -1,5 +1,5 @@
 // Peças repetidas nas telas de cadastro: diálogo de formulário e campo com botão de copiar.
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,9 +41,24 @@ export function DialogoFormulario({
   aoEnviar: React.FormEventHandler<HTMLFormElement>
   children: ReactNode
 }) {
+  // O diálogo abre pelo estado da página, sem o DialogTrigger, e o Radix só devolve o foco ao gatilho dele: ao
+  // fechar, o foco caía no <body>, e quem usa o teclado voltava para o começo da página. Aqui ele volta ao
+  // botão que abriu o formulário (o "Novo..." ou o lápis da linha), se o botão ainda estiver na tela.
+  const origem = useRef<Element | null>(null)
   return (
     <Dialog open={aberto} onOpenChange={(abrir) => !abrir && aoFechar()}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
+      <DialogContent
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md"
+        onOpenAutoFocus={() => {
+          origem.current = document.activeElement
+        }}
+        onCloseAutoFocus={(evento) => {
+          const botao = origem.current
+          if (!(botao instanceof HTMLElement) || !botao.isConnected || botao === document.body) return
+          evento.preventDefault()
+          botao.focus()
+        }}
+      >
         <form noValidate onSubmit={aoEnviar} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>{titulo}</DialogTitle>
