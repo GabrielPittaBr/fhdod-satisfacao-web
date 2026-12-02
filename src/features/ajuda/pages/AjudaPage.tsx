@@ -31,24 +31,36 @@ function TopicoDosIndicadores({ assunto }: { assunto: AssuntoDaAjuda }) {
   )
 }
 
+/** Os itens do menu de quem lê, nos mesmos grupos e com os mesmos títulos do menu. */
 function SecaoMenu() {
   const permissoes = useSessao((s) => s.sessao?.permissoes ?? SEM_PERMISSOES)
   return (
-    <ul className="grid gap-3">
-      {gruposDoMenu(permissoes)
-        .flat()
-        .map(({ para, rotulo, descricao, icone: Icone }) => (
-          <li key={para} className="flex max-w-[70ch] gap-3">
-            <Icone aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
-            <p className="text-muted-foreground">
-              <Link to={para} className={classeDoLink}>
-                {rotulo}
-              </Link>
-              : {descricao}
-            </p>
-          </li>
-        ))}
-    </ul>
+    <div className="grid gap-5">
+      <Topico>
+        <p>
+          No computador, o menu fica à esquerda; no celular, no botão de menu, no alto da tela. Ele mostra só
+          o que o seu perfil pode abrir, em grupos:
+        </p>
+      </Topico>
+      {gruposDoMenu(permissoes).map(({ titulo, itens }) => (
+        <div key={titulo ?? 'fim'} className="grid gap-2">
+          {titulo && <h3 className="font-semibold">{titulo}</h3>}
+          <ul className="grid gap-3">
+            {itens.map(({ para, rotulo, descricao, icone: Icone }) => (
+              <li key={para} className="flex max-w-[70ch] gap-3">
+                <Icone aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
+                <p className="text-muted-foreground">
+                  <Link to={para} className={classeDoLink}>
+                    {rotulo}
+                  </Link>
+                  : {descricao}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
   )
 }
 

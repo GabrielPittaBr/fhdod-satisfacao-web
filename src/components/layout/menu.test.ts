@@ -1,41 +1,65 @@
 import { describe, expect, it } from 'vitest'
 import { PERMISSOES_DOS_PERFIS } from '@/test/permissoes-dos-perfis'
-import { gruposDoMenu } from './menu'
+import { gruposDoMenu, MENU } from './menu'
 
-const rotulos = (permissoes: Parameters<typeof gruposDoMenu>[0]) =>
-  gruposDoMenu(permissoes).map((grupo) => grupo.map((item) => item.rotulo))
+/** Os grupos que a pessoa vê, cada um com o título (ou `null`, o da Ajuda) e os rótulos dos itens. */
+const menuDe = (permissoes: Parameters<typeof gruposDoMenu>[0]) =>
+  gruposDoMenu(permissoes).map((grupo) => [grupo.titulo ?? null, grupo.itens.map((item) => item.rotulo)])
 
 describe('menu do painel', () => {
+  it('cada perfil vê os grupos com os itens das suas permissões, na ordem do menu', () => {
+    expect(menuDe(PERMISSOES_DOS_PERFIS.SUPER_ADMIN)).toEqual([
+      ['Resultados', ['Indicadores', 'Respostas', 'Pedidos de retorno']],
+      ['Pesquisa', ['Setores e perguntas', 'Categorias e turnos']],
+      ['Administração', ['Usuários', 'Telas de TV']],
+      [null, ['Ajuda']],
+    ])
+    expect(menuDe(PERMISSOES_DOS_PERFIS.GESTOR)).toEqual([
+      ['Resultados', ['Indicadores', 'Respostas']],
+      ['Pesquisa', ['Setores e perguntas']],
+      [null, ['Ajuda']],
+    ])
+    expect(menuDe(PERMISSOES_DOS_PERFIS.OUVIDORIA)).toEqual([
+      ['Resultados', ['Indicadores', 'Respostas', 'Pedidos de retorno']],
+      [null, ['Ajuda']],
+    ])
+    expect(menuDe(PERMISSOES_DOS_PERFIS.VISUALIZADOR)).toEqual([
+      ['Resultados', ['Indicadores']],
+      [null, ['Ajuda']],
+    ])
+  })
+
+  it('o grupo sem nenhum item visível não aparece', () => {
+    expect(menuDe(['turnos:gerenciar'])).toEqual([
+      ['Pesquisa', ['Categorias e turnos']],
+      [null, ['Ajuda']],
+    ])
+    expect(menuDe(['tvwall:gerenciar']).map(([titulo]) => titulo)).toEqual(['Administração', null])
+  })
+
   it.each(Object.entries(PERMISSOES_DOS_PERFIS))(
-    'a Ajuda aparece no fim do menu para %s',
+    'a Ajuda aparece uma vez, no fim e sem título, para %s',
     (_, permissoes) => {
-      const grupos = rotulos(permissoes)
-      expect(grupos.at(-1)).toEqual(['Ajuda'])
-      expect(grupos.flat().filter((rotulo) => rotulo === 'Ajuda')).toHaveLength(1)
+      const grupos = menuDe(permissoes)
+      expect(grupos.at(-1)).toEqual([null, ['Ajuda']])
+      expect(grupos.flatMap(([, rotulos]) => rotulos).filter((rotulo) => rotulo === 'Ajuda')).toHaveLength(1)
     },
   )
 
   it('a Ajuda não exige permissão: aparece até sem nenhuma', () => {
-    expect(rotulos([])).toEqual([['Ajuda']])
+    expect(menuDe([])).toEqual([[null, ['Ajuda']]])
   })
 
-  it('os outros itens seguem a lista de permissões, e basta uma delas', () => {
-    expect(rotulos(PERMISSOES_DOS_PERFIS.VISUALIZADOR)).toEqual([['Indicadores'], ['Ajuda']])
-    expect(rotulos(PERMISSOES_DOS_PERFIS.GESTOR)).toEqual([
-      ['Indicadores', 'Respostas'],
-      ['Setores e perguntas'],
-      ['Ajuda'],
-    ])
-    expect(rotulos(PERMISSOES_DOS_PERFIS.OUVIDORIA)).toEqual([
-      ['Indicadores', 'Respostas', 'Pedidos de retorno'],
-      ['Ajuda'],
-    ])
-    expect(rotulos(PERMISSOES_DOS_PERFIS.SUPER_ADMIN).flat()).toHaveLength(8)
+  it('só o último grupo não tem título, e os títulos não se repetem', () => {
+    const titulos = MENU.map((grupo) => grupo.titulo)
+    expect(titulos.at(-1)).toBeUndefined()
+    expect(titulos.slice(0, -1).every(Boolean)).toBe(true)
+    expect(new Set(titulos).size).toBe(titulos.length)
   })
 
-  it('cada item diz para que serve, o texto que a Ajuda mostra', () => {
-    for (const item of gruposDoMenu(PERMISSOES_DOS_PERFIS.SUPER_ADMIN).flat()) {
-      expect(item.descricao.length).toBeGreaterThan(20)
-    }
+  it('cada item diz para que serve, o texto que a Ajuda mostra, e tem um endereço só dele', () => {
+    const itens = MENU.flatMap((grupo) => grupo.itens)
+    for (const item of itens) expect(item.descricao.length).toBeGreaterThan(20)
+    expect(new Set(itens.map((item) => item.para)).size).toBe(itens.length)
   })
 })
