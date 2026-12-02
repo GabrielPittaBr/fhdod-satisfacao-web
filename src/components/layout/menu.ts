@@ -4,6 +4,7 @@ import {
   Building2,
   ChartColumn,
   CircleQuestionMark,
+  Clock,
   MessagesSquare,
   PhoneCall,
   Tags,
@@ -74,12 +75,20 @@ export const MENU: GrupoDoMenu[] = [
         permissoes: ['setores:gerenciar', 'perguntas:gerenciar'],
       },
       {
-        para: '/painel/cadastros',
-        rotulo: 'Categorias e turnos',
+        para: '/painel/categorias',
+        rotulo: 'Categorias',
         icone: Tags,
         descricao:
-          'As etapas do atendimento (como Recepção e Enfermagem), que comparam os setores, e os turnos que o paciente escolhe na pesquisa.',
-        permissoes: ['categorias:gerenciar', 'turnos:gerenciar'],
+          'As etapas do atendimento, como Recepção e Enfermagem. Cada pergunta tem a sua, e é por elas que os indicadores comparam os setores.',
+        permissoes: ['categorias:gerenciar'],
+      },
+      {
+        para: '/painel/turnos',
+        rotulo: 'Turnos',
+        icone: Clock,
+        descricao:
+          'Os turnos do atendimento, como Manhã e Noite, com os horários: o paciente escolhe o seu na pesquisa, e o totem escolhe sozinho pela hora.',
+        permissoes: ['turnos:gerenciar'],
       },
     ],
   },

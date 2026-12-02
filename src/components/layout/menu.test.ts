@@ -10,7 +10,7 @@ describe('menu do painel', () => {
   it('cada perfil vê os grupos com os itens das suas permissões, na ordem do menu', () => {
     expect(menuDe(PERMISSOES_DOS_PERFIS.SUPER_ADMIN)).toEqual([
       ['Resultados', ['Indicadores', 'Respostas', 'Pedidos de retorno']],
-      ['Pesquisa', ['Setores e perguntas', 'Categorias e turnos']],
+      ['Pesquisa', ['Setores e perguntas', 'Categorias', 'Turnos']],
       ['Administração', ['Usuários', 'Telas de TV']],
       [null, ['Ajuda']],
     ])
@@ -31,10 +31,26 @@ describe('menu do painel', () => {
 
   it('o grupo sem nenhum item visível não aparece', () => {
     expect(menuDe(['turnos:gerenciar'])).toEqual([
-      ['Pesquisa', ['Categorias e turnos']],
+      ['Pesquisa', ['Turnos']],
       [null, ['Ajuda']],
     ])
     expect(menuDe(['tvwall:gerenciar']).map(([titulo]) => titulo)).toEqual(['Administração', null])
+  })
+
+  it('categorias e turnos são itens separados, cada um com a sua permissão', () => {
+    expect(menuDe(['categorias:gerenciar'])).toEqual([
+      ['Pesquisa', ['Categorias']],
+      [null, ['Ajuda']],
+    ])
+    const pesquisa = MENU.find((grupo) => grupo.titulo === 'Pesquisa')!.itens
+    expect(pesquisa.find((item) => item.rotulo === 'Categorias')).toMatchObject({
+      para: '/painel/categorias',
+      permissoes: ['categorias:gerenciar'],
+    })
+    expect(pesquisa.find((item) => item.rotulo === 'Turnos')).toMatchObject({
+      para: '/painel/turnos',
+      permissoes: ['turnos:gerenciar'],
+    })
   })
 
   it.each(Object.entries(PERMISSOES_DOS_PERFIS))(

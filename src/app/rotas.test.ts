@@ -38,6 +38,24 @@ function permissoesDa(rota: RouteObject): Permissao[] | undefined {
 }
 
 describe('rotas do painel', () => {
+  it.each([
+    ['/painel/categorias', 'categorias', ['categorias:gerenciar']],
+    ['/painel/turnos', 'turnos', ['turnos:gerenciar']],
+  ])('%s abre a página própria, só para quem tem a permissão', async (endereco, caminho, permissoes) => {
+    const estado = await abrir(endereco)
+    expect(estado.location.pathname).toBe(endereco)
+    expect(pagina(estado).path).toBe(caminho)
+    expect(permissoesDa(pagina(estado))).toEqual(permissoes)
+  })
+
+  it('/painel/cadastros, o endereço antigo, leva a /painel/categorias e sai do histórico', async () => {
+    const estado = await abrir('/painel/cadastros')
+    expect(estado.location.pathname).toBe('/painel/categorias')
+    expect(estado.historyAction).toBe('REPLACE')
+    expect(pagina(estado).path).toBe('categorias')
+    expect(permissoesDa(pagina(estado))).toEqual(['categorias:gerenciar'])
+  })
+
   it.each(MENU.flatMap((grupo) => grupo.itens).map((item) => [item.rotulo, item] as const))(
     'o item "%s" do menu abre uma página do painel com as mesmas permissões',
     async (_, item) => {
