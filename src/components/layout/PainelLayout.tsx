@@ -136,7 +136,12 @@ function MenuDoUsuario() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-auto min-h-11 max-w-full gap-2 px-2 py-1 text-left">
+        {/* encolhe e corta o nome quando não cabe, como no celular com o texto em 130%: sem isso, o cabeçalho
+            passava da largura da tela e o navegador encolhia a página inteira */}
+        <Button
+          variant="ghost"
+          className="h-auto min-h-11 max-w-full min-w-0 shrink gap-2 px-2 py-1 text-left"
+        >
           <span className="min-w-0">
             <span className="block truncate font-semibold">{usuario.nome}</span>
             <span className="block truncate text-xs font-normal text-muted-foreground">
