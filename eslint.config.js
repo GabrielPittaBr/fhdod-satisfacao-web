@@ -23,7 +23,7 @@ export default defineConfig([
   },
   {
     // Código gerado pelo shadcn/ui (componentes e variantes no mesmo arquivo) e a tabela de rotas.
-    files: ['src/components/ui/**', 'src/app/router.tsx'],
+    files: ['src/components/ui/**', 'src/app/rotas.tsx'],
     rules: { 'react-refresh/only-export-components': 'off' },
   },
 ])

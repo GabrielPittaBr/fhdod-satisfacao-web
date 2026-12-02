@@ -1,5 +1,5 @@
 import { lazy, type ReactNode } from 'react'
-import { createBrowserRouter, Navigate } from 'react-router'
+import { Navigate, type RouteObject } from 'react-router'
 import type { Permissao } from '@/lib/api/tipos'
 import { ErroInesperado, NaoEncontrada, Raiz } from './Raiz'
 
@@ -28,7 +28,11 @@ const com = (permissoes: Permissao[], pagina: ReactNode) => (
   <ExigePermissao permissoes={permissoes}>{pagina}</ExigePermissao>
 )
 
-export const router = createBrowserRouter([
+/**
+ * As rotas do site, fora do `createBrowserRouter` (em `router.ts`) para os testes abrirem cada endereço num
+ * roteador em memória.
+ */
+export const rotas: RouteObject[] = [
   {
     element: <Raiz />,
     errorElement: <ErroInesperado />,
@@ -73,4 +77,4 @@ export const router = createBrowserRouter([
       { path: '*', element: <NaoEncontrada /> },
     ],
   },
-])
+]
