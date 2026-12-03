@@ -3,7 +3,7 @@
 // e que o navegador manda sozinho às rotas de /api/v1/auth.
 import { api, pedir, pedirArquivo, type Resultado } from '@/lib/api/cliente'
 import { ErroApi } from '@/lib/api/erro'
-import type { Sessao } from '@/lib/api/tipos'
+import type { CorpoDe, Sessao } from '@/lib/api/tipos'
 import { queryClient } from '@/lib/query-client'
 import { useSessao } from '@/stores/sessao'
 
@@ -107,8 +107,11 @@ export async function sair() {
   }
 }
 
-/** PATCH /auth/senha e, depois, o /auth/me de novo: o `trocarSenha` volta falso. */
-export async function trocarSenha(corpo: { senhaAtual: string; novaSenha: string }) {
+/**
+ * PATCH /auth/senha e, depois, o /auth/me de novo: o `trocarSenha` volta falso. No primeiro acesso, o corpo vai
+ * sem `senhaAtual`: a API aceita enquanto a conta está com a senha provisória.
+ */
+export async function trocarSenha(corpo: CorpoDe<'/api/v1/auth/senha', 'patch'>) {
   await pedirComToken((headers) => api.PATCH('/api/v1/auth/senha', { headers, body: corpo }))
   const sessao = await comToken(buscarSessao)
   useSessao.getState().definir(useSessao.getState().token ?? '', sessao)
