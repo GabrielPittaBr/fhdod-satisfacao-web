@@ -21,6 +21,12 @@ describe('seções da Ajuda', () => {
     expect(ids(PERMISSOES_DOS_PERFIS.GESTOR)).not.toContain('retornos')
   })
 
+  it('o registro de ações só para quem vê o registro: o Super Admin e o Gestor', () => {
+    expect(ids(['auditoria:ver'])).toContain('registro')
+    expect(ids(PERMISSOES_DOS_PERFIS.OUVIDORIA)).not.toContain('registro')
+    expect(ids(PERMISSOES_DOS_PERFIS.VISUALIZADOR)).not.toContain('registro')
+  })
+
   it('cada perfil vê os assuntos das suas permissões, na ordem da página', () => {
     expect(ids(PERMISSOES_DOS_PERFIS.SUPER_ADMIN)).toEqual([
       'menu',
@@ -30,6 +36,7 @@ describe('seções da Ajuda', () => {
       'exportacoes',
       'senha',
       'tv',
+      'registro',
       'contato',
     ])
     expect(ids(PERMISSOES_DOS_PERFIS.GESTOR)).toEqual([
@@ -38,6 +45,7 @@ describe('seções da Ajuda', () => {
       'pesquisa',
       'exportacoes',
       'senha',
+      'registro',
       'contato',
     ])
     expect(ids(PERMISSOES_DOS_PERFIS.OUVIDORIA)).toEqual([
