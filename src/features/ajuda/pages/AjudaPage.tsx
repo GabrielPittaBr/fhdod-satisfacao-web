@@ -140,6 +140,12 @@ function SecaoPesquisa() {
       </Topico>
       <Topico>
         <p>
+          Nas perguntas de rostinhos, a nota 1 (Muito ruim) ou 2 (Ruim) abre a pergunta &quot;Quer contar o
+          que não foi bom?&quot;, com uma caixa de texto. Escrever é opcional, e a pessoa pode pular. O que
+          ela escreve aparece em Respostas, no detalhe da avaliação, abaixo da nota da pergunta. Até qual nota
+          a pesquisa pergunta é uma configuração do sistema.
+        </p>
+        <p>
           No fim, o paciente pode deixar um comentário e um telefone para o hospital retornar. No totem, o
           telefone só é oferecido quando a avaliação é baixa.
         </p>
