@@ -81,6 +81,7 @@ export const ROTULO_ACAO: Record<AcaoDaAuditoria, string> = {
   edicao_de_turno: 'Editou o turno',
   criacao_de_tela_de_tv: 'Criou a tela de TV',
   alteracao_de_status_de_tela_de_tv: 'Mudou a situação da tela de TV',
+  exclusao_de_tela_de_tv: 'Excluiu a tela de TV',
 }
 
 /** O nome de cada campo em "O que mudou". Tipado pelo enum do contrato, como as ações. */

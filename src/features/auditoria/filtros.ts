@@ -49,7 +49,10 @@ export const GRUPOS_DE_ACOES: readonly { titulo: string; acoes: readonly AcaoDaA
     titulo: 'Categorias e turnos',
     acoes: ['criacao_de_categoria', 'edicao_de_categoria', 'criacao_de_turno', 'edicao_de_turno'],
   },
-  { titulo: 'Telas de TV', acoes: ['criacao_de_tela_de_tv', 'alteracao_de_status_de_tela_de_tv'] },
+  {
+    titulo: 'Telas de TV',
+    acoes: ['criacao_de_tela_de_tv', 'alteracao_de_status_de_tela_de_tv', 'exclusao_de_tela_de_tv'],
+  },
 ]
 
 // Um valor que a API não conhece (endereço digitado ou cortado à mão) vale como "todos", em vez de virar erro.
