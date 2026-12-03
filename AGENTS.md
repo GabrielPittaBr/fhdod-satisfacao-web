@@ -48,7 +48,7 @@ Os merges antigos do histórico (`feat/painel`, `feat/tv-wall`...) são de antes
 O mesmo da API: [Conventional Commits](https://www.conventionalcommits.org/pt-br/), `tipo(escopo): descrição`.
 
 - **Tipo em inglês:** `feat` (funcionalidade), `fix` (correção), `docs` (documentação), `chore` (configuração e manutenção), `style` (formatação, sem mudar comportamento), `refactor` (reorganização, sem mudar comportamento), `test` (testes) e `ci` (pipeline).
-- **Escopo:** o assunto afetado, com o mesmo nome da pasta em `src/features/` (`auth`, `pesquisa`, `dashboard`, `respostas`, `contatos`, `setores`, `perguntas`, `cadastros`, `usuarios`, `tv-wall`, `ajuda`). Mudanças fora das features usam a área (`api` para `src/lib/api/`, `ui`, `totem`, `tickets`, `registros`); mudanças que tocam o projeto inteiro ficam sem escopo.
+- **Escopo:** o assunto afetado, com o mesmo nome da pasta em `src/features/` (`auth`, `pesquisa`, `dashboard`, `respostas`, `contatos`, `setores`, `perguntas`, `cadastros`, `usuarios`, `tv-wall`, `auditoria`, `ajuda`). Mudanças fora das features usam a área (`api` para `src/lib/api/`, `ui`, `totem`, `tickets`, `registros`); mudanças que tocam o projeto inteiro ficam sem escopo.
 - **Descrição em português**, curta, começando com letra minúscula e sem ponto final. Se o porquê não for óbvio, explique no corpo do commit.
 
 | Exemplo | Quando |
@@ -176,13 +176,14 @@ As decisões dos registros de 10/11 e 11/11 valem para toda tela nova ou alterad
   | --- | --- |
   | Resultados | Indicadores, Respostas, Pedidos de retorno |
   | Pesquisa | Setores e perguntas, Categorias (`/painel/categorias`), Turnos (`/painel/turnos`) |
-  | Administração | Usuários, Telas de TV |
+  | Administração | Usuários, Telas de TV, Registro de ações (`/painel/auditoria`) |
   | Sem título, no fim | Ajuda |
 
   - Item novo entra no grupo do assunto dele, com a `descricao` que a Ajuda mostra, e a rota dele pede as mesmas permissões do item: o `src/app/rotas.test.ts` abre cada item do menu num roteador em memória e confere.
   - Cada lista do `<nav>` é rotulada pelo título do grupo (`aria-labelledby`). Os grupos rolam sozinhos quando não cabem na altura da tela, e a Ajuda fica sempre à vista, embaixo deles.
   - Categorias e turnos têm uma página cada (`features/cadastros/pages/`). O endereço de antes, `/painel/cadastros`, leva às categorias pelo `loader` da rota, com o `replace` do React Router: o "Voltar" não cai de novo nele.
 - **Ajuda do painel (`/painel/ajuda`):** o último item do menu, o único que não exige permissão (`menu.ts`, em `components/layout/`). Cada seção aparece pela lista de permissões de quem lê (`features/ajuda/secoes.ts`); o menu, a senha e o contato são de todos. A seção dos indicadores usa os mesmos textos do dashboard, e a da TV tem o passo a passo de colocar a tela no ar, que também aparece na janela do link e no "Como colocar na TV" de Telas de TV. Item novo no menu ganha a `descricao` que a Ajuda mostra.
+- **Registro de ações (`/painel/auditoria`):** para quem tem `auditoria:ver` (o Super Admin e o Gestor), mostra o que o `GET /auditoria` devolve; quem decide o que cada um vê, e se o IP vem, é a API. Cada ação se lê como frase, com o dia e a hora de Brasília (`dataHoraDeBrasilia`, em `lib/format.ts`). Os nomes das ações e dos campos ficam em `lib/rotulos.ts`, tipados pelos enums do contrato: ação nova na API quebra o `pnpm typecheck` até ganhar nome. Os filtros moram no endereço, como os do dashboard (`features/auditoria/filtros.ts`).
 - **Ajuda dos indicadores:** o "?" de cada bloco do dashboard (`Ajuda`, que abre com clique, toque ou teclado) e o guia "Como ler os indicadores" usam os textos de `src/features/dashboard/ajuda.ts`. Eles descrevem as contas da API. Mudou uma regra lá (NPS, nota baixa, ranking), mude o texto aqui.
 - **Fonte:** Lexend, que tem o zero sem corte (importa na escala de 0 a 10).
 - **Texto:** o paciente nunca vê termos internos ("NPS", "classificação baixa", "detrator"); frases curtas, tratando por "você", sem siglas. No painel, os números vêm explicados, e o NPS aparece sempre com o número de respostas ao lado.

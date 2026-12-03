@@ -66,7 +66,7 @@ O paciente avalia o atendimento pelo celular, lendo o QR Code do setor, ou pelo 
 | | Área | Para quem | O que faz |
 | :---: | --- | --- | --- |
 | 📱 | **Pesquisa** | O paciente, no celular, no tablet e no totem | Pelo QR Code do setor ou pelo link geral (`/avaliar`), em que a pessoa escolhe os setores. Os rostinhos de 1 a 5 e a nota de 0 a 10, com comentário e telefone para retorno opcionais. No totem, reinicia sozinha para o próximo paciente |
-| 📊 | **Painel** | A gestão, no computador e no celular | Indicadores em seções (visão geral, desempenho, comparação entre setores e comentários), com ajuda em cada um; respostas, pedidos de retorno, cadastros, usuários, telas de TV e exportações. O menu de cada perfil fica em grupos (Resultados, Pesquisa e Administração), com a Ajuda no fim |
+| 📊 | **Painel** | A gestão, no computador e no celular | Indicadores em seções (visão geral, desempenho, comparação entre setores e comentários), com ajuda em cada um; respostas, pedidos de retorno, cadastros, usuários, telas de TV, exportações e o registro de ações (quem fez o quê e quando). O menu de cada perfil fica em grupos (Resultados, Pesquisa e Administração), com a Ajuda no fim |
 | 📺 | **TV Wall** | A recepção, numa TV em tela cheia | Os números do mês em três visões que se leem de longe, sem ninguém tocar na tela, renovados a cada 30 segundos e sem nenhum dado pessoal |
 | ♿ | **Acessibilidade** | Quem usa a pesquisa, o login e o painel | O menu "Acessibilidade" no topo, com o tamanho do texto em três níveis e a tradução para Libras pelo VLibras, do governo federal |
 
@@ -128,7 +128,8 @@ O `pnpm dev` repassa tudo o que começa com `/api` para a API em `http://localho
 | Endereço | O que abre |
 | --- | --- |
 | <http://localhost:5173/login> | O painel: entre com uma das contas abaixo |
-| <http://localhost:5173/painel/ajuda> | A Ajuda do painel, para todos os perfis: o menu, os indicadores, a pesquisa, a senha, como colocar a TV no ar e o contato de quem desenvolveu o sistema |
+| <http://localhost:5173/painel/ajuda> | A Ajuda do painel, para todos os perfis: o menu, os indicadores, a pesquisa, a senha, como colocar a TV no ar, o registro de ações e o contato de quem desenvolveu o sistema |
+| <http://localhost:5173/painel/auditoria> | O registro de ações, no grupo Administração do menu: quem fez o quê no painel e quando, com o antes e o depois de cada mudança. O Super Admin vê tudo, com o IP; o Gestor, as ações das pessoas dos seus setores |
 | <http://localhost:5173/painel/categorias> e <http://localhost:5173/painel/turnos> | As categorias e os turnos, cada um na sua página, no grupo Pesquisa do menu (só o Super Admin). O endereço de antes, `/painel/cadastros`, leva às categorias |
 | <http://localhost:5173/avaliar> | A pesquisa geral, no lugar do link do Google Forms: a pessoa escolhe os setores e responde só as perguntas deles |
 | <http://localhost:5173/s/pronto-atendimento> | A pesquisa do setor, para onde o QR Code leva |
