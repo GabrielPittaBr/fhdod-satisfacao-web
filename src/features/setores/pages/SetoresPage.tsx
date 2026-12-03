@@ -11,6 +11,7 @@ import { Bloco, Consulta, Pagina } from '@/components/layout/Pagina'
 import { Button } from '@/components/ui/button'
 import { enderecoDasPerguntas } from '@/features/perguntas/setor'
 import type { Setor } from '@/lib/api/tipos'
+import { linkDaPesquisaGeral } from '@/lib/links'
 import { aplicarErroDaApi, useSalvar } from '@/lib/salvar'
 import { usePode } from '@/stores/sessao'
 import { alterarStatusSetor, criarSetor, editarSetor, listarSetores } from '../api'
@@ -99,7 +100,7 @@ function Formulario({ setor, aoFechar }: { setor: Setor | null; aoFechar: () => 
  */
 function LinkGeral() {
   const [aberto, setAberto] = useState(false)
-  const link = `${window.location.origin}/avaliar`
+  const link = linkDaPesquisaGeral()
   return (
     <Bloco
       titulo="Link geral da pesquisa"

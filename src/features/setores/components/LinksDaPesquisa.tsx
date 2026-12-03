@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { Setor } from '@/lib/api/tipos'
 import { useVoltaDoFoco } from '@/lib/foco'
+import { linkParaLer } from '@/lib/links'
 
 /**
  * Links e QR Code de uma pesquisa (a de um setor ou a geral), com a folha pronta para imprimir e colar na
@@ -66,7 +67,7 @@ export function LinksDaPesquisa({
           <p>{convite}</p>
           <QRCodeSVG value={link} size={340} marginSize={2} />
           <p>É anônimo e {duracao}.</p>
-          <small>{link.replace(/^https?:\/\//, '')}</small>
+          <small>{linkParaLer(link)}</small>
         </div>,
         document.body,
       )}
