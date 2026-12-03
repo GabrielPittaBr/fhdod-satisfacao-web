@@ -245,7 +245,7 @@ export default function TvPage() {
     return (
       <Mensagem
         titulo="Esta tela não está ativa"
-        texto="O link pode estar incompleto ou a tela foi desativada. Peça um novo link a quem administra o sistema."
+        texto="O link pode estar incompleto, ou a tela foi desativada ou excluída. Peça um novo link a quem administra o sistema."
       />
     )
   }
