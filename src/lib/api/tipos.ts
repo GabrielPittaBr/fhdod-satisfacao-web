@@ -93,6 +93,22 @@ export type ItemResposta = Contrato['ItemResposta']
 export type RespostaDetalhe = Contrato['RespostaDetalhe']
 export type PedidoRetorno = Contrato['PedidoRetorno']
 
+// ---------- Registro de ações: do contrato gerado ----------
+
+/** O que aconteceu. Cada ação tem o seu nome em `ROTULO_ACAO`, de `src/lib/rotulos.ts`. */
+export type AcaoDaAuditoria = Contrato['AcaoDaAuditoria']
+/** O campo que uma ação mudou. Cada campo tem o seu nome em `ROTULO_CAMPO`, de `src/lib/rotulos.ts`. */
+export type CampoDaMudanca = Contrato['CampoDaMudanca']
+/** Uma linha do registro: quem fez, o quê, sobre o quê, o que mudou e quando. O `ip` só vem para o Super Admin. */
+export type AcaoRegistrada = Contrato['AcaoRegistrada']
+/** Um campo com o antes e o depois; numa criação, o `antes` é `null`. */
+export type MudancaDaAcao = Contrato['MudancaDaAcao']
+export type ValorDaMudanca = Contrato['ValorDaMudanca']
+/** Quem aparece no registro, para o filtro "Quem fez". */
+export type PessoaDaAuditoria = Contrato['PessoaDaAuditoria']
+/** O período (dias de Brasília), quem fez, a ação, o setor e a página. */
+export type FiltrosAuditoria = ConsultaDe<'/api/v1/auditoria'>
+
 // ---------- TV Wall: do contrato gerado ----------
 
 /** Uma TV do hospital. O token do link não volta na lista: só aparece ao criar a tela. */
