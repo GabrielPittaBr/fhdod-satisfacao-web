@@ -1,5 +1,5 @@
 import { lazy, type ReactNode } from 'react'
-import { createBrowserRouter, Navigate } from 'react-router'
+import { Navigate, replace, type RouteObject } from 'react-router'
 import type { Permissao } from '@/lib/api/tipos'
 import { ErroInesperado, NaoEncontrada, Raiz } from './Raiz'
 
@@ -16,7 +16,8 @@ const RespostasPage = lazy(() => import('@/features/respostas/pages/RespostasPag
 const ContatosPage = lazy(() => import('@/features/contatos/pages/ContatosPage'))
 const SetoresPage = lazy(() => import('@/features/setores/pages/SetoresPage'))
 const PerguntasPage = lazy(() => import('@/features/perguntas/pages/PerguntasPage'))
-const CadastrosPage = lazy(() => import('@/features/cadastros/pages/CadastrosPage'))
+const CategoriasPage = lazy(() => import('@/features/cadastros/pages/CategoriasPage'))
+const TurnosPage = lazy(() => import('@/features/cadastros/pages/TurnosPage'))
 const UsuariosPage = lazy(() => import('@/features/usuarios/pages/UsuariosPage'))
 const TelasTvPage = lazy(() => import('@/features/tv-wall/pages/TelasTvPage'))
 const AjudaPage = lazy(() => import('@/features/ajuda/pages/AjudaPage'))
@@ -28,7 +29,11 @@ const com = (permissoes: Permissao[], pagina: ReactNode) => (
   <ExigePermissao permissoes={permissoes}>{pagina}</ExigePermissao>
 )
 
-export const router = createBrowserRouter([
+/**
+ * As rotas do site, fora do `createBrowserRouter` (em `router.ts`) para os testes abrirem cada endereço num
+ * roteador em memória. As páginas do painel pedem as mesmas permissões dos itens do menu (`menu.ts`).
+ */
+export const rotas: RouteObject[] = [
   {
     element: <Raiz />,
     errorElement: <ErroInesperado />,
@@ -45,6 +50,9 @@ export const router = createBrowserRouter([
         element: <ExigeSessao />,
         children: [
           { path: 'senha', element: <SenhaPage /> },
+          // o endereço de antes da divisão em Categorias e Turnos, para os links salvos continuarem abrindo;
+          // troca o endereço no histórico, e o "Voltar" não cai de novo aqui
+          { path: 'cadastros', loader: () => replace('/painel/categorias') },
           {
             element: <PainelLayout />,
             children: [
@@ -57,10 +65,8 @@ export const router = createBrowserRouter([
                 element: com(['setores:gerenciar', 'perguntas:gerenciar'], <SetoresPage />),
               },
               { path: 'setores/:id/perguntas', element: com(['perguntas:gerenciar'], <PerguntasPage />) },
-              {
-                path: 'cadastros',
-                element: com(['categorias:gerenciar', 'turnos:gerenciar'], <CadastrosPage />),
-              },
+              { path: 'categorias', element: com(['categorias:gerenciar'], <CategoriasPage />) },
+              { path: 'turnos', element: com(['turnos:gerenciar'], <TurnosPage />) },
               { path: 'usuarios', element: com(['usuarios:gerenciar'], <UsuariosPage />) },
               { path: 'tv', element: com(['tvwall:gerenciar'], <TelasTvPage />) },
               // a ajuda é de todos os perfis: cada seção aparece pelas permissões de quem lê
@@ -73,4 +79,4 @@ export const router = createBrowserRouter([
       { path: '*', element: <NaoEncontrada /> },
     ],
   },
-])
+]

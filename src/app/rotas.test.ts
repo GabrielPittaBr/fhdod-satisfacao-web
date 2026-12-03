@@ -1,0 +1,74 @@
+import { isValidElement } from 'react'
+import { createMemoryRouter, type RouteObject } from 'react-router'
+import { afterEach, describe, expect, it } from 'vitest'
+import { MENU } from '@/components/layout/menu'
+import type { Permissao } from '@/lib/api/tipos'
+import { rotas } from './rotas'
+
+type Roteador = ReturnType<typeof createMemoryRouter>
+
+let roteador: Roteador | undefined
+afterEach(() => roteador?.dispose())
+
+const pronto = (r: Roteador) => r.state.initialized && r.state.navigation.state === 'idle'
+
+/** Abre o endereço num roteador em memória, sem desenhar a tela, e espera os redirecionamentos terminarem. */
+async function abrir(endereco: string) {
+  const r = createMemoryRouter(rotas, { initialEntries: [endereco] })
+  roteador = r
+  if (!pronto(r)) {
+    await new Promise<void>((resolve) => {
+      const parar = r.subscribe(() => {
+        if (!pronto(r)) return
+        parar()
+        resolve()
+      })
+    })
+  }
+  return r.state
+}
+
+/** A rota da página que abriu (a última do caminho). */
+const pagina = (estado: Awaited<ReturnType<typeof abrir>>): RouteObject => estado.matches.at(-1)!.route
+
+/** As permissões que a página pede (`ExigePermissao`), ou `undefined` para a página aberta a qualquer sessão. */
+function permissoesDa(rota: RouteObject): Permissao[] | undefined {
+  if (!isValidElement<{ permissoes?: Permissao[] }>(rota.element)) return undefined
+  return rota.element.props.permissoes
+}
+
+describe('rotas do painel', () => {
+  it.each([
+    ['/painel/categorias', 'categorias', ['categorias:gerenciar']],
+    ['/painel/turnos', 'turnos', ['turnos:gerenciar']],
+  ])('%s abre a página própria, só para quem tem a permissão', async (endereco, caminho, permissoes) => {
+    const estado = await abrir(endereco)
+    expect(estado.location.pathname).toBe(endereco)
+    expect(pagina(estado).path).toBe(caminho)
+    expect(permissoesDa(pagina(estado))).toEqual(permissoes)
+  })
+
+  it('/painel/cadastros, o endereço antigo, leva a /painel/categorias e sai do histórico', async () => {
+    const estado = await abrir('/painel/cadastros')
+    expect(estado.location.pathname).toBe('/painel/categorias')
+    expect(estado.historyAction).toBe('REPLACE')
+    expect(pagina(estado).path).toBe('categorias')
+    expect(permissoesDa(pagina(estado))).toEqual(['categorias:gerenciar'])
+  })
+
+  it.each(MENU.flatMap((grupo) => grupo.itens).map((item) => [item.rotulo, item] as const))(
+    'o item "%s" do menu abre uma página do painel com as mesmas permissões',
+    async (_, item) => {
+      const estado = await abrir(item.para)
+      expect(estado.location.pathname).toBe(item.para)
+      expect(pagina(estado).path).not.toBe('*')
+      expect(estado.matches.some((m) => m.route.path === '/painel')).toBe(true)
+      expect(permissoesDa(pagina(estado))).toEqual(item.permissoes)
+    },
+  )
+
+  it('um endereço que não existe no painel continua na página de não encontrada', async () => {
+    const estado = await abrir('/painel/nao-existe')
+    expect(pagina(estado).path).toBe('*')
+  })
+})

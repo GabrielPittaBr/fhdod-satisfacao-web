@@ -165,11 +165,23 @@ As decisões dos registros de 10/11 e 11/11 valem para toda tela nova ou alterad
 
 - **Cores:** o vermelho da marca fica só no logo. Ações em verde-petróleo (`#0A6C6C`), texto em azul-marinho (`#12303F`), avisos em âmbar (`#6E4400` sobre `#FFF1CC`) e erros de formulário em ferrugem (`#A63D00`), nunca em vermelho. As cores do vermelho ao verde (`--nota-1` a `--nota-5`) aparecem só na escala de 1 a 5 e nos indicadores que a repetem. As cores ficam em `src/styles/globals.css`; não crie outras soltas nos componentes.
 - **Rostinhos:** a escala de 1 a 5 usa as ilustrações coloridas do Microsoft Fluent Emoji de `src/assets/emojis/` (licença MIT), nunca ícones de linha (lucide `Smile`, `Frown`...) nem o emoji do sistema. Cada nível tem rosto, texto e cor (1 Muito ruim, 2 Ruim, 3 Regular, 4 Bom, 5 Muito bom), sempre na mesma direção, e o rótulo completo para leitor de tela ("4, Bom"). Os mesmos rostinhos aparecem no painel e na TV.
-- **Acessibilidade:** contraste AA da WCAG em tudo, inclusive sobre as cores da escala. Na pesquisa, botões de no mínimo 48 px e texto de pelo menos 18 px. Navegação completa por teclado, com foco sempre visível, e rótulos para leitor de tela. Respeito a `prefers-reduced-motion`. Contagens regressivas anunciadas ao leitor de tela uma vez só. O zoom do navegador só é bloqueado no totem.
+- **Acessibilidade:** contraste AA da WCAG em tudo, inclusive sobre as cores da escala. Na pesquisa, botões de no mínimo 48 px e texto de pelo menos 18 px. Navegação completa por teclado, com foco sempre visível, e rótulos para leitor de tela. Ao fechar um formulário em diálogo, o foco volta ao botão que o abriu (`DialogoFormulario`, em `components/crud.tsx`). Respeito a `prefers-reduced-motion`. Contagens regressivas anunciadas ao leitor de tela uma vez só. O zoom do navegador só é bloqueado no totem.
 - **Menu "Acessibilidade"** (`MenuAcessibilidade`), no topo do painel, da pesquisa e do login. Fica fora do totem, que tem a própria escala, e da TV.
   - **Tamanho do texto:** em três níveis (100%, 115% e 130%), no `font-size` do `<html>` (`globals.css`). Tudo é em rem, então a página inteira cresce junto. Bloco que precisa se rearrumar com o texto maior usa `@container` (que mede em rem), e não os breakpoints da tela, que não mudam. O que é desenhado em px, como os eixos dos gráficos, usa o `useEscalaDoTexto`.
   - **Libras:** pelo VLibras do governo federal (`src/lib/vlibras.ts`), aberto pelo menu ou pelo botão dele. No celular, o botão flutuante do VLibras fica escondido, porque cobriria as opções da pesquisa.
 - **TV:** só o que se lê de longe e sem tocar. Nada de dica que aparece passando o mouse nem de texto cortado com reticências, porque na TV ninguém interage. Por isso a evolução por semana saiu da rotação (registro de 26/11, o 02). As visões ficam em `features/tv-wall/visoes.ts`, e a troca entre elas é curta (menos de 1,5 s) e respeita o "reduzir movimento".
+- **Menu do painel** (`MENU`, em `components/layout/menu.ts`): grupos com título, no computador e no celular. O `gruposDoMenu` tira os itens que a pessoa não pode abrir, e o grupo que fica vazio não aparece.
+
+  | Grupo | Itens |
+  | --- | --- |
+  | Resultados | Indicadores, Respostas, Pedidos de retorno |
+  | Pesquisa | Setores e perguntas, Categorias (`/painel/categorias`), Turnos (`/painel/turnos`) |
+  | Administração | Usuários, Telas de TV |
+  | Sem título, no fim | Ajuda |
+
+  - Item novo entra no grupo do assunto dele, com a `descricao` que a Ajuda mostra, e a rota dele pede as mesmas permissões do item: o `src/app/rotas.test.ts` abre cada item do menu num roteador em memória e confere.
+  - Cada lista do `<nav>` é rotulada pelo título do grupo (`aria-labelledby`). Os grupos rolam sozinhos quando não cabem na altura da tela, e a Ajuda fica sempre à vista, embaixo deles.
+  - Categorias e turnos têm uma página cada (`features/cadastros/pages/`). O endereço de antes, `/painel/cadastros`, leva às categorias pelo `loader` da rota, com o `replace` do React Router: o "Voltar" não cai de novo nele.
 - **Ajuda do painel (`/painel/ajuda`):** o último item do menu, o único que não exige permissão (`menu.ts`, em `components/layout/`). Cada seção aparece pela lista de permissões de quem lê (`features/ajuda/secoes.ts`); o menu, a senha e o contato são de todos. A seção dos indicadores usa os mesmos textos do dashboard, e a da TV tem o passo a passo de colocar a tela no ar, que também aparece na janela do link e no "Como colocar na TV" de Telas de TV. Item novo no menu ganha a `descricao` que a Ajuda mostra.
 - **Ajuda dos indicadores:** o "?" de cada bloco do dashboard (`Ajuda`, que abre com clique, toque ou teclado) e o guia "Como ler os indicadores" usam os textos de `src/features/dashboard/ajuda.ts`. Eles descrevem as contas da API. Mudou uma regra lá (NPS, nota baixa, ranking), mude o texto aqui.
 - **Fonte:** Lexend, que tem o zero sem corte (importa na escala de 0 a 10).
@@ -236,6 +248,7 @@ Node.js 26 (a versão fica no `.nvmrc`, a mesma da API) e pnpm 12 (a versão fic
 | Regras de negócio, contrato e arquitetura | [Plano de Desenvolvimento](https://github.com/GabrielPittaBr/fhdod-satisfacao-api/blob/develop/docs/Plano%20de%20Desenvolvimento%20-%20FHDOD.md), no repositório da API |
 | Telas, interface, dispositivos e acessibilidade | [`docs/plano-frontend.md`](docs/plano-frontend.md) |
 | Tickets | [`docs/tickets/`](docs/tickets/) e as issues do GitHub |
+| Rotas, guardas de acesso e o menu do painel | [`src/app/rotas.tsx`](src/app/rotas.tsx) (o `createBrowserRouter` fica no `router.ts`), [`src/app/guards.tsx`](src/app/guards.tsx) e [`src/components/layout/menu.ts`](src/components/layout/menu.ts) |
 | Registros das entregas e decisões de interface | [`docs/registros/`](docs/registros/) |
 | Cliente HTTP, tipos gerados do contrato e erro padrão | [`src/lib/api/`](src/lib/api/) e o gerador, em [`scripts/api-tipos.mjs`](scripts/api-tipos.mjs) |
 | Variáveis do ambiente de desenvolvimento | [`.env.example`](.env.example) |

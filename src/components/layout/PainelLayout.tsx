@@ -1,6 +1,6 @@
 import { ChevronDown, KeyRound, LogOut, Menu } from 'lucide-react'
-import { Suspense, useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { Suspense, useEffect, useId, useRef, useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import logo from '@/assets/logo.png'
 import { MenuAcessibilidade } from '@/components/MenuAcessibilidade'
 import { Button } from '@/components/ui/button'
@@ -25,40 +25,103 @@ import { sair } from '@/features/auth/api'
 import { ROTULO_PERFIL } from '@/lib/rotulos'
 import { cn } from '@/lib/utils'
 import { useSessao } from '@/stores/sessao'
-import { gruposDoMenu } from './menu'
+import { gruposDoMenu, type ItemDoMenu } from './menu'
 
 const SEM_PERMISSOES: never[] = []
 
-/** O menu mostra só o que o usuário pode acessar, pela lista de permissões do /auth/me, e a Ajuda, no fim. */
+function ListaDoMenu({
+  itens,
+  rotuladaPor,
+  className,
+  aoNavegar,
+}: {
+  itens: ItemDoMenu[]
+  /** o id do título do grupo, que o leitor de tela lê como o nome da lista */
+  rotuladaPor?: string
+  className?: string
+  aoNavegar?: () => void
+}) {
+  return (
+    <ul aria-labelledby={rotuladaPor} className={cn('grid gap-1', className)}>
+      {itens.map(({ para, rotulo, icone: Icone }) => (
+        <li key={para}>
+          <NavLink
+            to={para}
+            end={para === '/painel'}
+            onClick={aoNavegar}
+            className={({ isActive }) =>
+              cn(
+                'flex min-h-11 items-center gap-3 rounded-lg px-3 text-[0.9375rem] transition-colors',
+                isActive
+                  ? 'bg-secondary font-semibold text-foreground'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+              )
+            }
+          >
+            <Icone aria-hidden className="size-5 shrink-0" />
+            {rotulo}
+          </NavLink>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/**
+ * O menu mostra só o que o usuário pode acessar, pela lista de permissões do /auth/me, em grupos com título, e a
+ * Ajuda, no fim. Quando os grupos não cabem na altura da tela (o texto em 130% num notebook, ou o celular), eles
+ * rolam sozinhos, e a Ajuda continua à vista embaixo deles.
+ */
 function Navegacao({ aoNavegar }: { aoNavegar?: () => void }) {
   const permissoes = useSessao((s) => s.sessao?.permissoes ?? SEM_PERMISSOES)
   const grupos = gruposDoMenu(permissoes)
+  // o menu aparece duas vezes (o lateral e o do celular): cada um com os próprios ids
+  const id = useId()
+  const rolagem = useRef<HTMLDivElement>(null)
+  const { pathname } = useLocation()
+
+  // ao abrir o menu ou trocar de página, o item da página atual fica à vista dentro da rolagem
+  useEffect(() => {
+    const caixa = rolagem.current
+    const ativo = caixa?.querySelector('[aria-current="page"]')
+    if (!caixa || !ativo) return
+    const limites = caixa.getBoundingClientRect()
+    const item = ativo.getBoundingClientRect()
+    if (item.bottom > limites.bottom) caixa.scrollTop += item.bottom - limites.bottom + 8
+    else if (item.top < limites.top) caixa.scrollTop -= limites.top - item.top + 8
+  }, [pathname])
+
   return (
-    <nav aria-label="Menu do painel" className="grid gap-3">
-      {grupos.map((grupo, i) => (
-        <ul key={i} className={cn('grid gap-1', i > 0 && 'border-t pt-3')}>
-          {grupo.map(({ para, rotulo, icone: Icone }) => (
-            <li key={para}>
-              <NavLink
-                to={para}
-                end={para === '/painel'}
-                onClick={aoNavegar}
-                className={({ isActive }) =>
-                  cn(
-                    'flex min-h-11 items-center gap-3 rounded-lg px-3 text-[0.9375rem] transition-colors',
-                    isActive
-                      ? 'bg-secondary font-semibold text-foreground'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                  )
-                }
+    <nav aria-label="Menu do painel" className="flex min-h-0 flex-1 flex-col">
+      {/* a folga em volta deixa o contorno do foco inteiro, sem o corte da rolagem */}
+      <div
+        ref={rolagem}
+        className="-mx-2 -mt-1.5 grid min-h-0 content-start gap-5 overflow-y-auto overscroll-contain px-2 py-1.5 [scrollbar-width:thin]"
+      >
+        {grupos
+          .filter((grupo) => grupo.titulo)
+          .map((grupo, i) => (
+            <div key={grupo.titulo} className="grid gap-1.5">
+              <p
+                id={`${id}-${i}`}
+                className="px-3 text-xs font-semibold tracking-wider text-muted-foreground uppercase"
               >
-                <Icone aria-hidden className="size-5 shrink-0" />
-                {rotulo}
-              </NavLink>
-            </li>
+                {grupo.titulo}
+              </p>
+              <ListaDoMenu itens={grupo.itens} rotuladaPor={`${id}-${i}`} aoNavegar={aoNavegar} />
+            </div>
           ))}
-        </ul>
-      ))}
+      </div>
+      {grupos
+        .filter((grupo) => !grupo.titulo)
+        .map((grupo) => (
+          <ListaDoMenu
+            key={grupo.itens[0].para}
+            itens={grupo.itens}
+            className="mt-3 shrink-0 border-t pt-3"
+            aoNavegar={aoNavegar}
+          />
+        ))}
     </nav>
   )
 }
@@ -73,7 +136,12 @@ function MenuDoUsuario() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-auto min-h-11 max-w-full gap-2 px-2 py-1 text-left">
+        {/* encolhe e corta o nome quando não cabe, como no celular com o texto em 130%: sem isso, o cabeçalho
+            passava da largura da tela e o navegador encolhia a página inteira */}
+        <Button
+          variant="ghost"
+          className="h-auto min-h-11 max-w-full min-w-0 shrink gap-2 px-2 py-1 text-left"
+        >
           <span className="min-w-0">
             <span className="block truncate font-semibold">{usuario.nome}</span>
             <span className="block truncate text-xs font-normal text-muted-foreground">
@@ -118,7 +186,7 @@ export default function PainelLayout() {
           alt="FHDOD, Fundação Hospitalar Dr. Oswaldo Diesel"
           width={450}
           height={150}
-          className="h-11 w-auto self-start"
+          className="h-11 w-auto shrink-0 self-start"
         />
         <Navegacao />
       </aside>
@@ -132,7 +200,7 @@ export default function PainelLayout() {
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-72 gap-6 p-4">
-              <SheetHeader className="p-0">
+              <SheetHeader className="shrink-0 p-0">
                 <SheetTitle>
                   <img src={logo} alt="FHDOD" width={450} height={150} className="h-10 w-auto" />
                 </SheetTitle>
