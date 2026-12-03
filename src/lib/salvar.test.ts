@@ -56,6 +56,30 @@ describe('erro da API no formulário', () => {
     ])
   })
 
+  it('no primeiro acesso, a nova senha igual à provisória vai para "Nova senha", e a senha atual, que não está na tela, para a mensagem geral', () => {
+    const primeiroAcesso = { novaSenha: '', confirmacao: '' }
+    const igual = formulario(primeiroAcesso)
+    aplicarErroDaApi(
+      igual.form,
+      new ErroApi(400, 'VALIDACAO', 'Dados inválidos', [
+        { campo: 'novaSenha', mensagem: 'A nova senha precisa ser diferente da provisória.' },
+      ]),
+    )
+    expect(igual.erros).toEqual([
+      { campo: 'novaSenha', mensagem: 'A nova senha precisa ser diferente da provisória.', foco: true },
+    ])
+
+    // a conta já trocou a provisória (em outra aba, por exemplo): a API pede a senha atual
+    const semAtual = formulario(primeiroAcesso)
+    aplicarErroDaApi(
+      semAtual.form,
+      new ErroApi(400, 'VALIDACAO', 'Dados inválidos', [
+        { campo: 'senhaAtual', mensagem: 'Digite a senha atual' },
+      ]),
+    )
+    expect(semAtual.erros).toEqual([{ campo: 'root', mensagem: 'Digite a senha atual', foco: false }])
+  })
+
   it('sem rede ou com erro do servidor, a mensagem geral não traz detalhe técnico', () => {
     const semRede = formulario(SETOR)
     aplicarErroDaApi(semRede.form, new ErroApi(0, 'SEM_CONEXAO', MENSAGEM_SEM_CONEXAO))

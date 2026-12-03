@@ -229,10 +229,22 @@ function SecaoSenha() {
   const gerenciaUsuarios = usePode('usuarios:gerenciar')
   return (
     <div className="grid gap-5">
+      <Topico titulo="Primeiro acesso">
+        <p>
+          Na primeira vez, e depois que a sua senha for redefinida, você entra com a senha provisória e o
+          painel pede para criar a sua. Basta digitar a senha nova duas vezes: a provisória você já digitou ao
+          entrar.
+        </p>
+        <p>
+          Crie a senha logo: a entrada com a senha provisória vale por 30 minutos. Depois disso, o painel
+          volta para a tela de entrada, e você entra de novo com a provisória.
+        </p>
+      </Topico>
       <Topico titulo="Trocar a senha">
         <p>
-          Toque no seu nome, no alto da tela, e em &quot;Trocar senha&quot;. A nova senha precisa de pelo
-          menos 10 caracteres, com letras e números.
+          Toque no seu nome, no alto da tela, e em &quot;Trocar senha&quot;. Ali o painel pede também a senha
+          atual, para ninguém trocar a sua num computador que ficou aberto. A nova senha precisa de pelo menos
+          10 caracteres, com letras e números.
         </p>
       </Topico>
       <Topico titulo="Esqueceu a senha?">

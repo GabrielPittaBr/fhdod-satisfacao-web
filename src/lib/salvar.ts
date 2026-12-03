@@ -49,7 +49,10 @@ export async function copiar(texto: string, oQue: string) {
  * A API valida de novo o que o formulário já validou. Erros por campo voltam para o campo;
  * o resto (conflito, rede) vira a mensagem geral.
  */
-export function aplicarErroDaApi<T extends FieldValues>(form: UseFormReturn<T>, erro: unknown) {
+export function aplicarErroDaApi<T extends FieldValues>(
+  form: Pick<UseFormReturn<T>, 'getValues' | 'setError'>,
+  erro: unknown,
+) {
   const campos = Object.keys(form.getValues())
   const detalhes = erro instanceof ErroApi ? erro.detalhes.filter((d) => campos.includes(d.campo)) : []
   if (detalhes.length === 0) return form.setError('root', { message: mensagemGeral(erro) })

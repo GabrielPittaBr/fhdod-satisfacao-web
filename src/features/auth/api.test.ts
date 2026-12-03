@@ -219,17 +219,52 @@ describe('saída e troca de senha', () => {
     expect(useSessao.getState().sessao).toBeNull()
   })
 
-  it('troca a senha com o token e relê a sessão, já sem o trocarSenha', async () => {
+  it('no primeiro acesso, troca sem a senha atual: o corpo vai só com a nova senha', async () => {
     useSessao.setState({ sessao: { ...SESSAO, usuario: { ...SESSAO.usuario, trocarSenha: true } } })
     rotas.set('PATCH /api/v1/auth/senha', (p) =>
       bearer(p) === 'Bearer acesso-1' ? semConteudo() : naoAutenticado(),
     )
     rotas.set('GET /api/v1/auth/me', () => json(200, { data: SESSAO }))
-    await auth.trocarSenha({ senhaAtual: 'provisoria-1', novaSenha: 'senha-nova-de-teste-2' })
-    expect(await chamadasA('/api/v1/auth/senha')[0]!.json()).toEqual({
-      senhaAtual: 'provisoria-1',
+    await auth.trocarSenha({ novaSenha: 'senha-nova-de-teste-2' })
+    expect(await chamadasA('/api/v1/auth/senha')[0]!.json()).toStrictEqual({
       novaSenha: 'senha-nova-de-teste-2',
     })
     expect(useSessao.getState().sessao?.usuario.trocarSenha).toBe(false)
+  })
+
+  it('a troca pelo menu continua indo com a senha atual', async () => {
+    rotas.set('PATCH /api/v1/auth/senha', semConteudo)
+    rotas.set('GET /api/v1/auth/me', () => json(200, { data: SESSAO }))
+    await auth.trocarSenha({ senhaAtual: 'senha-atual-1', novaSenha: 'senha-nova-de-teste-2' })
+    expect(await chamadasA('/api/v1/auth/senha')[0]!.json()).toStrictEqual({
+      senhaAtual: 'senha-atual-1',
+      novaSenha: 'senha-nova-de-teste-2',
+    })
+  })
+
+  it('a nova senha igual à provisória volta da API no campo da nova senha', async () => {
+    useSessao.setState({ sessao: { ...SESSAO, usuario: { ...SESSAO.usuario, trocarSenha: true } } })
+    const detalhe = { campo: 'novaSenha', mensagem: 'A nova senha precisa ser diferente da provisória.' }
+    rotas.set('PATCH /api/v1/auth/senha', () =>
+      json(400, {
+        erro: { codigo: 'VALIDACAO', mensagem: 'Dados inválidos', detalhes: [detalhe], requestId: 'R' },
+      }),
+    )
+    await expect(auth.trocarSenha({ novaSenha: 'provisoria-de-teste-1' })).rejects.toMatchObject({
+      status: 400,
+      detalhes: [detalhe],
+    })
+    expect(useSessao.getState().sessao?.usuario.trocarSenha).toBe(true)
+  })
+
+  it('se a sessão da senha provisória já acabou, a troca encerra a sessão nesta aba, como qualquer sessão que acaba', async () => {
+    useSessao.setState({ sessao: { ...SESSAO, usuario: { ...SESSAO.usuario, trocarSenha: true } } })
+    rotas.set('PATCH /api/v1/auth/senha', naoAutenticado)
+    rotas.set('POST /api/v1/auth/refresh', naoAutenticado)
+    await expect(auth.trocarSenha({ novaSenha: 'senha-nova-de-teste-2' })).rejects.toMatchObject({
+      status: 401,
+    })
+    expect(chamadasA('/api/v1/auth/refresh')).toHaveLength(1)
+    expect(useSessao.getState()).toMatchObject({ token: null, sessao: null })
   })
 })
