@@ -39,6 +39,8 @@ function permissoesDa(rota: RouteObject): Permissao[] | undefined {
 
 describe('rotas do painel', () => {
   it.each([
+    ['/painel/setores', 'setores', ['setores:gerenciar']],
+    ['/painel/perguntas', 'perguntas', ['perguntas:gerenciar']],
     ['/painel/categorias', 'categorias', ['categorias:gerenciar']],
     ['/painel/turnos', 'turnos', ['turnos:gerenciar']],
   ])('%s abre a página própria, só para quem tem a permissão', async (endereco, caminho, permissoes) => {
@@ -54,6 +56,21 @@ describe('rotas do painel', () => {
     expect(estado.historyAction).toBe('REPLACE')
     expect(pagina(estado).path).toBe('categorias')
     expect(permissoesDa(pagina(estado))).toEqual(['categorias:gerenciar'])
+  })
+
+  it('/painel/setores/:id/perguntas, o endereço antigo, leva às perguntas com o setor escolhido', async () => {
+    const estado = await abrir('/painel/setores/7/perguntas')
+    expect(estado.location.pathname).toBe('/painel/perguntas')
+    expect(estado.location.search).toBe('?setor=7')
+    expect(estado.historyAction).toBe('REPLACE')
+    expect(pagina(estado).path).toBe('perguntas')
+    expect(permissoesDa(pagina(estado))).toEqual(['perguntas:gerenciar'])
+  })
+
+  it('/painel/perguntas?setor= abre a página das perguntas com o setor no endereço', async () => {
+    const estado = await abrir('/painel/perguntas?setor=3')
+    expect(estado.location.search).toBe('?setor=3')
+    expect(pagina(estado).path).toBe('perguntas')
   })
 
   it.each(MENU.flatMap((grupo) => grupo.itens).map((item) => [item.rotulo, item] as const))(

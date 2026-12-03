@@ -1,5 +1,6 @@
 import { lazy, type ReactNode } from 'react'
 import { Navigate, replace, type RouteObject } from 'react-router'
+import { enderecoDasPerguntas } from '@/features/perguntas/setor'
 import type { Permissao } from '@/lib/api/tipos'
 import { ErroInesperado, NaoEncontrada, Raiz } from './Raiz'
 
@@ -50,21 +51,22 @@ export const rotas: RouteObject[] = [
         element: <ExigeSessao />,
         children: [
           { path: 'senha', element: <SenhaPage /> },
-          // o endereço de antes da divisão em Categorias e Turnos, para os links salvos continuarem abrindo;
-          // troca o endereço no histórico, e o "Voltar" não cai de novo aqui
+          // os endereços de antes das páginas próprias de Categorias, Turnos e Perguntas, para os links salvos
+          // continuarem abrindo; trocam o endereço no histórico, e o "Voltar" não cai de novo aqui
           { path: 'cadastros', loader: () => replace('/painel/categorias') },
+          {
+            path: 'setores/:id/perguntas',
+            loader: ({ params }) => replace(enderecoDasPerguntas(params.id ?? '')),
+          },
           {
             element: <PainelLayout />,
             children: [
               { index: true, element: com(['dashboard:ver'], <DashboardPage />) },
               { path: 'respostas', element: com(['respostas:ver'], <RespostasPage />) },
               { path: 'contatos', element: com(['contatos:ver'], <ContatosPage />) },
-              // o gestor entra aqui só para chegar às perguntas e ao QR Code dos seus setores
-              {
-                path: 'setores',
-                element: com(['setores:gerenciar', 'perguntas:gerenciar'], <SetoresPage />),
-              },
-              { path: 'setores/:id/perguntas', element: com(['perguntas:gerenciar'], <PerguntasPage />) },
+              { path: 'setores', element: com(['setores:gerenciar'], <SetoresPage />) },
+              // o setor escolhido fica no endereço: /painel/perguntas?setor=3
+              { path: 'perguntas', element: com(['perguntas:gerenciar'], <PerguntasPage />) },
               { path: 'categorias', element: com(['categorias:gerenciar'], <CategoriasPage />) },
               { path: 'turnos', element: com(['turnos:gerenciar'], <TurnosPage />) },
               { path: 'usuarios', element: com(['usuarios:gerenciar'], <UsuariosPage />) },
