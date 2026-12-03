@@ -8,19 +8,20 @@ Proposta: uma coluna fixa à direita da área das visões, com fundo branco, o t
 
 **Bloqueado por:** nenhum. Pode começar já.
 
-**Status:** in-progress
+**Status:** done
 
 **Critérios de aceite:**
 
-- [ ] O QR Code leva ao mesmo link geral de Setores (`${window.location.origin}/avaliar`), com o `QRCodeSVG` (qrcode.react) que o painel já usa. O link sai de uma função só, usada por Setores e pela TV.
-- [ ] O QR Code fica no mesmo lugar nas três visões e em todas as partes do "NPS por setor", sem animação na troca.
-- [ ] O QR Code ocupa pelo menos um terço da altura da tela (uns 20 cm numa TV de 50"), com os módulos escuros sobre fundo branco e uma margem branca de pelo menos 4 módulos, para o celular ler a uns 2 metros. O tamanho é em rem, para acompanhar o tamanho da TV (`html.tv`). O fundo branco é a exceção ao tema escuro: QR Code claro sobre fundo escuro falha em muitos leitores.
-- [ ] As três visões cabem na largura que sobra, sem cortar texto e sem reticências: os nomes dos setores, as barras e os números do "NPS por setor" e os três cartões dos destaques.
-- [ ] Os textos são para o paciente: frases curtas, sem siglas e sem "NPS".
-- [ ] Teste: o QR Code da TV usa o link da pesquisa geral.
+- [x] O QR Code leva ao mesmo link geral de Setores (`${window.location.origin}/avaliar`), com o `QRCodeSVG` (qrcode.react) que o painel já usa. O link sai de uma função só, usada por Setores e pela TV.
+- [x] O QR Code fica no mesmo lugar nas três visões e em todas as partes do "NPS por setor", sem animação na troca.
+- [x] O QR Code ocupa pelo menos um terço da altura da tela (uns 20 cm numa TV de 50"), com os módulos escuros sobre fundo branco e uma margem branca de pelo menos 4 módulos, para o celular ler a uns 2 metros. O tamanho é em rem, para acompanhar o tamanho da TV (`html.tv`). O fundo branco é a exceção ao tema escuro: QR Code claro sobre fundo escuro falha em muitos leitores.
+- [x] As três visões cabem na largura que sobra, sem cortar texto e sem reticências: os nomes dos setores, as barras e os números do "NPS por setor" e os três cartões dos destaques.
+- [x] Os textos são para o paciente: frases curtas, sem siglas e sem "NPS".
+- [x] Teste: o QR Code da TV usa o link da pesquisa geral.
 - [ ] Conferido em 1920×1080 e em 3840×2160, como no ticket 08, e com um celular de verdade lendo o QR Code na tela a 2 metros. Os prints e o teste com o celular vão para o registro e para o PR.
-- [ ] A Ajuda, na seção da TV, e o README contam que a TV mostra o QR Code da pesquisa geral.
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` passam, e a entrega fica registrada em `docs/registros/`.
+  - Falta o celular de verdade a 2 metros: os dois tamanhos foram conferidos no navegador. O porquê e como testar estão no [registro](../registros/2026-12-03-02-qr-code-na-tv-wall.md), em "O que mudou em relação ao plano" e "Pendências e dúvidas".
+- [x] A Ajuda, na seção da TV, e o README contam que a TV mostra o QR Code da pesquisa geral.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` passam, e a entrega fica registrada em `docs/registros/`.
 
 **Fora deste ticket:**
 
