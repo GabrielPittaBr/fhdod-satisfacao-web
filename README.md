@@ -139,7 +139,7 @@ O `pnpm dev` repassa tudo o que começa com `/api` para a API em `http://localho
 | `/tv#demo-corredor-desativada` | Uma tela desativada: mostra que a tela não está ativa |
 | `/s/<setor>` de um setor desativado ou que não existe | A mensagem de pesquisa indisponível |
 
-As contas de demonstração são as do README da API, uma de cada perfil. No primeiro acesso, o painel pede a troca da senha provisória antes de abrir.
+As contas de demonstração são as do README da API, uma de cada perfil. No primeiro acesso, o painel pede uma senha nova antes de abrir: só a nova e a confirmação, porque a provisória acabou de ser digitada no login. A entrada com a senha provisória vale por 30 minutos.
 
 | Conta | Perfil | Senha na sua máquina |
 | --- | --- | --- |
