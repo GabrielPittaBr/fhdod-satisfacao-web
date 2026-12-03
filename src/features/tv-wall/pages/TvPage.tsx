@@ -11,6 +11,7 @@ import { nivelDaMedia } from '@/lib/escala'
 import { decimal, hora, npsComSinal, numero } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { buscarIndicadoresTv } from '../api'
+import { QrDaPesquisaGeral } from '../components/QrDaPesquisaGeral'
 import { setoresDaParte, tituloDaVisao, visoesDaTv, type Visao } from '../visoes'
 
 const SEGUNDOS_POR_VISAO = 15
@@ -45,7 +46,7 @@ function VisaoGeral({ mes }: { mes: IndicadoresTv['mes'] }) {
     return <p className="text-[3rem] text-muted-foreground">Ainda não há respostas neste mês.</p>
   const nivel = mes.mediaEscala === null ? null : nivelDaMedia(mes.mediaEscala)
   return (
-    <div className="grid w-full grid-cols-[auto_1fr] items-center gap-[6rem]">
+    <div className="grid w-full grid-cols-[auto_1fr] items-center gap-[4rem]">
       <div className="tv-item" style={naOrdem(0)}>
         <p className="text-[2.5rem] text-muted-foreground">NPS deste mês</p>
         <p className="numeros text-[17rem]/[1] font-bold tracking-tight">{npsComSinal(mes.nps)}</p>
@@ -60,9 +61,13 @@ function VisaoGeral({ mes }: { mes: IndicadoresTv['mes'] }) {
           <div className="tv-item flex items-center gap-[2.5rem]" style={naOrdem(1)}>
             <img src={nivel.imagem} alt="" width={96} height={96} className="size-[11rem]" />
             <div>
-              <p className="text-[2.5rem] text-muted-foreground">Média das notas de 1 a 5</p>
+              <p className="text-[2.5rem]/[1.2] text-balance text-muted-foreground">
+                Média das notas de 1 a 5
+              </p>
               <p className="text-[5.5rem]/[1.1] font-bold">
-                {decimal(mes.mediaEscala)} <span className="text-[3rem] font-semibold">{nivel.rotulo}</span>
+                {/* sem espaço para os dois, "Muito bom" desce inteiro para a linha de baixo */}
+                {decimal(mes.mediaEscala)}{' '}
+                <span className="text-[3rem] font-semibold whitespace-nowrap">{nivel.rotulo}</span>
               </p>
             </div>
           </div>
@@ -95,7 +100,10 @@ function PorSetor({ setores, minimo }: { setores: IndicadoresTv['npsPorSetor']; 
   if (setores.length === 0)
     return <p className="text-[3rem] text-muted-foreground">Ainda não há respostas neste mês.</p>
   return (
-    <ul className="grid w-full gap-[1.75rem]">
+    // As colunas têm largura fixa, a mesma em todas as partes, para as barras continuarem comparáveis entre elas. O
+    // nome tem 26 rem: "Pronto Atendimento" cabe numa linha, e sete nomes de duas linhas ainda cabem na altura. Os
+    // números têm o espaço do pior caso, "−100 em 1.234 respostas".
+    <ul className="grid w-full gap-[1.25rem]">
       {setores.map((s, i) => {
         const nps = s.nps ?? 0
         const largura = (Math.abs(nps) / (100 - minimo)) * 100
@@ -103,11 +111,11 @@ function PorSetor({ setores, minimo }: { setores: IndicadoresTv['npsPorSetor']; 
         return (
           <li
             key={s.setor}
-            className="tv-item grid grid-cols-[34rem_1fr_30rem] items-center gap-[2.5rem] text-[2.75rem]/[1.2]"
+            className="tv-item grid grid-cols-[26rem_1fr_26rem] items-center gap-[2rem] text-[2.5rem]/[1.15]"
             style={naOrdem(i)}
           >
-            {/* nome longo quebra em duas linhas, em vez de ser cortado: na TV ninguém passa o mouse para ler */}
-            <span className="line-clamp-2 font-semibold text-balance">{s.setor}</span>
+            {/* nome longo quebra em mais linhas, em vez de ser cortado: na TV ninguém passa o mouse para ler */}
+            <span className="font-semibold text-balance wrap-break-word">{s.setor}</span>
             <span className="relative h-[2.5rem] border-l-2 border-input">
               <span
                 className="tv-barra absolute inset-y-0"
@@ -123,7 +131,7 @@ function PorSetor({ setores, minimo }: { setores: IndicadoresTv['npsPorSetor']; 
             </span>
             <span className="numeros text-right">
               <strong className="text-[3.5rem]">{npsComSinal(nps)}</strong>{' '}
-              <span className="text-[2rem] text-muted-foreground">em {respostas(s.total)}</span>
+              <span className="text-[1.75rem] text-muted-foreground">em {respostas(s.total)}</span>
             </span>
           </li>
         )
@@ -138,22 +146,23 @@ function Destaques({ destaques }: { destaques: IndicadoresTv['destaques'] }) {
       <p className="text-[3rem] text-muted-foreground">Ainda não há notas suficientes para os destaques.</p>
     )
   return (
-    <ul className="grid w-full grid-cols-3 gap-[3rem]">
+    <ul className="grid w-full grid-cols-3 gap-[2rem]">
       {destaques.map((d, i) => {
         const nivel = nivelDaMedia(d.media)
         return (
           <li
             key={`${d.setor}-${d.categoria}`}
-            className="tv-item rounded-[1.5rem] bg-card p-[3rem]"
+            className="tv-item rounded-[1.5rem] bg-card p-[2rem] wrap-break-word"
             style={naOrdem(i)}
           >
-            <img src={nivel.imagem} alt="" width={96} height={96} className="size-[9rem]" />
-            <p className="mt-[2rem] text-[3.25rem]/[1.15] font-bold">{d.categoria}</p>
-            <p className="text-[2.25rem] text-muted-foreground">{d.setor}</p>
-            <p className="mt-[2rem] text-[2.25rem]">
+            <img src={nivel.imagem} alt="" width={96} height={96} className="size-[8rem]" />
+            {/* em 2,75 rem, palavras como "Enfermagem" e "Infraestrutura" cabem no cartão; só uma maior quebra */}
+            <p className="mt-[1.75rem] text-[2.75rem]/[1.15] font-bold text-balance">{d.categoria}</p>
+            <p className="text-[2.25rem]/[1.25] text-balance text-muted-foreground">{d.setor}</p>
+            <p className="mt-[1.75rem] text-[2.25rem]">
               Média <strong className="text-[3rem]">{decimal(d.media)}</strong> de 5
             </p>
-            <p className="text-[2.25rem]">
+            <p className="text-[2.25rem]/[1.25] text-balance">
               <strong className="text-[3rem]">{d.percentual45}%</strong> de notas boas
             </p>
           </li>
@@ -256,65 +265,69 @@ export default function TvPage() {
   const minimo = dados.npsPorSetor.some((s) => (s.nps ?? 0) < 0) ? -100 : 0
 
   return (
-    <div className="dark fixed inset-0 flex flex-col bg-background px-[4rem] py-[3rem] text-foreground">
+    <div className="dark fixed inset-0 flex gap-[3rem] bg-background px-[4rem] py-[3rem] text-foreground">
       <title>TV Wall | FHDOD</title>
-      <header className="flex items-center justify-between gap-[2rem]">
-        {/* logo sobre placa branca: o vermelho da marca continua legível no fundo escuro */}
-        <span className="shrink-0 rounded-[0.75rem] bg-white px-[1.25rem] py-[0.75rem]">
-          <img
-            src={logo}
-            alt="FHDOD, Fundação Hospitalar Dr. Oswaldo Diesel"
-            width={450}
-            height={150}
-            className="h-[4rem] w-auto"
-          />
-        </span>
-        <div key={passo} className={cn('tv-titulo text-right', saindo && 'tv-saindo')}>
-          <h1 className="text-[3rem]/[1.2] font-bold">{tituloDaVisao(visao)}</h1>
-          <p className="text-[1.75rem] text-muted-foreground">{subtituloDaVisao(visao, dados)}</p>
-        </div>
-      </header>
+      {/* o cabeçalho, as visões e o rodapé à esquerda; o QR Code, parado à direita, fora da troca animada */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center justify-between gap-[2rem]">
+          {/* logo sobre placa branca: o vermelho da marca continua legível no fundo escuro */}
+          <span className="shrink-0 rounded-[0.75rem] bg-white px-[1.25rem] py-[0.75rem]">
+            <img
+              src={logo}
+              alt="FHDOD, Fundação Hospitalar Dr. Oswaldo Diesel"
+              width={450}
+              height={150}
+              className="h-[4rem] w-auto"
+            />
+          </span>
+          <div key={passo} className={cn('tv-titulo text-right', saindo && 'tv-saindo')}>
+            <h1 className="text-[3rem]/[1.2] font-bold">{tituloDaVisao(visao)}</h1>
+            <p className="text-[1.75rem] text-muted-foreground">{subtituloDaVisao(visao, dados)}</p>
+          </div>
+        </header>
 
-      <main
-        key={passo}
-        className={cn('tv-visao flex min-h-0 flex-1 items-center py-[2rem]', saindo && 'tv-saindo')}
-      >
-        {visao.tipo === 'geral' && <VisaoGeral mes={dados.mes} />}
-        {visao.tipo === 'setores' && (
-          <PorSetor setores={setoresDaParte(dados.npsPorSetor, visao.parte)} minimo={minimo} />
-        )}
-        {visao.tipo === 'destaques' && <Destaques destaques={dados.destaques} />}
-      </main>
+        <main
+          key={passo}
+          className={cn('tv-visao flex min-h-0 flex-1 items-center py-[2rem]', saindo && 'tv-saindo')}
+        >
+          {visao.tipo === 'geral' && <VisaoGeral mes={dados.mes} />}
+          {visao.tipo === 'setores' && (
+            <PorSetor setores={setoresDaParte(dados.npsPorSetor, visao.parte)} minimo={minimo} />
+          )}
+          {visao.tipo === 'destaques' && <Destaques destaques={dados.destaques} />}
+        </main>
 
-      <footer className="flex items-center gap-[2rem] text-[1.75rem] text-muted-foreground">
-        {/* qual visão está na tela e quanto falta para a próxima */}
-        <ol className="flex flex-1 gap-[0.75rem]" aria-label="Visões da tela">
-          {visoes.map((v, i) => (
-            <li
-              key={tituloDaVisao(v)}
-              aria-current={i === atual ? 'step' : undefined}
-              className="h-[0.5rem] flex-1 overflow-hidden rounded-full bg-card"
-            >
-              <span className="sr-only">{tituloDaVisao(v)}</span>
-              {i === atual && (
-                <span
-                  key={passo}
-                  className="block h-full origin-left bg-primary"
-                  style={{
-                    animation: `tv-progresso ${SEGUNDOS_POR_VISAO * 1000 - MS_DA_SAIDA}ms linear both`,
-                  }}
-                />
-              )}
-              {i < atual && <span className="block h-full bg-input" />}
-            </li>
-          ))}
-        </ol>
-        <p className={cn('flex items-center gap-[0.75rem]', consulta.isError && 'text-foreground')}>
-          {consulta.isError && <WifiOff aria-hidden className="size-[2rem]" />}
-          {consulta.isError ? 'Sem conexão. Números das' : 'Atualizado às'}{' '}
-          {hora(new Date(consulta.dataUpdatedAt))}
-        </p>
-      </footer>
+        <footer className="flex items-center gap-[2rem] text-[1.75rem] text-muted-foreground">
+          {/* qual visão está na tela e quanto falta para a próxima */}
+          <ol className="flex flex-1 gap-[0.75rem]" aria-label="Visões da tela">
+            {visoes.map((v, i) => (
+              <li
+                key={tituloDaVisao(v)}
+                aria-current={i === atual ? 'step' : undefined}
+                className="h-[0.5rem] flex-1 overflow-hidden rounded-full bg-card"
+              >
+                <span className="sr-only">{tituloDaVisao(v)}</span>
+                {i === atual && (
+                  <span
+                    key={passo}
+                    className="block h-full origin-left bg-primary"
+                    style={{
+                      animation: `tv-progresso ${SEGUNDOS_POR_VISAO * 1000 - MS_DA_SAIDA}ms linear both`,
+                    }}
+                  />
+                )}
+                {i < atual && <span className="block h-full bg-input" />}
+              </li>
+            ))}
+          </ol>
+          <p className={cn('flex items-center gap-[0.75rem]', consulta.isError && 'text-foreground')}>
+            {consulta.isError && <WifiOff aria-hidden className="size-[2rem]" />}
+            {consulta.isError ? 'Sem conexão. Números das' : 'Atualizado às'}{' '}
+            {hora(new Date(consulta.dataUpdatedAt))}
+          </p>
+        </footer>
+      </div>
+      <QrDaPesquisaGeral />
     </div>
   )
 }
