@@ -1,9 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowLeft, ArrowUp, GripVertical, Pencil, Plus, TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowDown, ArrowUp, GripVertical, Pencil, Plus, QrCode, TriangleAlert } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import { Link, useParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { z } from 'zod'
 import { DialogoFormulario } from '@/components/crud'
 import { CampoSelecao, CampoTexto, ErroDoFormulario } from '@/components/formulario'
@@ -14,11 +14,15 @@ import { Textarea } from '@/components/ui/textarea'
 import { listarCategorias } from '@/features/cadastros/api'
 import { Pergunta as PerguntaDaPesquisa } from '@/features/pesquisa/components/Pergunta'
 import { listarSetores } from '@/features/setores/api'
-import type { Pergunta, TipoPergunta } from '@/lib/api/tipos'
+import { LinksDoSetor } from '@/features/setores/components/LinksDaPesquisa'
+import { ErroApi } from '@/lib/api/erro'
+import type { Pergunta, Setor, TipoPergunta } from '@/lib/api/tipos'
 import { ROTULO_TIPO_PERGUNTA } from '@/lib/rotulos'
 import { aplicarErroDaApi, useSalvar } from '@/lib/salvar'
 import { cn } from '@/lib/utils'
+import { usePode } from '@/stores/sessao'
 import { alterarStatusPergunta, criarPergunta, editarPergunta, listarPerguntas, salvarOrdem } from '../api'
+import { setorDaPagina } from '../setor'
 
 const LIMITE_RECOMENDADO = 8
 const TIPOS = Object.keys(ROTULO_TIPO_PERGUNTA) as TipoPergunta[]
@@ -166,7 +170,7 @@ function Previa({ pergunta }: { pergunta: Pergunta | undefined }) {
     <Bloco
       titulo="Prévia no celular"
       descricao="Toque em uma pergunta da lista para vê-la aqui."
-      className="xl:sticky xl:top-20 xl:self-start"
+      className="@min-[58rem]:sticky @min-[58rem]:top-20 @min-[58rem]:self-start"
     >
       <div
         className="mx-auto w-full max-w-[21rem] rounded-[2rem] border-8 border-foreground bg-background p-4"
@@ -197,17 +201,129 @@ function Previa({ pergunta }: { pergunta: Pergunta | undefined }) {
   )
 }
 
-/** /painel/setores/:id/perguntas: perguntas do setor, na ordem da jornada do paciente. */
-export default function PerguntasPage() {
-  const setorId = Number(useParams().id)
+/** Um aviso dentro da página, no lugar das perguntas: o que aconteceu e o que a pessoa pode fazer. */
+function Aviso({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <Bloco>
+      <div className="grid max-w-[70ch] gap-2 py-2">
+        <h2 className="text-lg font-semibold text-balance">{titulo}</h2>
+        <div className="grid gap-2 text-muted-foreground">{children}</div>
+      </div>
+    </Bloco>
+  )
+}
+
+/** Faixa âmbar acima da lista, para o que não impede o trabalho, mas a pessoa precisa saber. */
+function Faixa({ children }: { children: ReactNode }) {
+  return (
+    <p className="flex items-start gap-2 rounded-lg border border-aviso-borda bg-aviso-fundo px-3 py-2 text-sm text-aviso">
+      <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <span>{children}</span>
+    </p>
+  )
+}
+
+/**
+ * O setor que o endereço pede e a API recusou: 403 quando o setor não é da pessoa, 404 quando ele não existe.
+ * Quem decide é a API; a página só explica. Nos dois casos o setor não está na lista, então a escolha aparece
+ * logo acima.
+ */
+function SetorIndisponivel({ erro }: { erro: ErroApi }) {
+  if (erro.codigo === 'SEM_PERMISSAO') {
+    return (
+      <Aviso titulo="Você não tem acesso a este setor">
+        <p>
+          O endereço aponta para um setor que não está ligado a você. Escolha um dos seus setores acima. Se
+          precisar deste, peça ao Super Admin do hospital para ligá-lo a você, em Usuários.
+        </p>
+      </Aviso>
+    )
+  }
+  return (
+    <Aviso titulo="Setor não encontrado">
+      <p>O endereço aponta para um setor que não existe. Escolha um setor acima.</p>
+    </Aviso>
+  )
+}
+
+/** Sem nenhum setor na lista: o gestor ainda não foi ligado a um setor, ou o hospital ainda não tem setores. */
+function SemSetores() {
+  const podeCadastrar = usePode('setores:gerenciar')
+  if (podeCadastrar) {
+    return (
+      <Aviso titulo="Ainda não há setores">
+        <p>
+          Cada setor tem as suas perguntas. Cadastre o primeiro em{' '}
+          <Link
+            to="/painel/setores"
+            className="font-semibold text-primary underline underline-offset-4 hover:no-underline"
+          >
+            Setores
+          </Link>
+          .
+        </p>
+      </Aviso>
+    )
+  }
+  return (
+    <Aviso titulo="Nenhum setor está ligado a você">
+      <p>
+        As perguntas aparecem aqui para os setores ligados a você. Quem liga os setores a cada pessoa é o
+        Super Admin do hospital, em Usuários.
+      </p>
+    </Aviso>
+  )
+}
+
+/** A escolha do setor, no topo. Fica fora da lista, que recomeça a cada setor: o foco não se perde na troca. */
+function EscolhaDoSetor({
+  setores,
+  escolhido,
+  aoEscolher,
+}: {
+  setores: Setor[]
+  /** `undefined` quando o endereço pede um setor que não está na lista */
+  escolhido: number | undefined
+  aoEscolher: (id: string) => void
+}) {
+  const soOsSeus = !usePode('setores:gerenciar')
+  return (
+    <div className="w-full sm:max-w-sm">
+      <CampoSelecao
+        rotulo="Setor"
+        name="setor"
+        dica={soOsSeus ? 'Aparecem só os setores ligados a você.' : undefined}
+        value={escolhido ?? ''}
+        onChange={(evento) => aoEscolher(evento.target.value)}
+      >
+        {escolhido === undefined && (
+          <option value="" disabled>
+            Escolha um setor
+          </option>
+        )}
+        {setores.map((setor) => (
+          <option key={setor.id} value={setor.id}>
+            {setor.ativo ? setor.nome : `${setor.nome} (inativo)`}
+          </option>
+        ))}
+      </CampoSelecao>
+    </div>
+  )
+}
+
+/** As perguntas de um setor, com a ordem e a prévia. Recomeça do zero a cada setor (a página usa o ID como `key`). */
+function PerguntasDoSetor({
+  setorId,
+  aoEditar,
+}: {
+  setorId: number
+  aoEditar: (pergunta: Pergunta) => void
+}) {
   const clienteDeDados = useQueryClient()
   const chave = ['perguntas', setorId]
   const consulta = useQuery({ queryKey: chave, queryFn: () => listarPerguntas(setorId) })
-  const setores = useQuery({ queryKey: ['setores'], queryFn: listarSetores })
   const categorias = useQuery({ queryKey: ['categorias'], queryFn: listarCategorias })
-  const setor = setores.data?.find((s) => s.id === setorId)
 
-  const [editando, setEditando] = useState<Pergunta | 'nova' | null>(null)
   const [naPrevia, setNaPrevia] = useState<number | null>(null)
   const [arrastando, setArrastando] = useState<number | null>(null)
 
@@ -229,26 +345,17 @@ export default function PerguntasPage() {
     ordem.mutate(nova.map((p) => p.id))
   }
 
+  const erro = consulta.error
+  if (erro instanceof ErroApi && (erro.codigo === 'SEM_PERMISSAO' || erro.codigo === 'NAO_ENCONTRADO')) {
+    return <SetorIndisponivel erro={erro} />
+  }
+
+  const previa = consulta.data?.find((p) => p.id === naPrevia) ?? consulta.data?.[0]
   return (
-    <Pagina
-      titulo={setor ? `Perguntas: ${setor.nome}` : 'Perguntas do setor'}
-      descricao="A pesquisa mostra as perguntas ativas nesta ordem, uma por tela, e termina com a nota de recomendação de 0 a 10, que é a única obrigatória."
-      acoes={
-        <>
-          <Button asChild variant="outline">
-            <Link to="/painel/setores">
-              <ArrowLeft aria-hidden />
-              Setores
-            </Link>
-          </Button>
-          <Button onClick={() => setEditando('nova')}>
-            <Plus aria-hidden />
-            Nova pergunta
-          </Button>
-        </>
-      }
-    >
-      <div className="grid gap-5 xl:grid-cols-[1fr_24rem]">
+    // A grade mede a própria largura (`@container`, em rem), e não a da tela: com o texto em 130% num notebook de
+    // 1366 px, a lista ao lado da prévia ficava com uma letra por linha. A prévia só vai para o lado com espaço.
+    <div className="@container">
+      <div className="grid gap-5 @min-[58rem]:grid-cols-[1fr_24rem]">
         <Bloco>
           <Consulta
             consulta={consulta}
@@ -261,18 +368,17 @@ export default function PerguntasPage() {
               return (
                 <>
                   {ativas > LIMITE_RECOMENDADO && (
-                    <p className="mb-4 flex items-start gap-2 rounded-lg border border-aviso-borda bg-aviso-fundo px-3 py-2 text-sm text-aviso">
-                      <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-                      <span>
+                    <div className="mb-4">
+                      <Faixa>
                         Este setor tem {ativas} perguntas ativas. Acima de {LIMITE_RECOMENDADO}, mais gente
                         desiste antes de chegar à nota final. Vale desativar as menos importantes.
-                      </span>
-                    </p>
+                      </Faixa>
+                    </div>
                   )}
                   <p className="mb-3 text-sm text-muted-foreground">
                     Para mudar a ordem, arraste a pergunta ou use as setas.
                   </p>
-                  <ol className="grid gap-2">
+                  <ol className="@container grid gap-2">
                     {lista.map((pergunta, i) => (
                       <li
                         key={pergunta.id}
@@ -282,17 +388,17 @@ export default function PerguntasPage() {
                         onDragOver={(evento) => evento.preventDefault()}
                         onDrop={() => arrastando !== null && mover(arrastando, i)}
                         className={cn(
-                          // no celular, os botões vão para uma linha só deles: lado a lado com o texto, a
-                          // pergunta ficava com uma palavra por linha
-                          'flex flex-wrap items-start gap-2 rounded-lg border bg-card p-2 sm:flex-nowrap sm:items-center',
+                          // numa lista estreita (o celular, ou o texto maior), os botões vão para uma linha só
+                          // deles: lado a lado com o texto, a pergunta ficava com uma palavra por linha
+                          'flex flex-wrap items-start gap-2 rounded-lg border bg-card p-2 @lg:flex-nowrap @lg:items-center',
                           arrastando === i && 'opacity-50',
-                          (naPrevia ?? lista[0]?.id) === pergunta.id && 'border-primary',
+                          previa?.id === pergunta.id && 'border-primary',
                           !pergunta.ativa && 'bg-muted',
                         )}
                       >
                         <GripVertical
                           aria-hidden
-                          className="mt-2.5 size-5 shrink-0 cursor-grab text-muted-foreground sm:mt-0"
+                          className="mt-2.5 size-5 shrink-0 cursor-grab text-muted-foreground @lg:mt-0"
                         />
                         <button
                           type="button"
@@ -300,7 +406,10 @@ export default function PerguntasPage() {
                           onClick={() => setNaPrevia(pergunta.id)}
                         >
                           <span
-                            className={cn('block font-medium', !pergunta.ativa && 'text-muted-foreground')}
+                            className={cn(
+                              'block font-medium wrap-break-word',
+                              !pergunta.ativa && 'text-muted-foreground',
+                            )}
                           >
                             {i + 1}. {pergunta.texto}
                           </span>
@@ -311,7 +420,7 @@ export default function PerguntasPage() {
                             {!pergunta.ativa && ' (inativa: não aparece na pesquisa)'}
                           </span>
                         </button>
-                        <div className="flex w-full shrink-0 flex-wrap justify-end gap-1 sm:w-auto">
+                        <div className="flex w-full shrink-0 flex-wrap justify-end gap-1 @lg:w-auto">
                           <Button
                             variant="ghost"
                             size="icon"
@@ -334,7 +443,7 @@ export default function PerguntasPage() {
                             variant="ghost"
                             size="icon"
                             aria-label={`Editar a pergunta ${i + 1}`}
-                            onClick={() => setEditando(pergunta)}
+                            onClick={() => aoEditar(pergunta)}
                           >
                             <Pencil aria-hidden />
                           </Button>
@@ -354,16 +463,79 @@ export default function PerguntasPage() {
             }}
           </Consulta>
         </Bloco>
-        <Previa pergunta={consulta.data?.find((p) => p.id === naPrevia) ?? consulta.data?.[0]} />
+        <Previa pergunta={previa} />
       </div>
+    </div>
+  )
+}
 
-      {editando && (
+/**
+ * /painel/perguntas?setor=3: a escolha do setor no topo e as perguntas dele, na ordem da jornada do paciente. O
+ * Super Admin escolhe entre todos os setores; o gestor, entre os seus (o `GET /setores` já devolve só esses).
+ */
+export default function PerguntasPage() {
+  const [parametros, setParametros] = useSearchParams()
+  const setores = useQuery({ queryKey: ['setores'], queryFn: listarSetores })
+  const setorId = setores.data ? setorDaPagina(parametros.get('setor'), setores.data) : undefined
+  const setor = setores.data?.find((s) => s.id === setorId)
+
+  const [editando, setEditando] = useState<Pergunta | 'nova' | null>(null)
+  const [links, setLinks] = useState(false)
+
+  return (
+    <Pagina
+      titulo={setor ? `Perguntas: ${setor.nome}` : 'Perguntas'}
+      descricao="A pesquisa mostra as perguntas ativas nesta ordem, uma por tela, e termina com a nota de recomendação de 0 a 10, que é a única obrigatória."
+      acoes={
+        setor && (
+          <>
+            <Button variant="outline" onClick={() => setLinks(true)}>
+              <QrCode aria-hidden />
+              Links e QR Code
+            </Button>
+            <Button onClick={() => setEditando('nova')}>
+              <Plus aria-hidden />
+              Nova pergunta
+            </Button>
+          </>
+        )
+      }
+    >
+      <Consulta consulta={setores} altura="h-96">
+        {(lista) =>
+          setorId === undefined ? (
+            <SemSetores />
+          ) : (
+            <div className="grid gap-5">
+              {/* com um setor só, não há o que escolher; a escolha volta se o endereço pede outro setor */}
+              {(lista.length > 1 || !setor) && (
+                <EscolhaDoSetor
+                  setores={lista}
+                  escolhido={setor?.id}
+                  // troca o endereço sem empilhar: o "Voltar" sai da página, como nos filtros do dashboard
+                  aoEscolher={(id) => setParametros({ setor: id }, { replace: true })}
+                />
+              )}
+              {setor && !setor.ativo && (
+                <Faixa>
+                  Este setor está inativo: a pesquisa dele está pausada e não recebe respostas. As perguntas
+                  continuam guardadas para quando ele voltar.
+                </Faixa>
+              )}
+              <PerguntasDoSetor key={setorId} setorId={setorId} aoEditar={setEditando} />
+            </div>
+          )
+        }
+      </Consulta>
+
+      {setor && editando && (
         <Formulario
-          setorId={setorId}
+          setorId={setor.id}
           pergunta={editando === 'nova' ? null : editando}
           aoFechar={() => setEditando(null)}
         />
       )}
+      {setor && links && <LinksDoSetor setor={setor} aoFechar={() => setLinks(false)} />}
     </Pagina>
   )
 }

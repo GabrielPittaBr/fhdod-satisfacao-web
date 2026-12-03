@@ -10,13 +10,13 @@ describe('menu do painel', () => {
   it('cada perfil vê os grupos com os itens das suas permissões, na ordem do menu', () => {
     expect(menuDe(PERMISSOES_DOS_PERFIS.SUPER_ADMIN)).toEqual([
       ['Resultados', ['Indicadores', 'Respostas', 'Pedidos de retorno']],
-      ['Pesquisa', ['Setores e perguntas', 'Categorias', 'Turnos']],
+      ['Pesquisa', ['Setores', 'Perguntas', 'Categorias', 'Turnos']],
       ['Administração', ['Usuários', 'Telas de TV']],
       [null, ['Ajuda']],
     ])
     expect(menuDe(PERMISSOES_DOS_PERFIS.GESTOR)).toEqual([
       ['Resultados', ['Indicadores', 'Respostas']],
-      ['Pesquisa', ['Setores e perguntas']],
+      ['Pesquisa', ['Perguntas']],
       [null, ['Ajuda']],
     ])
     expect(menuDe(PERMISSOES_DOS_PERFIS.OUVIDORIA)).toEqual([
@@ -50,6 +50,26 @@ describe('menu do painel', () => {
     expect(pesquisa.find((item) => item.rotulo === 'Turnos')).toMatchObject({
       para: '/painel/turnos',
       permissoes: ['turnos:gerenciar'],
+    })
+  })
+
+  it('setores e perguntas são itens separados: o gestor vê Perguntas e não vê Setores', () => {
+    const rotulos = (permissoes: Parameters<typeof gruposDoMenu>[0]) =>
+      menuDe(permissoes).flatMap(([, itens]) => itens)
+    expect(rotulos(PERMISSOES_DOS_PERFIS.GESTOR)).toContain('Perguntas')
+    expect(rotulos(PERMISSOES_DOS_PERFIS.GESTOR)).not.toContain('Setores')
+    expect(menuDe(['setores:gerenciar'])).toEqual([
+      ['Pesquisa', ['Setores']],
+      [null, ['Ajuda']],
+    ])
+    const pesquisa = MENU.find((grupo) => grupo.titulo === 'Pesquisa')!.itens
+    expect(pesquisa.find((item) => item.rotulo === 'Setores')).toMatchObject({
+      para: '/painel/setores',
+      permissoes: ['setores:gerenciar'],
+    })
+    expect(pesquisa.find((item) => item.rotulo === 'Perguntas')).toMatchObject({
+      para: '/painel/perguntas',
+      permissoes: ['perguntas:gerenciar'],
     })
   })
 
