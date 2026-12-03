@@ -13,17 +13,17 @@
 
 **Bloqueado por:** 14 — Menu lateral em grupos, com categorias e turnos em páginas separadas. É só no front, com o contrato atual da API.
 
-**Status:** in-progress
+**Status:** done
 
 **Critérios de aceite:**
 
-- [ ] No grupo "Pesquisa", "Setores e perguntas" dá lugar a "Setores" (ícone `Building2`, `setores:gerenciar`) e "Perguntas" (ícone `ListChecks`, `perguntas:gerenciar`), cada um com a `descricao` da Ajuda.
-- [ ] `/painel/perguntas?setor=<id>`: o setor escolhido fica no endereço, para compartilhar e voltar. Sem `?setor=`, abre o primeiro setor da lista, na ordem do `GET /setores`. Com um setor só, a escolha nem aparece.
-- [ ] Setor que a pessoa não pode ver mostra a mensagem de sem acesso, com o 403 da API. Gestor sem setor vê o aviso de que nenhum setor está ligado a ele e de que quem liga é o Super Admin, em Usuários.
-- [ ] `/painel/setores/:id/perguntas` continua abrindo e leva a `/painel/perguntas?setor=:id`. Em Setores, o botão "Perguntas" de cada setor leva à página nova, com o setor já escolhido.
-- [ ] O "Links e QR Code" do setor aparece também na página de perguntas, com o mesmo componente de `SetoresPage`, para o gestor imprimir o QR Code dos seus setores.
-- [ ] A Ajuda acompanha: "Como a pesquisa chega ao paciente" e "O menu do painel" falam de Setores e de Perguntas separados.
-- [ ] Testes: os itens de cada perfil (o Gestor vê Perguntas e não vê Setores), o redirecionamento do endereço antigo e o setor no endereço.
-- [ ] A tela funciona em 360×740 e em 1366×768, sem rolagem horizontal, com toque, mouse e teclado, e passa pela revisão da skill `web-design-guidelines`.
-- [ ] README e `AGENTS.md` citam a rota nova.
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` passam, e a entrega fica registrada em `docs/registros/`.
+- [x] No grupo "Pesquisa", "Setores e perguntas" dá lugar a "Setores" (ícone `Building2`, `setores:gerenciar`) e "Perguntas" (ícone `ListChecks`, `perguntas:gerenciar`), cada um com a `descricao` da Ajuda.
+- [x] `/painel/perguntas?setor=<id>`: o setor escolhido fica no endereço, para compartilhar e voltar. Sem `?setor=`, abre o primeiro setor da lista, na ordem do `GET /setores`. Com um setor só, a escolha nem aparece.
+- [x] Setor que a pessoa não pode ver mostra a mensagem de sem acesso, com o 403 da API. Gestor sem setor vê o aviso de que nenhum setor está ligado a ele e de que quem liga é o Super Admin, em Usuários.
+- [x] `/painel/setores/:id/perguntas` continua abrindo e leva a `/painel/perguntas?setor=:id`. Em Setores, o botão "Perguntas" de cada setor leva à página nova, com o setor já escolhido.
+- [x] O "Links e QR Code" do setor aparece também na página de perguntas, com o mesmo componente de `SetoresPage`, para o gestor imprimir o QR Code dos seus setores.
+- [x] A Ajuda acompanha: "Como a pesquisa chega ao paciente" e "O menu do painel" falam de Setores e de Perguntas separados.
+- [x] Testes: os itens de cada perfil (o Gestor vê Perguntas e não vê Setores), o redirecionamento do endereço antigo e o setor no endereço.
+- [x] A tela funciona em 360×740 e em 1366×768, sem rolagem horizontal, com toque, mouse e teclado, e passa pela revisão da skill `web-design-guidelines`.
+- [x] README e `AGENTS.md` citam a rota nova.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` passam, e a entrega fica registrada em `docs/registros/`.
