@@ -256,7 +256,7 @@ Atende principalmente a Renata (Ouvidoria): ela domina planilhas e filtros, mas 
 
 ### Respostas (`/painel/respostas`)
 
-- Tabela com filtros, ordenação e paginação: data do atendimento, setor, turno, canal, NPS, classificação, se tem comentário e se pediu retorno.
+- Lista em cartões (ticket 22), com filtros, "Ordenar por" e paginação: setor, data do atendimento e turno, NPS em destaque, classificação, canal, se tem comentário e se pediu retorno. O cartão inteiro abre o detalhe, e a grade se arruma pela largura da lista (`@container`), também com o texto aumentado.
 - Detalhe de cada resposta (página, painel lateral ou modal): perguntas e notas como o paciente viu, comentário e telefone mascarado.
 
 ### Pedidos de retorno (`/painel/contatos`)

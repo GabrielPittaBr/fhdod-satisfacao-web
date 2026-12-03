@@ -53,7 +53,7 @@ export const MENU: GrupoDoMenu[] = [
         rotulo: 'Respostas',
         icone: MessagesSquare,
         descricao:
-          'Cada avaliação enviada, uma por linha. Toque numa linha para ver as perguntas, as notas e o comentário.',
+          'Cada avaliação enviada, num cartão. Toque num cartão para ver as perguntas, as notas e o comentário.',
         permissoes: ['respostas:ver'],
       },
       {
