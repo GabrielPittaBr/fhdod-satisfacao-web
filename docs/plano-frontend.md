@@ -282,13 +282,13 @@ Atende principalmente a Renata (Ouvidoria): ela domina planilhas e filtros, mas 
 
 - **Categorias e turnos** (`/painel/cadastros`): listar, criar, editar e desativar.
 - **Usuários** (`/painel/usuarios`): criar com senha provisória (mostrada uma vez), editar nome e perfil, escolher setores, ativar e desativar, redefinir senha.
-- **Telas de TV** (`/painel/tv`): criar uma tela mostra o link com o token **uma única vez**, com botão de copiar; desativar faz o link parar de funcionar.
+- **Telas de TV** (`/painel/tv`): criar uma tela mostra o link com o token **uma única vez**, com botão de copiar; desativar faz o link parar de funcionar até a tela ser ativada de novo, e excluir tira a tela da lista e faz o link nunca mais abrir (ticket 17).
 
 ## 10. TV Wall (`/tv#<token>`)
 
 Tela pública, em corredores e recepções.
 
-- Token lido da parte da URL depois do `#`. Token inválido ou tela desativada mostra uma mensagem simples, sem detalhe técnico.
+- Token lido da parte da URL depois do `#`. Token inválido ou tela desativada ou excluída mostra uma mensagem simples, sem detalhe técnico.
 - Tela cheia, tema escuro, números grandes, legíveis a alguns metros.
 - Alterna a cada 15 s entre: visão geral (NPS e total do mês), NPS por setor, evolução e destaques positivos. Algum indicador discreto de qual visão está na tela e quanto falta para a próxima.
 - Atualiza os dados a cada 30 s. Se a rede cair, mantém os últimos números e mostra o horário da última atualização.
