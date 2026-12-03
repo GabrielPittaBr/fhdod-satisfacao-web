@@ -46,7 +46,7 @@ function OQueMudou({ acao }: { acao: AcaoRegistrada }) {
   if (mudancas.length === 0) return null
   return (
     <details className="text-sm">
-      <summary className="min-h-9 w-fit py-1.5 font-semibold text-primary underline underline-offset-4">
+      <summary className="min-h-9 w-fit py-1.5 font-semibold text-primary underline underline-offset-4 hover:no-underline">
         {criacao ? 'O que foi criado' : `O que mudou: ${camposDaMudanca(mudancas)}`}
       </summary>
       <dl className="mt-1 grid gap-3">
@@ -121,7 +121,11 @@ export function LinhaDaAcao({ acao }: { acao: AcaoRegistrada }) {
                 {listaPorExtenso(acao.setores.map((s) => s.nome))}
               </span>
             )}
-            {acao.ip !== undefined && <span className="numeros">IP: {acao.ip ?? 'não identificado'}</span>}
+            {acao.ip !== undefined && (
+              <span className="numeros">
+                IP: {acao.ip === null ? 'não identificado' : <span translate="no">{acao.ip}</span>}
+              </span>
+            )}
           </p>
         )}
         {acao.exportacao && (
