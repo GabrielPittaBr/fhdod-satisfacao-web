@@ -1,22 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
-import { ListChecks, Pencil, Plus, Printer, QrCode } from 'lucide-react'
-import { QRCodeSVG } from 'qrcode.react'
-import { useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { ListChecks, Pencil, Plus, QrCode } from 'lucide-react'
+import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link } from 'react-router'
 import { z } from 'zod'
-import logo from '@/assets/logo.png'
 import { CampoCopiavel, DialogoFormulario } from '@/components/crud'
 import { CampoTexto, ErroDoFormulario } from '@/components/formulario'
 import { Bloco, Consulta, Pagina } from '@/components/layout/Pagina'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { enderecoDasPerguntas } from '@/features/perguntas/setor'
 import type { Setor } from '@/lib/api/tipos'
 import { aplicarErroDaApi, useSalvar } from '@/lib/salvar'
 import { usePode } from '@/stores/sessao'
 import { alterarStatusSetor, criarSetor, editarSetor, listarSetores } from '../api'
+import { LinksDaPesquisa, LinksDoSetor } from '../components/LinksDaPesquisa'
 
 const esquema = z.object({
   nome: z.string().trim().min(2, 'Informe o nome do setor'),
@@ -96,85 +94,6 @@ function Formulario({ setor, aoFechar }: { setor: Setor | null; aoFechar: () => 
 }
 
 /**
- * Links e QR Code de uma pesquisa (a de um setor ou a geral), com a folha pronta para imprimir e colar na
- * parede. A folha fica fora da tela e é a única coisa que sai na impressão.
- */
-function LinksDaPesquisa({
-  titulo,
-  descricao,
-  link,
-  totem,
-  rotuloDoQr,
-  convite,
-  duracao,
-  aoFechar,
-}: {
-  titulo: string
-  descricao: string
-  link: string
-  /** só nos setores: o link do aparelho fixo */
-  totem?: string
-  rotuloDoQr: string
-  /** a frase acima do QR Code, na folha impressa */
-  convite: ReactNode
-  /** "leva menos de 2 minutos", na folha impressa */
-  duracao: string
-  aoFechar: () => void
-}) {
-  return (
-    <Dialog open onOpenChange={(abrir) => !abrir && aoFechar()}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{titulo}</DialogTitle>
-          <DialogDescription>{descricao}</DialogDescription>
-        </DialogHeader>
-        <CampoCopiavel rotulo="Link da pesquisa" valor={link} />
-        {totem && <CampoCopiavel rotulo="Link do totem" valor={totem} />}
-        <div className="flex flex-col items-center gap-3 rounded-lg border p-4">
-          <QRCodeSVG value={link} size={176} marginSize={2} title={rotuloDoQr} />
-          <Button onClick={() => window.print()}>
-            <Printer aria-hidden />
-            Imprimir folha com o QR Code
-          </Button>
-        </div>
-      </DialogContent>
-
-      {createPortal(
-        <div className="folha-qr">
-          <img src={logo} alt="FHDOD" width={450} height={150} style={{ height: '22mm', width: 'auto' }} />
-          <h1>Como foi o seu atendimento?</h1>
-          <p>{convite}</p>
-          <QRCodeSVG value={link} size={340} marginSize={2} />
-          <p>É anônimo e {duracao}.</p>
-          <small>{link.replace(/^https?:\/\//, '')}</small>
-        </div>,
-        document.body,
-      )}
-    </Dialog>
-  )
-}
-
-/** Links e QR Code do setor. */
-function LinksDoSetor({ setor, aoFechar }: { setor: Setor; aoFechar: () => void }) {
-  return (
-    <LinksDaPesquisa
-      titulo={`Links e QR Code: ${setor.nome}`}
-      descricao="O QR Code leva direto à pesquisa deste setor, sem cadastro nem senha."
-      link={`${window.location.origin}/s/${setor.slug}`}
-      totem={`${window.location.origin}/totem/${setor.slug}`}
-      rotuloDoQr={`QR Code da pesquisa do setor ${setor.nome}`}
-      convite={
-        <>
-          Aponte a câmera do celular para o código e avalie o setor <strong>{setor.nome}</strong>.
-        </>
-      }
-      duracao="leva menos de 2 minutos"
-      aoFechar={aoFechar}
-    />
-  )
-}
-
-/**
  * O link geral (`/avaliar`), em que a pessoa escolhe os setores: o que o hospital divulga no WhatsApp, no site e
  * em cartazes fora dos setores, no lugar do link antigo do formulário.
  */
@@ -208,10 +127,12 @@ function LinkGeral() {
   )
 }
 
-/** /painel/setores: setores, links e QR Codes. O gestor vê só os seus, sem poder editar. */
+/**
+ * /painel/setores: o cadastro dos setores, os links e QR Codes de cada um e o link geral. É de quem gerencia os
+ * setores (o Super Admin); as perguntas de cada setor ficam em /painel/perguntas, que o gestor também abre.
+ */
 export default function SetoresPage() {
   const consulta = useQuery({ queryKey: ['setores'], queryFn: listarSetores })
-  const podeGerenciar = usePode('setores:gerenciar')
   const podePerguntas = usePode('perguntas:gerenciar')
   const [editando, setEditando] = useState<Setor | 'novo' | null>(null)
   const [links, setLinks] = useState<Setor | null>(null)
@@ -225,21 +146,19 @@ export default function SetoresPage() {
       titulo="Setores"
       descricao="Cada setor tem a sua pesquisa. Setor inativo não aceita novas respostas, mas o histórico continua nos indicadores."
       acoes={
-        podeGerenciar && (
-          <Button onClick={() => setEditando('novo')}>
-            <Plus aria-hidden />
-            Novo setor
-          </Button>
-        )
+        <Button onClick={() => setEditando('novo')}>
+          <Plus aria-hidden />
+          Novo setor
+        </Button>
       }
     >
-      {podeGerenciar && <LinkGeral />}
+      <LinkGeral />
       <Bloco>
         <Consulta
           consulta={consulta}
           altura="h-72"
           vazio={(setores) => setores.length === 0}
-          textoVazio="Você ainda não tem setores vinculados. Fale com quem administra o sistema."
+          textoVazio="Nenhum setor cadastrado."
         >
           {(setores) => (
             <ul className="grid gap-3">
@@ -263,7 +182,7 @@ export default function SetoresPage() {
                   <div className="flex flex-wrap gap-2">
                     {podePerguntas && (
                       <Button asChild variant="outline">
-                        <Link to={`/painel/setores/${setor.id}/perguntas`}>
+                        <Link to={enderecoDasPerguntas(setor.id)}>
                           <ListChecks aria-hidden />
                           Perguntas
                         </Link>
@@ -273,21 +192,17 @@ export default function SetoresPage() {
                       <QrCode aria-hidden />
                       Links e QR Code
                     </Button>
-                    {podeGerenciar && (
-                      <>
-                        <Button variant="outline" onClick={() => setEditando(setor)}>
-                          <Pencil aria-hidden />
-                          Editar
-                        </Button>
-                        <Button
-                          variant="outline"
-                          disabled={status.isPending}
-                          onClick={() => status.mutate({ id: setor.id, ativo: !setor.ativo })}
-                        >
-                          {setor.ativo ? 'Desativar' : 'Ativar'}
-                        </Button>
-                      </>
-                    )}
+                    <Button variant="outline" onClick={() => setEditando(setor)}>
+                      <Pencil aria-hidden />
+                      Editar
+                    </Button>
+                    <Button
+                      variant="outline"
+                      disabled={status.isPending}
+                      onClick={() => status.mutate({ id: setor.id, ativo: !setor.ativo })}
+                    >
+                      {setor.ativo ? 'Desativar' : 'Ativar'}
+                    </Button>
                   </div>
                 </li>
               ))}

@@ -129,6 +129,7 @@ O `pnpm dev` repassa tudo o que começa com `/api` para a API em `http://localho
 | --- | --- |
 | <http://localhost:5173/login> | O painel: entre com uma das contas abaixo |
 | <http://localhost:5173/painel/ajuda> | A Ajuda do painel, para todos os perfis: o menu, os indicadores, a pesquisa, a senha, como colocar a TV no ar, o registro de ações e o contato de quem desenvolveu o sistema |
+| <http://localhost:5173/painel/perguntas> | As perguntas da pesquisa, com a escolha do setor no topo; o setor escolhido fica no endereço (`/painel/perguntas?setor=1`). O Super Admin escolhe entre todos os setores, e o gestor, entre os seus. O endereço de antes, `/painel/setores/1/perguntas`, leva à página nova. Os setores, os QR Codes e o link geral ficam em `/painel/setores`, só para o Super Admin |
 | <http://localhost:5173/painel/auditoria> | O registro de ações, no grupo Administração do menu: quem fez o quê no painel e quando, com o antes e o depois de cada mudança. O Super Admin vê tudo, com o IP; o Gestor, as ações das pessoas dos seus setores |
 | <http://localhost:5173/painel/categorias> e <http://localhost:5173/painel/turnos> | As categorias e os turnos, cada um na sua página, no grupo Pesquisa do menu (só o Super Admin). O endereço de antes, `/painel/cadastros`, leva às categorias |
 | <http://localhost:5173/avaliar> | A pesquisa geral, no lugar do link do Google Forms: a pessoa escolhe os setores e responde só as perguntas deles |
@@ -167,7 +168,7 @@ O código fica em [`prisma/seeds/demonstracao/`](https://github.com/GabrielPitta
 
 Cadastre pelo próprio painel, com o Super Admin que o `pnpm db:seed` cria (o `SEED_ADMIN_EMAIL` e a senha provisória `SEED_ADMIN_PASSWORD` do `.env` da API), o que a pesquisa e os outros perfis precisam:
 
-- para a pesquisa abrir, um setor com perguntas, em "Setores e perguntas". Com o endereço `pronto-atendimento`, os links acima abrem a pesquisa;
+- para a pesquisa abrir, um setor, em "Setores", com perguntas, em "Perguntas". Com o endereço `pronto-atendimento`, os links acima abrem a pesquisa;
 - para entrar com os outros perfis, os usuários, em "Usuários": a senha provisória aparece uma vez só, ao criar a conta ou ao redefinir a senha, com o botão de copiar;
 - para o dashboard, as respostas, os pedidos de retorno e a TV terem o que mostrar, avaliações respondidas na pesquisa. O telefone para retorno é oferecido na avaliação baixa;
 - para a TV, uma tela, em "Telas de TV": o link dela, com o token depois do `#`, aparece uma vez só, ao criar a tela.

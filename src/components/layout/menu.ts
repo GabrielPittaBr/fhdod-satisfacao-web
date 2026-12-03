@@ -6,6 +6,7 @@ import {
   CircleQuestionMark,
   Clock,
   History,
+  ListChecks,
   MessagesSquare,
   PhoneCall,
   Tags,
@@ -69,11 +70,19 @@ export const MENU: GrupoDoMenu[] = [
     itens: [
       {
         para: '/painel/setores',
-        rotulo: 'Setores e perguntas',
+        rotulo: 'Setores',
         icone: Building2,
         descricao:
-          'Os setores avaliados, as perguntas da pesquisa de cada um e os links e QR Codes para imprimir.',
-        permissoes: ['setores:gerenciar', 'perguntas:gerenciar'],
+          'Os setores avaliados, com o endereço da pesquisa de cada um, os links e QR Codes para imprimir e o link geral, em que a pessoa escolhe os setores.',
+        permissoes: ['setores:gerenciar'],
+      },
+      {
+        para: '/painel/perguntas',
+        rotulo: 'Perguntas',
+        icone: ListChecks,
+        descricao:
+          'As perguntas da pesquisa de cada setor: escolha o setor no topo e cuide da ordem, da prévia no celular e do QR Code dele.',
+        permissoes: ['perguntas:gerenciar'],
       },
       {
         para: '/painel/categorias',

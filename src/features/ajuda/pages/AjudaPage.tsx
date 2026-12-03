@@ -91,6 +91,18 @@ function SecaoIndicadores() {
 }
 
 function SecaoPesquisa() {
+  const podeSetores = usePode('setores:gerenciar')
+  const podePerguntas = usePode('perguntas:gerenciar')
+  const linkSetores = (
+    <Link to="/painel/setores" className={classeDoLink}>
+      Setores
+    </Link>
+  )
+  const linkPerguntas = (
+    <Link to="/painel/perguntas" className={classeDoLink}>
+      Perguntas
+    </Link>
+  )
   return (
     <div className="grid gap-5">
       <Topico>
@@ -101,19 +113,22 @@ function SecaoPesquisa() {
       </Topico>
       <Topico titulo="O QR Code de cada setor">
         <p>
-          Cada setor tem o próprio link (/s/ e o nome do setor) e um QR Code para imprimir, em{' '}
-          <Link to="/painel/setores" className={classeDoLink}>
-            Setores e perguntas
-          </Link>
-          , no botão &quot;Links e QR Code&quot; do setor. O paciente aponta a câmera do celular e responde as
-          perguntas daquele setor.
+          Cada setor tem o próprio link (/s/ e o nome do setor) e um QR Code para imprimir, no botão
+          &quot;Links e QR Code&quot;. O paciente aponta a câmera do celular e responde as perguntas daquele
+          setor.
         </p>
+        {podePerguntas && <p>Em {linkPerguntas}, o botão fica no topo, para o setor escolhido.</p>}
+        {podeSetores && <p>Em {linkSetores}, ele aparece em cada setor da lista.</p>}
       </Topico>
       <Topico titulo="O link geral (/avaliar)">
         <p>
           A pessoa marca os setores por onde passou e responde só as perguntas deles. Serve para o WhatsApp, o
-          site e cartazes fora dos setores. O link e o QR Code dele ficam no topo de Setores e perguntas, para
-          quem cadastra os setores.
+          site e cartazes fora dos setores.{' '}
+          {podeSetores ? (
+            <>O link e o QR Code dele ficam no topo de {linkSetores}.</>
+          ) : (
+            <>O link e o QR Code dele ficam com o Super Admin, em Setores.</>
+          )}
         </p>
       </Topico>
       <Topico titulo="O totem">
@@ -128,6 +143,21 @@ function SecaoPesquisa() {
           No fim, o paciente pode deixar um comentário e um telefone para o hospital retornar. No totem, o
           telefone só é oferecido quando a avaliação é baixa.
         </p>
+      </Topico>
+      <Topico titulo="Os setores e as perguntas">
+        {podeSetores && (
+          <p>
+            Em {linkSetores} ficam os setores avaliados: o nome, o endereço da pesquisa e se ela está aberta.
+            Setor inativo não recebe respostas, mas o histórico continua nos indicadores.
+          </p>
+        )}
+        {podePerguntas && (
+          <p>
+            Em {linkPerguntas} ficam as perguntas de cada setor: a ordem, quais estão ativas e a prévia de
+            como o paciente vê cada uma no celular. Com mais de um setor, escolha o setor no topo da página
+            {podeSetores ? '.' : '; aparecem só os setores ligados a você.'}
+          </p>
+        )}
       </Topico>
     </div>
   )
