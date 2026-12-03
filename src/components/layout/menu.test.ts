@@ -11,12 +11,13 @@ describe('menu do painel', () => {
     expect(menuDe(PERMISSOES_DOS_PERFIS.SUPER_ADMIN)).toEqual([
       ['Resultados', ['Indicadores', 'Respostas', 'Pedidos de retorno']],
       ['Pesquisa', ['Setores e perguntas', 'Categorias', 'Turnos']],
-      ['Administração', ['Usuários', 'Telas de TV']],
+      ['Administração', ['Usuários', 'Telas de TV', 'Registro de ações']],
       [null, ['Ajuda']],
     ])
     expect(menuDe(PERMISSOES_DOS_PERFIS.GESTOR)).toEqual([
       ['Resultados', ['Indicadores', 'Respostas']],
       ['Pesquisa', ['Setores e perguntas']],
+      ['Administração', ['Registro de ações']],
       [null, ['Ajuda']],
     ])
     expect(menuDe(PERMISSOES_DOS_PERFIS.OUVIDORIA)).toEqual([
@@ -51,6 +52,20 @@ describe('menu do painel', () => {
       para: '/painel/turnos',
       permissoes: ['turnos:gerenciar'],
     })
+  })
+
+  it('o Registro de ações fica em Administração, para o Super Admin e o Gestor', () => {
+    const administracao = MENU.find((grupo) => grupo.titulo === 'Administração')!.itens
+    expect(administracao.find((item) => item.rotulo === 'Registro de ações')).toMatchObject({
+      para: '/painel/auditoria',
+      permissoes: ['auditoria:ver'],
+    })
+    const veORegistro = (permissoes: Parameters<typeof gruposDoMenu>[0]) =>
+      gruposDoMenu(permissoes).some((grupo) => grupo.itens.some((item) => item.para === '/painel/auditoria'))
+    expect(veORegistro(PERMISSOES_DOS_PERFIS.SUPER_ADMIN)).toBe(true)
+    expect(veORegistro(PERMISSOES_DOS_PERFIS.GESTOR)).toBe(true)
+    expect(veORegistro(PERMISSOES_DOS_PERFIS.OUVIDORIA)).toBe(false)
+    expect(veORegistro(PERMISSOES_DOS_PERFIS.VISUALIZADOR)).toBe(false)
   })
 
   it.each(Object.entries(PERMISSOES_DOS_PERFIS))(
