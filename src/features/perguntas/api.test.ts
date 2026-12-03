@@ -2,7 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { Pergunta } from '@/lib/api/tipos'
 import { erroDaApi, json, semConteudo, usarApiFalsa } from '@/test/api-falsa'
 
-const falsa = usarApiFalsa()
+const PESQUISA_GERAL = 'GET /api/v1/publico/pesquisa'
+const falsa = usarApiFalsa({ semSessao: [PESQUISA_GERAL] })
 let perguntas: typeof import('./api')
 beforeAll(async () => {
   perguntas = await import('./api')
@@ -59,5 +60,39 @@ describe('perguntas do setor na API', () => {
     falsa.rotas.set('GET /api/v1/setores/4/perguntas', () => erroDaApi(403, 'SEM_PERMISSAO', mensagem))
     await expect(perguntas.listarPerguntas(4)).rejects.toMatchObject({ status: 403, message: mensagem })
     await falsa.conferirChamada('GET /api/v1/setores/4/perguntas')
+  })
+})
+
+describe('limite do motivo, para a prévia', () => {
+  const setor = (
+    perguntas: { id: number; tipo: 'ESCALA_1_5' | 'SIM_NAO'; motivo: { ateNota: number } | null }[],
+  ) => ({
+    nome: 'Raio-X',
+    slug: 'raio-x',
+    descricao: null,
+    perguntas: perguntas.map((p) => ({ ...p, texto: 'Pergunta', opcoes: null })),
+  })
+
+  it('vem da pergunta de 1 a 5 da pesquisa geral, sem a sessão do painel', async () => {
+    falsa.rotas.set(PESQUISA_GERAL, (pedido) => {
+      expect(pedido.headers.get('Authorization')).toBeNull()
+      return json(200, {
+        data: {
+          setores: [
+            setor([{ id: 1, tipo: 'SIM_NAO', motivo: null }]),
+            setor([{ id: 2, tipo: 'ESCALA_1_5', motivo: { ateNota: 3 } }]),
+          ],
+        },
+      })
+    })
+    await expect(perguntas.buscarLimiteDoMotivo()).resolves.toBe(3)
+    await falsa.conferirChamada(PESQUISA_GERAL)
+  })
+
+  it('sem nenhuma pergunta de 1 a 5 aberta, não há limite', async () => {
+    falsa.rotas.set(PESQUISA_GERAL, () =>
+      json(200, { data: { setores: [setor([{ id: 1, tipo: 'SIM_NAO', motivo: null }])] } }),
+    )
+    await expect(perguntas.buscarLimiteDoMotivo()).resolves.toBeNull()
   })
 })

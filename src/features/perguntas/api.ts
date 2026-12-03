@@ -1,6 +1,6 @@
 // Perguntas do setor, na API. O Super Admin mexe nas de qualquer setor; o Gestor, só nas dos seus.
 import { pedirComToken } from '@/features/auth/api'
-import { api } from '@/lib/api/cliente'
+import { api, pedir } from '@/lib/api/cliente'
 import type { CorpoDe } from '@/lib/api/tipos'
 
 /** A pergunta inteira, na criação e na edição. */
@@ -43,6 +43,18 @@ export const salvarOrdem = async (setorId: number, ids: number[]) => {
       headers,
     }),
   )
+}
+
+/**
+ * Até qual nota a pesquisa pergunta o motivo, para a prévia. É uma configuração da API que o painel não recebe: ela
+ * vem em cada pergunta de 1 a 5 da pesquisa (`motivo.ateNota`), e a pesquisa geral (GET /publico/pesquisa, sem
+ * login) traz as de todos os setores abertos. `null` sem nenhuma pergunta de 1 a 5 aberta: a prévia não mostra a
+ * etapa do motivo.
+ */
+export async function buscarLimiteDoMotivo(): Promise<number | null> {
+  const { setores } = (await pedir(api.GET('/api/v1/publico/pesquisa'))).data
+  const comMotivo = setores.flatMap(({ perguntas }) => perguntas).find(({ motivo }) => motivo)
+  return comMotivo?.motivo?.ateNota ?? null
 }
 
 /** PATCH /perguntas/:id/status */
