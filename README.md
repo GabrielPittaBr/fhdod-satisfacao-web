@@ -184,7 +184,7 @@ O passo a passo também está dentro do sistema, na Ajuda (`/painel/ajuda#tv`), 
 2. Copie o link, que aparece uma vez só. Se quem instala a TV é outra pessoa (a TI, por exemplo), o link vai para ela por e-mail ou pelo chat interno: ela não precisa de acesso ao painel nem ao GitHub.
 3. Abra o link no navegador da TV e toque uma vez na tela, para ela ficar em tela cheia.
 4. Confira em "Telas de TV" o "Último acesso", que mostra que a TV abriu.
-5. Se o link se perder ou vazar: "Desativar" e criar outra tela.
+5. Para tirar a TV do ar por um tempo: "Desativar", e o mesmo link volta a abrir com "Ativar de novo". Se o link se perder ou vazar: "Excluir" e criar outra tela; o link da tela excluída nunca mais abre.
 
 A TV mostra, ao lado das visões, o QR Code da pesquisa geral (`/avaliar`), o mesmo link geral de "Setores", com o endereço escrito embaixo. O código usa o endereço pelo qual a TV abriu o sistema: abra a TV pelo mesmo endereço que o paciente usa no celular, e não por um endereço interno da rede.
 

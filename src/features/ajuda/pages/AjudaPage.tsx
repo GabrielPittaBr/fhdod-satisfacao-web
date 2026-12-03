@@ -271,7 +271,11 @@ const PASSOS_DA_TV = [
     Confira em Telas de TV o &quot;Último acesso&quot; da tela: ele aparece em instantes, sem recarregar, e
     mostra que a TV abriu.
   </>,
-  <>Se o link se perder ou vazar, toque em &quot;Desativar&quot; e crie outra tela, com um link novo.</>,
+  <>
+    Para tirar a TV do ar por um tempo, toque em &quot;Desativar&quot;: o mesmo link volta a abrir quando você
+    toca em &quot;Ativar de novo&quot;. Se o link se perder ou vazar, toque em &quot;Excluir&quot; e crie
+    outra tela, com um link novo: o link da tela excluída nunca mais abre, e a exclusão não se desfaz.
+  </>,
 ]
 
 function SecaoTv() {
@@ -319,7 +323,7 @@ function SecaoTv() {
           </li>
           <li>
             Se a TV mostrar &quot;Esta tela não está ativa&quot;, o link está incompleto ou a tela foi
-            desativada.
+            desativada ou excluída.
           </li>
         </ul>
       </Topico>

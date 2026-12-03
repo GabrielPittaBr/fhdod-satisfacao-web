@@ -1,5 +1,5 @@
 // Peças repetidas nas telas de cadastro: diálogo de formulário e campo com botão de copiar.
-import type { ReactNode } from 'react'
+import { type ReactNode, type RefObject, useRef } from 'react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -94,7 +94,12 @@ export function CampoCopiavel({ rotulo, valor }: { rotulo: string; valor: string
   )
 }
 
-/** Pergunta antes de uma ação que não dá para desfazer. */
+/**
+ * Pergunta antes de uma ação que não dá para desfazer. Com `perigosa`, o botão de confirmar vai na cor de erro
+ * (ferrugem, nunca vermelho), para quem confirma ver que algo some, como na exclusão de uma tela de TV.
+ * Ao fechar, o foco volta ao botão que abriu a confirmação (`useVoltaDoFoco`). Quando confirmar tira esse botão da
+ * tela, como o "Excluir" da tela excluída, o `focoAoConfirmar` diz para onde o foco vai depois da confirmação.
+ */
 export function Confirmacao({
   aberta,
   aoFechar,
@@ -102,6 +107,8 @@ export function Confirmacao({
   descricao,
   rotuloConfirmar,
   aoConfirmar,
+  perigosa = false,
+  focoAoConfirmar,
 }: {
   aberta: boolean
   aoFechar: () => void
@@ -109,17 +116,40 @@ export function Confirmacao({
   descricao: string
   rotuloConfirmar: string
   aoConfirmar: () => void
+  perigosa?: boolean
+  focoAoConfirmar?: RefObject<HTMLElement | null>
 }) {
+  const voltaDoFoco = useVoltaDoFoco()
+  const confirmou = useRef(false)
   return (
     <AlertDialog open={aberta} onOpenChange={(abrir) => !abrir && aoFechar()}>
-      <AlertDialogContent>
+      <AlertDialogContent
+        onOpenAutoFocus={() => {
+          confirmou.current = false
+          voltaDoFoco.onOpenAutoFocus()
+        }}
+        onCloseAutoFocus={(evento) => {
+          const destino = confirmou.current ? focoAoConfirmar?.current : null
+          if (!destino) return voltaDoFoco.onCloseAutoFocus(evento)
+          evento.preventDefault()
+          destino.focus()
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{titulo}</AlertDialogTitle>
           <AlertDialogDescription>{descricao}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction onClick={aoConfirmar}>{rotuloConfirmar}</AlertDialogAction>
+          <AlertDialogAction
+            variant={perigosa ? 'destructive' : 'default'}
+            onClick={() => {
+              confirmou.current = true
+              aoConfirmar()
+            }}
+          >
+            {rotuloConfirmar}
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
