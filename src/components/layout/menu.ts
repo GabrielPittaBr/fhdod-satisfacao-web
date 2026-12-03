@@ -5,6 +5,7 @@ import {
   ChartColumn,
   CircleQuestionMark,
   Clock,
+  History,
   ListChecks,
   MessagesSquare,
   PhoneCall,
@@ -52,7 +53,7 @@ export const MENU: GrupoDoMenu[] = [
         rotulo: 'Respostas',
         icone: MessagesSquare,
         descricao:
-          'Cada avaliação enviada, uma por linha. Toque numa linha para ver as perguntas, as notas e o comentário.',
+          'Cada avaliação enviada, num cartão. Toque num cartão para ver as perguntas, as notas e o comentário.',
         permissoes: ['respostas:ver'],
       },
       {
@@ -118,6 +119,14 @@ export const MENU: GrupoDoMenu[] = [
         icone: Tv,
         descricao: 'As TVs da recepção e dos corredores: o link de cada uma e o último acesso.',
         permissoes: ['tvwall:gerenciar'],
+      },
+      {
+        para: '/painel/auditoria',
+        rotulo: 'Registro de ações',
+        icone: History,
+        descricao:
+          'Quem fez o quê no painel e quando: as entradas, as mudanças nos cadastros e nas perguntas, as exportações e os telefones revelados.',
+        permissoes: ['auditoria:ver'],
       },
     ],
   },

@@ -18,6 +18,24 @@ export const dataHora = (iso: string) => format(parseISO(iso), "dd/MM/yyyy 'às'
 /** 14:32 */
 export const hora = (data: Date | string) => format(typeof data === 'string' ? parseISO(data) : data, 'HH:mm')
 
+const relogioDeBrasilia = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+/** 28/11/2026 às 10:42, no horário de Brasília, qualquer que seja o fuso do aparelho. */
+export function dataHoraDeBrasilia(iso: string) {
+  const partes = Object.fromEntries(
+    relogioDeBrasilia.formatToParts(new Date(iso)).map((parte) => [parte.type, parte.value]),
+  )
+  return `${partes.day}/${partes.month}/${partes.year} às ${partes.hour}:${partes.minute}`
+}
+
 /** terça-feira, 10 de novembro */
 export const dataPorExtenso = (data: Date) => format(data, "EEEE, d 'de' MMMM", { locale: ptBR })
 
@@ -46,6 +64,9 @@ const conjuncao = new Intl.ListFormat('pt-BR', { style: 'long', type: 'conjuncti
  * de linha dentro de um nome (o hífen de "Raio-X" quebraria).
  */
 export const partesDaLista = (nomes: string[]) => conjuncao.formatToParts(nomes)
+
+/** "Raio-X, Laboratório e Internação" */
+export const listaPorExtenso = (nomes: readonly string[]) => conjuncao.format(nomes)
 
 /** Máscara brasileira enquanto a pessoa digita: (51) 99999-0000 ou (51) 3333-0000. */
 export function mascararTelefone(valor: string) {

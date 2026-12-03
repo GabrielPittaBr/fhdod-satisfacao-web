@@ -327,6 +327,40 @@ function SecaoTv() {
   )
 }
 
+function SecaoRegistro() {
+  return (
+    <div className="grid gap-5">
+      <Topico titulo="O que fica registrado">
+        <p>
+          Em{' '}
+          <Link to="/painel/auditoria" className={classeDoLink}>
+            Registro de ações
+          </Link>{' '}
+          fica quem fez o quê no painel e quando, no horário de Brasília: as entradas no painel e as trocas de
+          senha, as mudanças nas perguntas, nos usuários, nos setores, nas categorias, nos turnos e nas telas
+          de TV, as exportações e cada vez que alguém revelou um telefone.
+        </p>
+        <p>
+          Nas mudanças, &quot;O que mudou&quot; mostra o antes e o depois de cada campo; nas criações, o que
+          foi criado. As exportações mostram os filtros usados e se o arquivo levou os telefones completos. O
+          registro nunca guarda senhas, telefones nem o que o paciente escreveu.
+        </p>
+      </Topico>
+      <Topico titulo="Quem vê o quê">
+        <p>
+          O Super Admin vê todas as ações, com o IP de quem fez. O Gestor de setor vê as ações das pessoas
+          ligadas aos seus setores, as dele também, desde que a ação não envolva outro setor, e sem o IP: as
+          ações do Super Admin e da Ouvidoria não aparecem para ele.
+        </p>
+        <p>
+          Os filtros (o período, quem fez, a ação e o setor) ficam no endereço da página: o link leva a mesma
+          busca para outra pessoa com acesso ao registro.
+        </p>
+      </Topico>
+    </div>
+  )
+}
+
 function SecaoContato() {
   return (
     <div className="grid gap-4">
@@ -359,6 +393,7 @@ const CONTEUDO: Record<IdDaSecao, () => ReactNode> = {
   exportacoes: SecaoExportacoes,
   senha: SecaoSenha,
   tv: SecaoTv,
+  registro: SecaoRegistro,
   contato: SecaoContato,
 }
 
