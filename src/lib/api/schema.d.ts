@@ -100,7 +100,7 @@ export interface paths {
         put?: never;
         /**
          * Entra com e-mail e senha
-         * @description Devolve o token de acesso no corpo e grava o refresh no cookie. Cada login com sucesso vai para a auditoria. Depois de 5 tentativas erradas em 15 minutos para o mesmo IP e e-mail, a próxima recebe 429, mesmo com a senha certa, até a janela acabar; o `Retry-After` diz quantos segundos faltam.
+         * @description Devolve o token de acesso no corpo e grava o refresh no cookie; com a senha provisória, a sessão dura 30 minutos, só para criar a senha. Cada login com sucesso vai para a auditoria. Depois de 5 tentativas erradas em 15 minutos para o mesmo IP e e-mail, a próxima recebe 429, mesmo com a senha certa, até a janela acabar; o `Retry-After` diz quantos segundos faltam.
          */
         post: {
             parameters: {
@@ -505,7 +505,7 @@ export interface paths {
         head?: never;
         /**
          * Troca a própria senha
-         * @description Obrigatória no primeiro acesso, com a senha provisória. Encerra as outras sessões e grava um refresh novo no cookie, para quem trocou continuar logado. Senha atual errada volta em `senhaAtual`, e senha nova fora da regra, em `novaSenha`.
+         * @description Obrigatória no primeiro acesso, com a senha provisória. Enquanto a conta está com a senha provisória (`trocarSenha: true`), o `senhaAtual` pode faltar: a pessoa acabou de digitá-la no login, e a sessão aberta com ela dura 30 minutos, sem a renovação esticar o prazo. Nas outras contas, o `senhaAtual` é obrigatório. Encerra as outras sessões e grava um refresh novo, de duração normal, no cookie, para quem trocou continuar logado. Senha atual errada ou faltando volta em `senhaAtual`, e senha nova fora da regra ou igual à gravada, em `novaSenha`.
          */
         patch: {
             parameters: {
@@ -517,9 +517,9 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description A senha de agora; no primeiro acesso, a provisória. */
-                        senhaAtual: string;
-                        /** @description Pelo menos 10 caracteres, com letras e números, e diferente da atual. */
+                        /** @description A senha de agora. Pode faltar só enquanto a conta está com a senha provisória (`trocarSenha: true` no `/auth/me`), no primeiro acesso ou depois de "Redefinir senha": a pessoa acabou de digitá-la no login. Se vier, é conferida. Nas outras contas é obrigatória. */
+                        senhaAtual?: string;
+                        /** @description Pelo menos 10 caracteres, com letras e números, e diferente da atual. A API a confere contra a senha gravada, também quando a senha atual não vem. */
                         novaSenha: string;
                     };
                 };
@@ -534,7 +534,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description `VALIDACAO`: senha atual errada (em `senhaAtual`) ou senha nova fora da regra ou igual à atual (em `novaSenha`). */
+                /** @description `VALIDACAO`: senha atual errada, ou faltando numa conta sem a senha provisória (em `senhaAtual`), ou senha nova fora da regra ou igual à atual ou à provisória (em `novaSenha`). */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -4705,6 +4705,7 @@ export interface paths {
                          *           "classificacao": "BAIXA",
                          *           "enviadoEm": "2026-11-10T14:22:00.000Z",
                          *           "temComentario": true,
+                         *           "temMotivo": true,
                          *           "pediuRetorno": true
                          *         },
                          *         {
@@ -4718,6 +4719,7 @@ export interface paths {
                          *           "classificacao": "NORMAL",
                          *           "enviadoEm": "2026-11-10T12:05:00.000Z",
                          *           "temComentario": false,
+                         *           "temMotivo": false,
                          *           "pediuRetorno": false
                          *         }
                          *       ],
@@ -4866,6 +4868,7 @@ export interface paths {
                          *         "classificacao": "BAIXA",
                          *         "enviadoEm": "2026-11-10T14:22:00.000Z",
                          *         "temComentario": true,
+                         *         "temMotivo": true,
                          *         "pediuRetorno": true,
                          *         "itens": [
                          *           {
@@ -4875,7 +4878,8 @@ export interface paths {
                          *             "tipo": "ESCALA_1_5",
                          *             "valorNumero": 2,
                          *             "valorTexto": null,
-                         *             "classificacao": "BAIXA"
+                         *             "classificacao": "BAIXA",
+                         *             "motivo": "Ninguém me disse quanto tempo ia demorar."
                          *           },
                          *           {
                          *             "perguntaId": 13,
@@ -4884,7 +4888,8 @@ export interface paths {
                          *             "tipo": "SIM_NAO",
                          *             "valorNumero": null,
                          *             "valorTexto": "NAO",
-                         *             "classificacao": null
+                         *             "classificacao": null,
+                         *             "motivo": null
                          *           }
                          *         ],
                          *         "comentario": {
@@ -6845,7 +6850,7 @@ export interface paths {
         put?: never;
         /**
          * Cria uma tela e devolve o token do link, uma única vez
-         * @description A tela nasce ativa. O `token` só aparece nesta resposta, que não fica em cache (`Cache-Control: no-store`): o banco guarda o hash, e o link não pode ser mostrado de novo. O front monta o link `/tv#<token>`, com o token depois do `#`, a parte da URL que o navegador não envia ao servidor. Perdido o link, a tela é desativada e outra é criada.
+         * @description A tela nasce ativa. O `token` só aparece nesta resposta, que não fica em cache (`Cache-Control: no-store`): o banco guarda o hash, e o link não pode ser mostrado de novo. O front monta o link `/tv#<token>`, com o token depois do `#`, a parte da URL que o navegador não envia ao servidor. Perdido o link, a tela é excluída (ou desativada) e outra é criada.
          */
         post: {
             parameters: {
@@ -6889,7 +6894,7 @@ export interface paths {
                             data: {
                                 tela: components["schemas"]["TelaTv"];
                                 /**
-                                 * @description Aleatório e mostrado só nesta resposta: o banco guarda o hash. O front monta o link `/tv#<token>`, e a TV o manda no cabeçalho `X-Tv-Token`. Perdido o link, a tela é desativada e outra é criada.
+                                 * @description Aleatório e mostrado só nesta resposta: o banco guarda o hash. O front monta o link `/tv#<token>`, e a TV o manda no cabeçalho `X-Tv-Token`. Perdido o link, a tela é excluída (ou desativada) e outra é criada.
                                  * @example jIWDi92T12y8w3ZdkfQFXBxKOtO28BLzEKAK84UyMNs
                                  */
                                 token: string;
@@ -7001,7 +7006,7 @@ export interface paths {
         head?: never;
         /**
          * Ativa ou desativa uma tela
-         * @description Desativada, a tela para de abrir na consulta seguinte da TV, em até 30 s: o link recebe 401. Ativada de novo, o mesmo link volta a abrir. Nada é apagado.
+         * @description Desativada, a tela para de abrir na consulta seguinte da TV, em até 30 s: o link recebe 401. Ativada de novo, o mesmo link volta a abrir. Nada é apagado: para tirar a tela da lista, use o `DELETE`.
          */
         patch: {
             parameters: {
@@ -7130,6 +7135,145 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/v1/tv-telas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Exclui uma tela
+         * @description Apaga a tela de verdade, ativa ou desativada, e ela sai da lista. O link para na consulta seguinte da TV, em até 30 s, com o mesmo 401 da tela desativada. A tela de TV é a única coisa que sai do banco: setores, perguntas, categorias e usuários são só desativados, porque o histórico das respostas aponta para eles. A exclusão vai para a auditoria com o nome, a situação, a criação e o último acesso da tela, e não se desfaz: para voltar, crie outra tela, com um link novo.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tela excluída. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description `VALIDACAO`: dados inválidos, com um item em `detalhes` para cada campo errado. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "contato.telefone",
+                         *             "mensagem": "Telefone com DDD, só números"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `tvwall:gerenciar` (só o Super Admin a tem) ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem permissão para isso.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_ENCONTRADO`: não existe tela com este ID. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_ENCONTRADO",
+                         *         "mensagem": "Tela não encontrada.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/tv/indicadores": {
@@ -7278,7 +7422,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description `NAO_AUTENTICADO`: sem o token, com um que não existe ou com o de uma tela desativada. */
+                /** @description `NAO_AUTENTICADO`: sem o token, com um que não existe (também o de uma tela excluída) ou com o de uma tela desativada. */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -7682,7 +7826,7 @@ export interface components {
          * @description O que aconteceu. `login` e `troca_de_senha` são de quem usa o painel; as de pergunta, do Super Admin e do Gestor; as exportações, de quem pode exportar; `revelacao_de_telefone`, do Super Admin e da Ouvidoria; as de usuário, setor, categoria, turno e tela de TV, do Super Admin.
          * @enum {string}
          */
-        AcaoDaAuditoria: "login" | "troca_de_senha" | "criacao_de_pergunta" | "edicao_de_pergunta" | "reordenacao_de_perguntas" | "alteracao_de_status_de_pergunta" | "exportacao_de_resumo" | "exportacao_de_resumo_em_pdf" | "exportacao_de_respostas" | "revelacao_de_telefone" | "criacao_de_usuario" | "alteracao_de_nome_do_usuario" | "alteracao_de_perfil" | "alteracao_de_status_de_usuario" | "redefinicao_de_senha" | "alteracao_de_setores_do_usuario" | "criacao_de_setor" | "edicao_de_setor" | "alteracao_de_status_de_setor" | "criacao_de_categoria" | "edicao_de_categoria" | "criacao_de_turno" | "edicao_de_turno" | "criacao_de_tela_de_tv" | "alteracao_de_status_de_tela_de_tv";
+        AcaoDaAuditoria: "login" | "troca_de_senha" | "criacao_de_pergunta" | "edicao_de_pergunta" | "reordenacao_de_perguntas" | "alteracao_de_status_de_pergunta" | "exportacao_de_resumo" | "exportacao_de_resumo_em_pdf" | "exportacao_de_respostas" | "revelacao_de_telefone" | "criacao_de_usuario" | "alteracao_de_nome_do_usuario" | "alteracao_de_perfil" | "alteracao_de_status_de_usuario" | "redefinicao_de_senha" | "alteracao_de_setores_do_usuario" | "criacao_de_setor" | "edicao_de_setor" | "alteracao_de_status_de_setor" | "criacao_de_categoria" | "edicao_de_categoria" | "criacao_de_turno" | "edicao_de_turno" | "criacao_de_tela_de_tv" | "alteracao_de_status_de_tela_de_tv" | "exclusao_de_tela_de_tv";
         /** @description Uma ação do registro: quem fez, o quê, sobre o quê, o que mudou e quando. */
         AcaoRegistrada: {
             id: number;
@@ -7702,7 +7846,7 @@ export interface components {
             alvo: {
                 tipo: components["schemas"]["TipoDoAlvo"];
                 id: number;
-                /** @description Um nome para ler, como está hoje: o texto da pergunta, o nome do setor, da pessoa, da categoria, do turno ou da tela. `null` na resposta, que não tem nome. */
+                /** @description Um nome para ler, como está hoje: o texto da pergunta, o nome do setor, da pessoa, da categoria, do turno ou da tela. A tela de TV excluída fica com o nome que tinha ao ser excluída. `null` na resposta, que não tem nome. */
                 nome: string | null;
             } | null;
             /** @description Os setores que a ação envolve, em ordem alfabética; vazio na ação sem setor, como o login. */
@@ -8018,6 +8162,11 @@ export interface components {
             valorNumero?: number;
             /** @description No sim ou não, `SIM` ou `NAO`; na múltipla escolha, uma das opções, como veio na pesquisa; no texto livre, a resposta, não vazia e dentro do `textoLimiteCaracteres` (os espaços das pontas saem). */
             valorTexto?: string;
+            /**
+             * @description Só na escala de 1 a 5, com a nota até o `motivo.ateNota` da pergunta: o que não foi bom, não vazio e dentro do `textoLimiteCaracteres` (os espaços das pontas saem). Opcional: a pessoa pode pular.
+             * @example Esperei muito para ser chamado.
+             */
+            motivo?: string;
         };
         /** @description Um ponto avaliado: um setor numa categoria. */
         ItemRanking: {
@@ -8055,6 +8204,8 @@ export interface components {
              * @enum {string|null}
              */
             classificacao: "NORMAL" | "BAIXA" | "BAIXISSIMA" | null;
+            /** @description O que não foi bom, na nota de 1 a 5 até o limite do motivo, escrito pelo paciente; `null` quando ele pulou ou nos outros tipos. A API sempre o manda. */
+            motivo?: string | null;
         };
         /** @description Paginação de uma lista. */
         Meta: {
@@ -8149,6 +8300,14 @@ export interface components {
             tipo: components["schemas"]["TipoPergunta"];
             /** @description As opções da múltipla escolha, na ordem em que aparecem; `null` nos outros tipos. */
             opcoes: string[] | null;
+            /** @description Na escala de 1 a 5, até qual nota perguntar o motivo; `null` nos outros tipos. */
+            motivo?: {
+                /**
+                 * @description Até esta nota (incluída), a pesquisa pergunta o motivo, numa caixa de texto que dá para pular. Vem da configuração `escala_motivo_ate_nota`: o front não decide sozinho o que é nota ruim.
+                 * @example 2
+                 */
+                ateNota: number;
+            } | null;
         };
         /**
          * @description O que a pessoa pode fazer no painel. O mapa de cada perfil existe só na API; o front usa a lista do `/auth/me` para esconder menus.
@@ -8293,6 +8452,8 @@ export interface components {
             enviadoEm: string;
             /** @description O paciente deixou um comentário. */
             temComentario: boolean;
+            /** @description O paciente contou o motivo de pelo menos uma nota ruim de 1 a 5. A API sempre o manda; é opcional no contrato só para não quebrar quem já usava a lista. */
+            temMotivo?: boolean;
             /** @description O paciente deixou o telefone para o hospital ligar. */
             pediuRetorno: boolean;
             /** @description As perguntas, na ordem em que o paciente as viu. */
@@ -8341,6 +8502,8 @@ export interface components {
             enviadoEm: string;
             /** @description O paciente deixou um comentário. */
             temComentario: boolean;
+            /** @description O paciente contou o motivo de pelo menos uma nota ruim de 1 a 5. A API sempre o manda; é opcional no contrato só para não quebrar quem já usava a lista. */
+            temMotivo?: boolean;
             /** @description O paciente deixou o telefone para o hospital ligar. */
             pediuRetorno: boolean;
         };
