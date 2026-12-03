@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { RespostaCriada } from '@/lib/api/tipos'
 import {
   estadoInicial,
+  limitesDoMotivo,
   montarEnvio,
   novaChave,
   progresso,
@@ -268,5 +269,122 @@ describe('apoio', () => {
     const [a, b] = [novaChave(), novaChave()]
     expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
     expect(a).not.toBe(b)
+  })
+})
+
+describe('motivo da nota baixa', () => {
+  // As perguntas 11 e 13 são de rostinhos e perguntam o motivo até a nota 2; a 12 é de sim ou não.
+  const comMotivo = () => estadoInicial([11, 12, 13], 'chave-1', { limitesDoMotivo: { 11: 2, 13: 2 } })
+  const nasPerguntas = () => aplicar(comMotivo(), ...ateAsPerguntas)
+  const nota = (perguntaId: number, valorNumero: number): AcaoFluxo => ({
+    tipo: 'RESPONDER',
+    item: { perguntaId, valorNumero },
+  })
+  const escrever = (motivo: string): AcaoFluxo => ({ tipo: 'ESCREVER_MOTIVO', motivo })
+  const ateOEnvio: AcaoFluxo[] = [
+    { tipo: 'RESPONDER', item: { perguntaId: 12, valorTexto: 'SIM' } },
+    nota(13, 5),
+    { tipo: 'SELECIONAR_NPS', nps: 3 },
+  ]
+
+  it('o limite vem da API e vale só nas perguntas de 1 a 5 com o motivo', () => {
+    expect(
+      limitesDoMotivo([
+        { id: 11, tipo: 'ESCALA_1_5', motivo: { ateNota: 2 } },
+        { id: 12, tipo: 'SIM_NAO', motivo: null },
+        { id: 13, tipo: 'ESCALA_1_5', motivo: null },
+        { id: 14, tipo: 'ESCALA_1_5' },
+        { id: 15, tipo: 'ESCALA_1_5', motivo: { ateNota: 3 } },
+      ]),
+    ).toEqual({ 11: 2, 15: 3 })
+  })
+
+  it('a nota até o limite abre a etapa do motivo, na mesma pergunta; a nota acima avança como antes', () => {
+    for (const valor of [1, 2]) {
+      const e = aplicar(nasPerguntas(), nota(11, valor))
+      expect([e.etapa, e.indice]).toEqual(['motivo', 0])
+      expect(e.respostas[11]).toEqual({ perguntaId: 11, valorNumero: valor })
+    }
+    for (const valor of [3, 4, 5]) {
+      const e = aplicar(nasPerguntas(), nota(11, valor))
+      expect([e.etapa, e.indice]).toEqual(['pergunta', 1])
+    }
+  })
+
+  it('sem o limite da API, a pergunta não abre a etapa do motivo', () => {
+    const e = aplicar(estadoInicial([11, 12], 'chave-1'), ...ateAsPerguntas, nota(11, 1))
+    expect([e.etapa, e.indice]).toEqual(['pergunta', 1])
+  })
+
+  it('o motivo escrito vai no item do envio, sem os espaços das pontas', () => {
+    let e = aplicar(nasPerguntas(), nota(11, 1), escrever('  Esperei muito '), { tipo: 'CONTINUAR' })
+    expect([e.etapa, e.indice]).toEqual(['pergunta', 1])
+    e = aplicar(e, ...ateOEnvio)
+    expect(montarEnvio(e, 'WEB')?.itens).toEqual([
+      { perguntaId: 11, valorNumero: 1, motivo: 'Esperei muito' },
+      { perguntaId: 12, valorTexto: 'SIM' },
+      { perguntaId: 13, valorNumero: 5 },
+    ])
+  })
+
+  it('pular, ou continuar com a caixa vazia, mantém a nota e segue sem motivo', () => {
+    for (const sair of [{ tipo: 'PULAR' }, { tipo: 'CONTINUAR' }] as const) {
+      const texto = sair.tipo === 'PULAR' ? 'Escrevi e desisti' : '   '
+      const e = aplicar(nasPerguntas(), nota(11, 2), escrever(texto), sair, ...ateOEnvio)
+      expect(montarEnvio(e, 'WEB')?.itens[0]).toEqual({ perguntaId: 11, valorNumero: 2 })
+    }
+  })
+
+  it('voltar leva aos rostinhos; outra nota baixa mantém o texto, e uma acima do limite o apaga', () => {
+    let e = aplicar(nasPerguntas(), nota(11, 2), escrever('A sala estava fria'), { tipo: 'VOLTAR' })
+    expect([e.etapa, e.indice]).toEqual(['pergunta', 0])
+
+    e = aplicar(e, nota(11, 1))
+    expect([e.etapa, e.respostas[11]]).toEqual([
+      'motivo',
+      { perguntaId: 11, valorNumero: 1, motivo: 'A sala estava fria' },
+    ])
+
+    e = aplicar(e, { tipo: 'VOLTAR' }, nota(11, 4))
+    expect([e.etapa, e.indice]).toEqual(['pergunta', 1])
+    expect(e.respostas[11]).toEqual({ perguntaId: 11, valorNumero: 4 })
+  })
+
+  it('voltar para uma pergunta que teve a etapa do motivo mostra o texto escrito', () => {
+    let e = aplicar(nasPerguntas(), nota(11, 1), escrever('Ninguém me explicou'), { tipo: 'CONTINUAR' })
+    e = aplicar(e, { tipo: 'VOLTAR' })
+    expect([e.etapa, e.indice, e.respostas[11]?.motivo]).toEqual(['motivo', 0, 'Ninguém me explicou'])
+    e = aplicar(e, { tipo: 'VOLTAR' })
+    expect([e.etapa, e.indice]).toEqual(['pergunta', 0])
+
+    // da nota de recomendação, a última pergunta com nota baixa também passa pela etapa do motivo
+    e = aplicar(nasPerguntas(), nota(11, 5), { tipo: 'PULAR' }, nota(13, 2), { tipo: 'PULAR' })
+    expect(e.etapa).toBe('nps')
+    e = aplicar(e, { tipo: 'VOLTAR' })
+    expect([e.etapa, e.indice]).toEqual(['motivo', 2])
+
+    // a pergunta com nota acima do limite volta direto aos rostinhos
+    e = aplicar(nasPerguntas(), nota(11, 4), { tipo: 'VOLTAR' })
+    expect([e.etapa, e.indice]).toEqual(['pergunta', 0])
+  })
+
+  it('a barra de progresso não anda na etapa do motivo', () => {
+    const naPergunta = nasPerguntas()
+    const noMotivo = aplicar(naPergunta, nota(11, 1))
+    expect(progresso(noMotivo)).toBe(progresso(naPergunta))
+    expect(progresso(aplicar(noMotivo, { tipo: 'CONTINUAR' }))).toBeGreaterThan(progresso(naPergunta))
+  })
+
+  it('escrever fora da etapa do motivo não muda nada', () => {
+    const e = nasPerguntas()
+    expect(aplicar(e, escrever('texto'), { tipo: 'CONTINUAR' })).toBe(e)
+  })
+
+  it('o reinício apaga o motivo do paciente anterior e mantém os limites', () => {
+    const e = aplicar(nasPerguntas(), nota(11, 1), escrever('Demorou'), {
+      tipo: 'REINICIAR',
+      chaveIdempotencia: 'chave-2',
+    })
+    expect(e).toEqual(estadoInicial([11, 12, 13], 'chave-2', { limitesDoMotivo: { 11: 2, 13: 2 } }))
   })
 })

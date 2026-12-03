@@ -3,7 +3,15 @@ import { useReducer, useRef } from 'react'
 import type { Canal, EnvioResposta, ItemEnvio, PesquisaPublica } from '@/lib/api/tipos'
 import { isoDoDia } from '@/lib/format'
 import { enviarResposta } from '../api'
-import { estadoInicial, montarEnvio, novaChave, progresso, redutor, turnoDoHorario } from '../fluxo'
+import {
+  estadoInicial,
+  limitesDoMotivo,
+  montarEnvio,
+  novaChave,
+  progresso,
+  redutor,
+  turnoDoHorario,
+} from '../fluxo'
 import { useComplemento } from './useComplemento'
 
 /** Etapas, respostas e envio da pesquisa de um setor. O mesmo hook atende celular, computador e totem. */
@@ -13,8 +21,11 @@ export function useFluxoPesquisa(pesquisa: PesquisaPublica, canal: Canal) {
     estadoInicial(
       p.perguntas.map((pergunta) => pergunta.id),
       novaChave(),
-      // na web, o telefone para retorno é oferecido a todos no fim; no totem, só na avaliação baixa
-      { telefoneSempre: canal === 'WEB' },
+      {
+        // na web, o telefone para retorno é oferecido a todos no fim; no totem, só na avaliação baixa
+        telefoneSempre: canal === 'WEB',
+        limitesDoMotivo: limitesDoMotivo(p.perguntas),
+      },
     ),
   )
   // trava contra duplo toque no "Enviar"; a chave de idempotência cobre o que escapar
@@ -37,6 +48,8 @@ export function useFluxoPesquisa(pesquisa: PesquisaPublica, canal: Canal) {
     estado,
     progresso: progresso(estado),
     perguntaAtual: estado.etapa === 'pergunta' ? pesquisa.perguntas[estado.indice] : undefined,
+    /** A pergunta da nota baixa, na etapa "Quer contar o que não foi bom?". */
+    perguntaDoMotivo: estado.etapa === 'motivo' ? pesquisa.perguntas[estado.indice] : undefined,
 
     comecar: () =>
       despachar({
@@ -50,6 +63,8 @@ export function useFluxoPesquisa(pesquisa: PesquisaPublica, canal: Canal) {
     definirData: (dataAtendimento: string) => despachar({ tipo: 'DEFINIR_DATA', dataAtendimento }),
     definirTurno: (turnoId: number) => despachar({ tipo: 'DEFINIR_TURNO', turnoId }),
     responder: (item: ItemEnvio) => despachar({ tipo: 'RESPONDER', item }),
+    escreverMotivo: (motivo: string) => despachar({ tipo: 'ESCREVER_MOTIVO', motivo }),
+    continuar: () => despachar({ tipo: 'CONTINUAR' }),
     pular: () => despachar({ tipo: 'PULAR' }),
     voltar: () => despachar({ tipo: 'VOLTAR' }),
     selecionarNps: (nps: number) => despachar({ tipo: 'SELECIONAR_NPS', nps }),

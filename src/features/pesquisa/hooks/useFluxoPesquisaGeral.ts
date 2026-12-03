@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useMemo, useReducer, useRef } from 'react'
 import type { EnvioGeral, ItemEnvio, PesquisaGeral } from '@/lib/api/tipos'
 import { enviarRespostasGerais } from '../api'
-import { novaChave, progresso } from '../fluxo'
+import { limitesDoMotivo, novaChave, progresso } from '../fluxo'
 import {
   algumaBaixa,
   estadoInicialGeral,
@@ -19,7 +19,9 @@ import type { FluxoDasEtapas } from './useFluxoPesquisa'
  * etapas usa na pesquisa de um setor, mais a escolha dos setores e a do setor do comentário.
  */
 export function useFluxoPesquisaGeral(pesquisa: PesquisaGeral) {
-  const [estado, despachar] = useReducer(redutorGeral, undefined, estadoInicialGeral)
+  const [estado, despachar] = useReducer(redutorGeral, pesquisa, (p) =>
+    estadoInicialGeral(limitesDoMotivo(p.setores.flatMap(({ perguntas }) => perguntas))),
+  )
   const { base } = estado
   // trava contra duplo toque no "Enviar"; as chaves de idempotência cobrem o que escapar
   const enviando = useRef(false)
@@ -38,16 +40,20 @@ export function useFluxoPesquisaGeral(pesquisa: PesquisaGeral) {
   })
 
   const { comentar, concluir, terminarSemComplemento, complemento } = useComplemento(base, despachar)
-  const idDaPergunta = base.etapa === 'pergunta' ? base.perguntaIds[base.indice] : undefined
+  const idDaPergunta = base.perguntaIds[base.indice]
+  const pergunta = idDaPergunta === undefined ? undefined : perguntas.get(idDaPergunta)
 
   const fluxo = {
     estado: base,
     progresso: progresso(base),
-    perguntaAtual: idDaPergunta === undefined ? undefined : perguntas.get(idDaPergunta),
+    perguntaAtual: base.etapa === 'pergunta' ? pergunta : undefined,
+    perguntaDoMotivo: base.etapa === 'motivo' ? pergunta : undefined,
 
     definirData: (dataAtendimento: string) => despachar({ tipo: 'DEFINIR_DATA', dataAtendimento }),
     definirTurno: (turnoId: number) => despachar({ tipo: 'DEFINIR_TURNO', turnoId }),
     responder: (item: ItemEnvio) => despachar({ tipo: 'RESPONDER', item }),
+    escreverMotivo: (motivo: string) => despachar({ tipo: 'ESCREVER_MOTIVO', motivo }),
+    continuar: () => despachar({ tipo: 'CONTINUAR' }),
     pular: () => despachar({ tipo: 'PULAR' }),
     voltar: () => despachar({ tipo: 'VOLTAR' }),
     selecionarNps: (nps: number) => despachar({ tipo: 'SELECIONAR_NPS', nps }),

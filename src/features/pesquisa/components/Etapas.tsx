@@ -10,6 +10,7 @@ import { EscalaNps } from './EscalaNps'
 import { EtapaComentario } from './EtapaComentario'
 import { EtapaContato } from './EtapaContato'
 import { EtapaData, EtapaTurno } from './EtapaDataTurno'
+import { EtapaMotivo, PERGUNTA_DO_MOTIVO } from './EtapaMotivo'
 import { Aviso, Moldura, Titulo } from './Moldura'
 import { Pergunta } from './Pergunta'
 import { MarcadorDoSetor } from './setores'
@@ -91,7 +92,7 @@ export function Etapas({
   }
 
   const rodape =
-    estado.etapa === 'pergunta' ? (
+    estado.etapa === 'pergunta' || estado.etapa === 'motivo' ? (
       <>
         {voltar}
         <BotaoDiscreto onClick={fluxo.pular} className="-mr-4">
@@ -135,6 +136,24 @@ export function Etapas({
                 aoResponder={fluxo.responder}
               />
             </div>
+          </>
+        )}
+
+        {fluxo.perguntaDoMotivo && (
+          <>
+            {setorDaPergunta && (
+              <MarcadorDoSetor nome={setorDaPergunta.nome} ordem={setorDaPergunta.ordem} entrando={false} />
+            )}
+            <Titulo>{PERGUNTA_DO_MOTIVO}</Titulo>
+            <EtapaMotivo
+              pergunta={fluxo.perguntaDoMotivo.texto}
+              setor={setorDaPergunta?.nome}
+              nota={estado.respostas[fluxo.perguntaDoMotivo.id]?.valorNumero}
+              valor={estado.respostas[fluxo.perguntaDoMotivo.id]?.motivo ?? ''}
+              limite={pesquisa.textoLimiteCaracteres}
+              aoEscrever={fluxo.escreverMotivo}
+              aoContinuar={fluxo.continuar}
+            />
           </>
         )}
 
