@@ -241,6 +241,16 @@
   }
 }
 
+/* TV Wall: o cartão do QR Code da pesquisa geral, com as cores do tema claro no meio da tela escura. QR Code
+   claro sobre fundo escuro falha em muitos leitores; o texto fica no azul-marinho do painel. */
+.tv-qr {
+  background-color: #ffffff;
+  color: #12303f;
+}
+.tv-qr-endereco {
+  color: #47606e;
+}
+
 /* TV Wall: barra que mostra quanto falta para a próxima visão. */
 @keyframes tv-progresso {
   from {

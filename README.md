@@ -57,7 +57,7 @@ O paciente avalia o atendimento pelo celular, lendo o QR Code do setor, ou pelo 
   </tr>
   <tr>
     <td align="center">
-      <img src="docs/imagens/tv.png" alt="TV Wall: o NPS do mês e a média das notas de 1 a 5" width="500"><br>
+      <img src="docs/imagens/tv.png" alt="TV Wall: o NPS do mês, a média das notas de 1 a 5 e o QR Code da pesquisa geral" width="500"><br>
       <sub><b>📺 TV Wall</b> da recepção</sub>
     </td>
   </tr>
@@ -67,7 +67,7 @@ O paciente avalia o atendimento pelo celular, lendo o QR Code do setor, ou pelo 
 | :---: | --- | --- | --- |
 | 📱 | **Pesquisa** | O paciente, no celular, no tablet e no totem | Pelo QR Code do setor ou pelo link geral (`/avaliar`), em que a pessoa escolhe os setores. Os rostinhos de 1 a 5 e a nota de 0 a 10, com comentário e telefone para retorno opcionais. No totem, reinicia sozinha para o próximo paciente |
 | 📊 | **Painel** | A gestão, no computador e no celular | Indicadores em seções (visão geral, desempenho, comparação entre setores e comentários), com ajuda em cada um; respostas, pedidos de retorno, cadastros, usuários, telas de TV, exportações e o registro de ações (quem fez o quê e quando). O menu de cada perfil fica em grupos (Resultados, Pesquisa e Administração), com a Ajuda no fim |
-| 📺 | **TV Wall** | A recepção, numa TV em tela cheia | Os números do mês em três visões que se leem de longe, sem ninguém tocar na tela, renovados a cada 30 segundos e sem nenhum dado pessoal |
+| 📺 | **TV Wall** | A recepção, numa TV em tela cheia | Os números do mês em três visões que se leem de longe, sem ninguém tocar na tela, renovados a cada 30 segundos e sem nenhum dado pessoal. Ao lado delas, parado, o QR Code da pesquisa geral, para quem espera avaliar o atendimento pelo celular |
 | ♿ | **Acessibilidade** | Quem usa a pesquisa, o login e o painel | O menu "Acessibilidade" no topo, com o tamanho do texto em três níveis e a tradução para Libras pelo VLibras, do governo federal |
 
 ## 🧭 Como funciona
@@ -185,6 +185,8 @@ O passo a passo também está dentro do sistema, na Ajuda (`/painel/ajuda#tv`), 
 3. Abra o link no navegador da TV e toque uma vez na tela, para ela ficar em tela cheia.
 4. Confira em "Telas de TV" o "Último acesso", que mostra que a TV abriu.
 5. Se o link se perder ou vazar: "Desativar" e criar outra tela.
+
+A TV mostra, ao lado das visões, o QR Code da pesquisa geral (`/avaliar`), o mesmo link geral de "Setores", com o endereço escrito embaixo. O código usa o endereço pelo qual a TV abriu o sistema: abra a TV pelo mesmo endereço que o paciente usa no celular, e não por um endereço interno da rede.
 
 O mais simples é um computador pequeno ou uma TV box ligada à TV, com o Chrome em modo quiosque (`chrome --kiosk <link>`) abrindo o link ao ligar e o descanso de tela desligado. Numa Smart TV só com o controle remoto, um teclado USB ou Bluetooth resolve a digitação do link.
 

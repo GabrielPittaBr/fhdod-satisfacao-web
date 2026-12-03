@@ -275,6 +275,7 @@ const PASSOS_DA_TV = [
 ]
 
 function SecaoTv() {
+  const podeSetores = usePode('setores:gerenciar')
   return (
     <div className="grid gap-5">
       <Topico titulo="Passo a passo">
@@ -283,6 +284,24 @@ function SecaoTv() {
             <li key={i}>{passo}</li>
           ))}
         </ol>
+      </Topico>
+      <Topico titulo="O QR Code da pesquisa">
+        <p>
+          Ao lado dos números, a TV mostra o QR Code da pesquisa geral, o mesmo link geral de{' '}
+          {podeSetores ? (
+            <Link to="/painel/setores" className={classeDoLink}>
+              Setores
+            </Link>
+          ) : (
+            'Setores'
+          )}
+          : quem espera na recepção aponta a câmera do celular, escolhe os setores por onde passou e avalia o
+          atendimento. Embaixo do código vai o endereço escrito, para quem preferir digitar.
+        </p>
+        <p>
+          O código usa o endereço pelo qual a TV abriu o sistema. Por isso, abra a TV pelo mesmo endereço que
+          o paciente usa no celular: com um endereço interno da rede, o QR Code não abriria no celular.
+        </p>
       </Topico>
       <Topico titulo="Dicas">
         <ul className="grid list-disc gap-2 pl-5">

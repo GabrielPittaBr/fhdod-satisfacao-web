@@ -1,0 +1,26 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { linkDaPesquisaGeral, linkParaLer } from './links'
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('linkDaPesquisaGeral', () => {
+  it('é o /avaliar do endereço em que o site está aberto', () => {
+    vi.stubGlobal('window', { location: { origin: 'https://fhdod.org.br' } })
+    expect(linkDaPesquisaGeral()).toBe('https://fhdod.org.br/avaliar')
+  })
+
+  it('monta o link sobre outro endereço', () => {
+    expect(linkDaPesquisaGeral('http://localhost:5173')).toBe('http://localhost:5173/avaliar')
+  })
+})
+
+describe('linkParaLer', () => {
+  it('tira o https:// ou o http:// da frente', () => {
+    expect(linkParaLer('https://fhdod.org.br/avaliar')).toBe('fhdod.org.br/avaliar')
+    expect(linkParaLer('http://localhost:5173/avaliar')).toBe('localhost:5173/avaliar')
+  })
+
+  it('não mexe no resto do endereço', () => {
+    expect(linkParaLer('fhdod.org.br/s/https-e-http')).toBe('fhdod.org.br/s/https-e-http')
+  })
+})
