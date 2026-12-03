@@ -97,7 +97,7 @@ function Detalhe({ id, aoFechar }: { id: number | null; aoFechar: () => void }) 
     <Sheet open={id !== null} onOpenChange={(abrir) => !abrir && aoFechar()}>
       <SheetContent
         {...voltaDoFoco}
-        className="w-full gap-0 overflow-y-auto p-5 data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
+        className="w-full gap-0 overflow-y-auto overscroll-contain p-5 data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
       >
         <SheetHeader className="p-0 pr-8">
           <SheetTitle className="text-lg">Resposta {id}</SheetTitle>
