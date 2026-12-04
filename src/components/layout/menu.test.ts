@@ -1,7 +1,7 @@
 import { CalendarDays } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 import { PERMISSOES_DOS_PERFIS } from '@/test/permissoes-dos-perfis'
-import { gruposDoMenu, MENU } from './menu'
+import { barraDoCelular, gruposDoMenu, LUGARES_NA_BARRA, MENU } from './menu'
 
 /** Os grupos que a pessoa vê, cada um com o título (ou `null`, o da Ajuda) e os rótulos dos itens. */
 const menuDe = (permissoes: Parameters<typeof gruposDoMenu>[0]) =>
@@ -132,5 +132,50 @@ describe('menu do painel', () => {
     const itens = MENU.flatMap((grupo) => grupo.itens)
     for (const item of itens) expect(item.descricao.length).toBeGreaterThan(20)
     expect(new Set(itens.map((item) => item.para)).size).toBe(itens.length)
+  })
+})
+
+describe('barra de baixo do celular', () => {
+  /** Os nomes na barra, como aparecem embaixo de cada ícone, e o "Menu" no fim, quando ele existe. */
+  const barraDe = (permissoes: Parameters<typeof barraDoCelular>[0]) => {
+    const { atalhos, noMenu } = barraDoCelular(permissoes)
+    return [...atalhos.map((item) => item.rotuloCurto ?? item.rotulo), ...(noMenu.length ? ['Menu'] : [])]
+  }
+
+  it('quando nem tudo cabe, os primeiros itens do menu viram atalhos e o último lugar é o "Menu"', () => {
+    expect(barraDe(PERMISSOES_DOS_PERFIS.SUPER_ADMIN)).toEqual([
+      'Indicadores',
+      'Respostas',
+      'Retornos',
+      'Menu',
+    ])
+    expect(barraDe(PERMISSOES_DOS_PERFIS.GESTOR)).toEqual(['Indicadores', 'Respostas', 'Perguntas', 'Menu'])
+  })
+
+  it('quando tudo cabe, vai tudo para a barra, e ela fica sem o "Menu"', () => {
+    expect(barraDe(PERMISSOES_DOS_PERFIS.OUVIDORIA)).toEqual([
+      'Indicadores',
+      'Respostas',
+      'Retornos',
+      'Ajuda',
+    ])
+    expect(barraDe(PERMISSOES_DOS_PERFIS.VISUALIZADOR)).toEqual(['Indicadores', 'Ajuda'])
+    expect(barraDe([])).toEqual(['Ajuda'])
+  })
+
+  it.each(Object.entries(PERMISSOES_DOS_PERFIS))(
+    'para %s, os atalhos e o que fica no "Menu" são, juntos, o menu inteiro, sem repetir',
+    (_, permissoes) => {
+      const { atalhos, noMenu } = barraDoCelular(permissoes)
+      expect(atalhos.length + (noMenu.length ? 1 : 0)).toBeLessThanOrEqual(LUGARES_NA_BARRA)
+      expect([...atalhos, ...noMenu]).toEqual(gruposDoMenu(permissoes).flatMap((grupo) => grupo.itens))
+    },
+  )
+
+  it('o nome de cada item na barra é curto, para caber em 360 px com o texto em 130%', () => {
+    // "Indicadores" é o mais longo que cabe; os que passam disso ganham o `rotuloCurto`
+    for (const item of MENU.flatMap((grupo) => grupo.itens)) {
+      expect((item.rotuloCurto ?? item.rotulo).length).toBeLessThanOrEqual('Indicadores'.length)
+    }
   })
 })
