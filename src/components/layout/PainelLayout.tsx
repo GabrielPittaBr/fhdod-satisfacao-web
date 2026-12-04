@@ -1,5 +1,5 @@
 import { ChevronDown, KeyRound, LogOut, Menu } from 'lucide-react'
-import { Suspense, useEffect, useId, useRef, useState } from 'react'
+import { Suspense, useEffect, useId, useRef, useState, type ReactElement } from 'react'
 import { matchPath, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import logo from '@/assets/logo.png'
 import { MenuAcessibilidade } from '@/components/MenuAcessibilidade'
@@ -168,6 +168,28 @@ function MenuDoUsuario() {
   )
 }
 
+/**
+ * A gaveta com o menu inteiro, no celular e no tablet. Ela abre pelo botão de menu do topo e pelo "Menu" da barra de
+ * baixo: cada um tem a sua, para o foco voltar ao botão que a abriu.
+ */
+function GavetaDoMenu({ children }: { children: ReactElement }) {
+  const [aberta, setAberta] = useState(false)
+  return (
+    <Sheet open={aberta} onOpenChange={setAberta}>
+      <SheetTrigger asChild>{children}</SheetTrigger>
+      <SheetContent side="left" className="w-72 gap-6 p-4">
+        <SheetHeader className="shrink-0 p-0">
+          <SheetTitle>
+            <img src={logo} alt="FHDOD" width={450} height={150} className="h-10 w-auto" />
+          </SheetTitle>
+          <SheetDescription className="sr-only">Menu do painel</SheetDescription>
+        </SheetHeader>
+        <Navegacao aoNavegar={() => setAberta(false)} />
+      </SheetContent>
+    </Sheet>
+  )
+}
+
 /** O lugar de cada atalho na barra de baixo: o ícone num fundo que marca a página atual, com o nome embaixo. */
 function LugarNaBarra({
   icone: Icone,
@@ -207,7 +229,6 @@ const classeDoLugar = (ativo: boolean) =>
 function BarraDoCelular() {
   const permissoes = useSessao((s) => s.sessao?.permissoes ?? SEM_PERMISSOES)
   const { atalhos, noMenu } = barraDoCelular(permissoes)
-  const [menuAberto, setMenuAberto] = useState(false)
   const { pathname } = useLocation()
   const paginaDoMenu = noMenu.some((item) =>
     matchPath({ path: item.para, end: item.para === '/painel' }, pathname),
@@ -235,22 +256,11 @@ function BarraDoCelular() {
         ))}
         {noMenu.length > 0 && (
           <li className="flex py-0.5">
-            <Sheet open={menuAberto} onOpenChange={setMenuAberto}>
-              <SheetTrigger asChild>
-                <button type="button" className={classeDoLugar(paginaDoMenu)}>
-                  <LugarNaBarra icone={Menu} rotulo="Menu" ativo={paginaDoMenu} />
-                </button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-72 gap-6 p-4">
-                <SheetHeader className="shrink-0 p-0">
-                  <SheetTitle>
-                    <img src={logo} alt="FHDOD" width={450} height={150} className="h-10 w-auto" />
-                  </SheetTitle>
-                  <SheetDescription className="sr-only">Menu do painel</SheetDescription>
-                </SheetHeader>
-                <Navegacao aoNavegar={() => setMenuAberto(false)} />
-              </SheetContent>
-            </Sheet>
+            <GavetaDoMenu>
+              <button type="button" className={classeDoLugar(paginaDoMenu)}>
+                <LugarNaBarra icone={Menu} rotulo="Menu" ativo={paginaDoMenu} />
+              </button>
+            </GavetaDoMenu>
           </li>
         )}
       </ul>
@@ -259,8 +269,8 @@ function BarraDoCelular() {
 }
 
 /**
- * Moldura do painel: menu lateral no computador e, no celular e no tablet, a barra de baixo, com os atalhos e o menu
- * inteiro.
+ * Moldura do painel: menu lateral no computador e, no celular e no tablet, o botão de menu no topo e a barra de baixo,
+ * com os atalhos.
  */
 export default function PainelLayout() {
   return (
@@ -285,6 +295,11 @@ export default function PainelLayout() {
 
       <div className="flex min-w-0 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-card px-3 sm:px-6 print:hidden">
+          <GavetaDoMenu>
+            <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Abrir o menu">
+              <Menu aria-hidden className="size-5" />
+            </Button>
+          </GavetaDoMenu>
           <img src={logo} alt="" width={450} height={150} className="h-8 w-auto lg:hidden" />
           <div className="ml-auto flex min-w-0 items-center gap-1">
             <MenuAcessibilidade />
