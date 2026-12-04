@@ -108,6 +108,78 @@ describe('login e sessão', () => {
   })
 })
 
+describe('entrada de demonstração', () => {
+  const CONTAS = [
+    { perfil: 'SUPER_ADMIN', nome: 'Paulo Klein', email: 'admin@fhdod.example', setores: [] },
+    {
+      perfil: 'VISUALIZADOR',
+      nome: 'Diego Fontana',
+      email: 'diego@fhdod.example',
+      setores: [{ id: 3, nome: 'Raio-X' }],
+    },
+  ]
+
+  it('lista as contas que a API devolve, sem sessão', async () => {
+    rotas.set('GET /api/v1/auth/demonstracao', () => json(200, { data: CONTAS }))
+
+    await expect(auth.buscarContasDeDemonstracao()).resolves.toEqual(CONTAS)
+    expect(bearer(chamadasA('/api/v1/auth/demonstracao')[0]!)).toBeNull()
+  })
+
+  it('sem a entrada ligada na API (404), não há contas, e o login fica só com o formulário', async () => {
+    rotas.set('GET /api/v1/auth/demonstracao', () =>
+      json(404, {
+        erro: {
+          codigo: 'NAO_ENCONTRADO',
+          mensagem: 'A entrada de demonstração não está ligada neste servidor.',
+          detalhes: [],
+          requestId: 'R',
+        },
+      }),
+    )
+
+    await expect(auth.buscarContasDeDemonstracao()).resolves.toBeNull()
+  })
+
+  it('outro erro da lista chega à tela como o erro da API', async () => {
+    rotas.set('GET /api/v1/auth/demonstracao', () =>
+      json(500, {
+        erro: { codigo: 'ERRO_INTERNO', mensagem: 'Erro inesperado.', detalhes: [], requestId: 'R' },
+      }),
+    )
+
+    await expect(auth.buscarContasDeDemonstracao()).rejects.toMatchObject({ status: 500 })
+  })
+
+  it('entra no perfil escolhido sem a senha e guarda o token e a sessão do /auth/me só em memória', async () => {
+    rotas.set('POST /api/v1/auth/demonstracao', () => json(200, { data: { tokenAcesso: 'acesso-1' } }))
+    rotas.set('GET /api/v1/auth/me', rotaQueAceita('acesso-1'))
+
+    await expect(auth.entrarNaDemonstracao('OUVIDORIA')).resolves.toEqual(SESSAO)
+    expect(await chamadasA('/api/v1/auth/demonstracao')[0]!.json()).toEqual({ perfil: 'OUVIDORIA' })
+    expect(useSessao.getState()).toMatchObject({ token: 'acesso-1', sessao: SESSAO })
+  })
+
+  it('a conta indisponível chega como o 404 da API, sem sessão', async () => {
+    rotas.set('POST /api/v1/auth/demonstracao', () =>
+      json(404, {
+        erro: {
+          codigo: 'NAO_ENCONTRADO',
+          mensagem: 'A conta de demonstração deste perfil não está disponível.',
+          detalhes: [],
+          requestId: 'R',
+        },
+      }),
+    )
+
+    await expect(auth.entrarNaDemonstracao('GESTOR')).rejects.toMatchObject({
+      status: 404,
+      message: 'A conta de demonstração deste perfil não está disponível.',
+    })
+    expect(useSessao.getState().sessao).toBeNull()
+  })
+})
+
 describe('token em cada chamada do painel', () => {
   beforeEach(() => useSessao.setState({ token: 'acesso-velho', sessao: SESSAO }))
 
