@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useMemo, useReducer, useRef } from 'react'
+import { useMemo, useReducer } from 'react'
 import type { EnvioGeral, ItemEnvio, PesquisaGeral } from '@/lib/api/tipos'
 import { enviarRespostasGerais } from '../api'
 import { limitesDoMotivo, novaChave, progresso } from '../fluxo'
@@ -7,35 +7,49 @@ import {
   algumaBaixa,
   estadoInicialGeral,
   montarEnvioGeral,
+  proximaGravacaoGeral,
   redutorGeral,
   setorDaPergunta,
   type SetorEscolhido,
 } from '../fluxo-geral'
 import { useComplemento } from './useComplemento'
 import type { FluxoDasEtapas } from './useFluxoPesquisa'
+import { useGravacao } from './useGravacao'
 
 /**
  * Etapas, respostas e envio da pesquisa geral (`/avaliar`), sempre pela web. Devolve o mesmo que a tela das
- * etapas usa na pesquisa de um setor, mais a escolha dos setores e a do setor do comentário.
+ * etapas usa na pesquisa de um setor, mais a escolha dos setores e a do setor do comentário. A avaliação de cada
+ * setor nasce na primeira resposta dele, em segundo plano (`useGravacao`); a nota vai para todos de uma vez.
  */
 export function useFluxoPesquisaGeral(pesquisa: PesquisaGeral) {
   const [estado, despachar] = useReducer(redutorGeral, pesquisa, (p) =>
-    estadoInicialGeral(limitesDoMotivo(p.setores.flatMap(({ perguntas }) => perguntas))),
+    estadoInicialGeral(limitesDoMotivo(p.setores.flatMap(({ perguntas }) => perguntas)), novaChave()),
   )
   const { base } = estado
-  // trava contra duplo toque no "Enviar"; as chaves de idempotência cobrem o que escapar
-  const enviando = useRef(false)
 
   const perguntas = useMemo(
     () => new Map(pesquisa.setores.flatMap(({ perguntas }) => perguntas.map((p) => [p.id, p] as const))),
     [pesquisa],
   )
 
-  const envio = useMutation({
-    mutationFn: (corpo: EnvioGeral) => enviarRespostasGerais(corpo),
-    onSuccess: (enviadas) => despachar({ tipo: 'ENVIADAS', enviadas }),
-    onSettled: () => {
-      enviando.current = false
+  const envio = useMutation({ mutationFn: (corpo: EnvioGeral) => enviarRespostasGerais(corpo) })
+
+  useGravacao({
+    proxima: proximaGravacaoGeral(estado),
+    enviando: base.enviando,
+    toque: base.respostas,
+    canal: 'WEB',
+    chaveDaPesquisaGeral: estado.chaveDaPesquisaGeral,
+    despachar,
+    async concluir(_sinal, valendo) {
+      const corpo = montarEnvioGeral(estado, 'WEB')
+      try {
+        if (!corpo) throw new Error('sem a nota')
+        const enviadas = await envio.mutateAsync(corpo)
+        if (valendo()) despachar({ tipo: 'ENVIADAS', enviadas })
+      } catch {
+        if (valendo()) despachar({ tipo: 'ENVIO_FALHOU' })
+      }
     },
   })
 
@@ -58,14 +72,13 @@ export function useFluxoPesquisaGeral(pesquisa: PesquisaGeral) {
     voltar: () => despachar({ tipo: 'VOLTAR' }),
     selecionarNps: (nps: number) => despachar({ tipo: 'SELECIONAR_NPS', nps }),
 
-    /** Grava a avaliação de todos os setores escolhidos, de uma vez, com as mesmas chaves em cada tentativa. */
+    /** Confirma a nota, que vai para todos os setores escolhidos de uma vez, com as mesmas chaves em cada tentativa. */
     enviar(site = '') {
-      const corpo = montarEnvioGeral(estado, 'WEB', site)
-      if (!corpo || enviando.current) return
-      enviando.current = true
-      envio.mutate(corpo)
+      if (base.enviando) return
+      envio.reset()
+      despachar({ tipo: 'ENVIAR', isca: site })
     },
-    envio: { pendente: envio.isPending, erro: envio.error },
+    envio: { pendente: base.enviando, erro: base.enviando ? null : envio.error },
 
     comentar,
     concluir,

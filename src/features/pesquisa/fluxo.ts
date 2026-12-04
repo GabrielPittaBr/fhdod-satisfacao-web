@@ -1,5 +1,6 @@
 // Estado da pesquisa: uma sequência simples de etapas. Fica só na memória (useReducer),
 // nunca em localStorage, sessionStorage ou URL: o próximo paciente não vê nada do anterior.
+// Cada resposta é gravada na hora (`gravacao.ts`): o estado guarda também o que a API já tem.
 import type {
   Canal,
   Complemento,
@@ -9,13 +10,25 @@ import type {
   PesquisaPublica,
   RespostaCriada,
 } from '@/lib/api/tipos'
+import {
+  aposFalhar,
+  aposGravar,
+  descartar,
+  nasceuComOutroAtendimento,
+  proximaGravacao,
+  tudoGravado,
+  type Avaliacao,
+  type EntradaDaGravacao,
+  type EstadoDaGravacao,
+  type Gravacao,
+} from './gravacao'
 
 /** `motivo`: a caixa "Quer contar o que não foi bom?", depois da nota baixa numa pergunta de 1 a 5. */
 export type Etapa =
   'abertura' | 'data' | 'turno' | 'pergunta' | 'motivo' | 'nps' | 'comentario' | 'contato' | 'agradecimento'
 export type Comentario = NonNullable<Complemento['comentario']>
 
-export interface EstadoFluxo {
+export interface EstadoFluxo extends EstadoDaGravacao {
   etapa: Etapa
   /** posição da pergunta atual */
   indice: number
@@ -29,9 +42,13 @@ export interface EstadoFluxo {
   /** perguntaId → até qual nota perguntar o motivo, como a API mandou; a pergunta sem motivo não entra aqui */
   limitesDoMotivo: Record<number, number>
   nps: number | null
-  /** gerada no início de cada pesquisa e reaproveitada se o envio falhar */
+  /** gerada no início de cada pesquisa: cria a avaliação na primeira resposta e volta no envio com tudo */
   chaveIdempotencia: string
-  /** o que a API devolveu ao gravar; a classificação vem pronta de lá */
+  /** a pessoa confirmou a nota: a gravação dela está na fila ou a caminho */
+  enviando: boolean
+  /** o campo isca, como estava ao confirmar a nota */
+  isca: string
+  /** o que a API devolveu ao gravar a nota; a classificação vem pronta de lá */
   criada: RespostaCriada | null
   comentario: Comentario | null
   /** web: a última tela oferece o telefone a todos; no totem, só na avaliação baixa */
@@ -48,7 +65,16 @@ export type AcaoFluxo =
   | { tipo: 'PULAR' }
   | { tipo: 'VOLTAR' }
   | { tipo: 'SELECIONAR_NPS'; nps: number }
+  /** a API confirmou uma gravação; na criação, com o id e o token da avaliação */
+  | { tipo: 'GRAVADA'; gravacao: Gravacao; avaliacao?: Avaliacao }
+  /** uma gravação não deu certo, depois das novas tentativas; `tokenRecusado` no 401 */
+  | { tipo: 'GRAVACAO_FALHOU'; gravacao: Gravacao; tokenRecusado: boolean }
+  /** a avaliação do setor nasceu com outro dia ou turno: fica para trás, e o setor ganha a `chave` nova */
+  | { tipo: 'RECOMECAR_GRAVACAO'; slug: string; chave: string }
+  /** a pessoa confirmou a nota; `isca` é o que estiver no campo isca */
+  | { tipo: 'ENVIAR'; isca: string }
   | { tipo: 'ENVIADA'; criada: RespostaCriada }
+  | { tipo: 'ENVIO_FALHOU' }
   | { tipo: 'COMENTAR'; comentario: Comentario | null }
   | { tipo: 'CONCLUIR' }
   | { tipo: 'REINICIAR'; chaveIdempotencia: string }
@@ -71,6 +97,10 @@ export const estadoInicial = (
   limitesDoMotivo,
   nps: null,
   chaveIdempotencia,
+  gravados: {},
+  descartados: [],
+  enviando: false,
+  isca: '',
   criada: null,
   comentario: null,
   telefoneSempre,
@@ -175,6 +205,8 @@ export function redutor(e: EstadoFluxo, acao: AcaoFluxo): EstadoFluxo {
     }
 
     case 'VOLTAR':
+      // com a nota a caminho, a pessoa espera a resposta da API na mesma tela
+      if (e.enviando) return e
       if (e.etapa === 'data') return { ...e, etapa: 'abertura' }
       if (e.etapa === 'turno') return { ...e, etapa: 'data' }
       // do motivo, volta aos rostinhos da mesma pergunta, para trocar a nota; o texto fica guardado
@@ -192,13 +224,37 @@ export function redutor(e: EstadoFluxo, acao: AcaoFluxo): EstadoFluxo {
       return e
 
     case 'SELECIONAR_NPS':
-      return e.etapa === 'nps' && Number.isInteger(acao.nps) && acao.nps >= 0 && acao.nps <= 10
+      return e.etapa === 'nps' && !e.enviando && Number.isInteger(acao.nps) && acao.nps >= 0 && acao.nps <= 10
         ? { ...e, nps: acao.nps }
+        : e
+
+    case 'GRAVADA':
+      // a criação só vale com a chave desta pesquisa: a da pesquisa anterior (totem) não muda nada
+      return acao.gravacao.tipo === 'criar' && acao.gravacao.chave !== e.chaveIdempotencia
+        ? e
+        : aposGravar(e, acao.gravacao, acao.avaliacao)
+
+    case 'GRAVACAO_FALHOU':
+      return aposFalhar(e, acao.gravacao, acao.tokenRecusado)
+
+    case 'RECOMECAR_GRAVACAO':
+      return nasceuComOutroAtendimento(e.gravados[acao.slug], e.dataAtendimento, e.turnoId)
+        ? { ...descartar(e, acao.slug), chaveIdempotencia: acao.chave }
+        : e
+
+    case 'ENVIAR':
+      return e.etapa === 'nps' && e.nps !== null && !e.enviando && !e.criada
+        ? { ...e, enviando: true, isca: acao.isca }
         : e
 
     case 'ENVIADA':
       // só existe complemento depois que a nota foi gravada
-      return e.etapa === 'nps' && e.nps !== null ? { ...e, criada: acao.criada, etapa: 'comentario' } : e
+      return e.etapa === 'nps' && e.nps !== null
+        ? { ...e, criada: acao.criada, enviando: false, etapa: 'comentario' }
+        : e
+
+    case 'ENVIO_FALHOU':
+      return { ...e, enviando: false }
 
     case 'COMENTAR':
       // guarda o comentário e oferece o retorno por telefone, que vai junto com ele na mesma chamada
@@ -218,8 +274,9 @@ export function redutor(e: EstadoFluxo, acao: AcaoFluxo): EstadoFluxo {
 }
 
 /**
- * Corpo do envio. Sem a nota de recomendação não há envio: é a única resposta obrigatória.
- * `site` é o que estiver no campo isca: vazio para pessoas; preenchido, a API recusa o envio.
+ * Corpo do envio com tudo de uma vez: a criação com a nota, quando a pessoa pulou todas as perguntas, ou o reenvio
+ * pela mesma chave, quando uma gravação no meio não deu certo. Sem a nota de recomendação não há envio: é a única
+ * resposta obrigatória. `site` é o que estiver no campo isca: vazio para pessoas; preenchido, a API recusa o envio.
  */
 export function montarEnvio(e: EstadoFluxo, canal: Canal, site = ''): EnvioResposta | null {
   if (e.nps === null || e.dataAtendimento === null || e.turnoId === null) return null
@@ -240,6 +297,63 @@ export const itensDoEnvio = (e: EstadoFluxo, perguntaIds: number[]): ItemEnvio[]
     const item = e.respostas[id]
     return item ? [motivoArrumado(item)] : []
   })
+
+/**
+ * As respostas como devem ficar na API agora. Na etapa do motivo, a nota tocada já vale, mas o texto não vai a
+ * cada letra: fica o último motivo gravado, até a pessoa continuar, pular ou voltar.
+ */
+export function respostasParaGravar(e: EstadoFluxo): Record<number, ItemEnvio> {
+  const escrevendo = e.etapa === 'motivo' ? e.perguntaIds[e.indice] : undefined
+  return Object.fromEntries(
+    Object.values(e.respostas).map((item) => {
+      if (item.perguntaId !== escrevendo) return [item.perguntaId, motivoArrumado(item)] as const
+      const gravado = Object.values(e.gravados).find((g) => item.perguntaId in g.itens)
+      const motivo = gravado?.itens[item.perguntaId]?.motivo
+      return [item.perguntaId, motivo ? { ...semMotivo(item), motivo } : semMotivo(item)] as const
+    }),
+  )
+}
+
+/** O que a gravação do setor precisa saber do estado. Depois da nota, as respostas não mudam mais na API. */
+export const entradaDaGravacao = (
+  e: EstadoFluxo,
+  setores: EntradaDaGravacao['setores'],
+  chaves: Record<string, string>,
+): EntradaDaGravacao => ({
+  setores: e.criada ? [] : setores,
+  chaves,
+  respostas: respostasParaGravar(e),
+  gravados: e.gravados,
+  descartados: e.descartados,
+  dataAtendimento: e.dataAtendimento,
+  turnoId: e.turnoId,
+})
+
+const entradaDoSetor = (e: EstadoFluxo, slug: string) =>
+  entradaDaGravacao(e, [{ slug, perguntaIds: e.perguntaIds }], { [slug]: e.chaveIdempotencia })
+
+/** A próxima gravação da pesquisa de um setor, ou `null` quando a API já tem tudo. */
+export const proximaGravacaoDoSetor = (e: EstadoFluxo, slug: string): Gravacao | null =>
+  proximaGravacao(entradaDoSetor(e, slug))
+
+/**
+ * Como a nota vai: pelo `PUT` da nota (`nota`), quando a avaliação existe e a API já tem todas as respostas; se não,
+ * pelo envio com tudo de uma vez (`corpo`), que cria a avaliação ou a completa pela mesma chave. O envio com tudo
+ * também é o plano B do `PUT`. Com o campo isca preenchido, vai sempre o envio com tudo, que a API recusa.
+ */
+export interface Conclusao {
+  corpo: EnvioResposta
+  nota: { id: number; token: string; nps: number } | null
+}
+
+export function montarConclusao(e: EstadoFluxo, slug: string, canal: Canal): Conclusao | null {
+  const corpo = montarEnvio(e, canal, e.isca)
+  if (!corpo || e.nps === null) return null
+  const gravado = e.gravados[slug]
+  const token = gravado?.token
+  const emDia = gravado && token && !e.isca && tudoGravado(entradaDoSetor(e, slug))
+  return { corpo, nota: emDia ? { id: gravado.id, token, nps: e.nps } : null }
+}
 
 /** Proporção já percorrida (0 a 1), sem revelar quantas perguntas existem. A etapa do motivo não conta. */
 export function progresso(e: EstadoFluxo): number {
