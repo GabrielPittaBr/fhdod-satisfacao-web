@@ -1,6 +1,6 @@
 import { ChevronDown, KeyRound, LogOut, Menu } from 'lucide-react'
-import { Suspense, useEffect, useId, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Suspense, useEffect, useId, useRef, useState, type ReactElement } from 'react'
+import { matchPath, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import logo from '@/assets/logo.png'
 import { MenuAcessibilidade } from '@/components/MenuAcessibilidade'
 import { Button } from '@/components/ui/button'
@@ -25,7 +25,7 @@ import { sair } from '@/features/auth/api'
 import { ROTULO_PERFIL } from '@/lib/rotulos'
 import { cn } from '@/lib/utils'
 import { useSessao } from '@/stores/sessao'
-import { gruposDoMenu, type ItemDoMenu } from './menu'
+import { barraDoCelular, gruposDoMenu, type ItemDoMenu } from './menu'
 
 const SEM_PERMISSOES: never[] = []
 
@@ -168,9 +168,111 @@ function MenuDoUsuario() {
   )
 }
 
-/** Moldura do painel: menu lateral no computador, recolhível no celular e no tablet. */
+/**
+ * A gaveta com o menu inteiro, no celular e no tablet. Ela abre pelo botão de menu do topo e pelo "Menu" da barra de
+ * baixo: cada um tem a sua, para o foco voltar ao botão que a abriu.
+ */
+function GavetaDoMenu({ children }: { children: ReactElement }) {
+  const [aberta, setAberta] = useState(false)
+  return (
+    <Sheet open={aberta} onOpenChange={setAberta}>
+      <SheetTrigger asChild>{children}</SheetTrigger>
+      <SheetContent side="left" className="w-72 gap-6 p-4">
+        <SheetHeader className="shrink-0 p-0">
+          <SheetTitle>
+            <img src={logo} alt="FHDOD" width={450} height={150} className="h-10 w-auto" />
+          </SheetTitle>
+          <SheetDescription className="sr-only">Menu do painel</SheetDescription>
+        </SheetHeader>
+        <Navegacao aoNavegar={() => setAberta(false)} />
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+/** O lugar de cada atalho na barra de baixo: o ícone num fundo que marca a página atual, com o nome embaixo. */
+function LugarNaBarra({
+  icone: Icone,
+  rotulo,
+  ativo,
+}: {
+  icone: ItemDoMenu['icone']
+  rotulo: string
+  ativo: boolean
+}) {
+  return (
+    <>
+      <span
+        className={cn(
+          'flex h-8 w-14 items-center justify-center rounded-full transition-colors',
+          ativo ? 'bg-secondary' : 'group-hover:bg-muted',
+        )}
+      >
+        <Icone aria-hidden className="size-5" />
+      </span>
+      {rotulo}
+    </>
+  )
+}
+
+const classeDoLugar = (ativo: boolean) =>
+  cn(
+    'group flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-lg pt-2 pb-1.5 text-xs whitespace-nowrap transition-colors focus-visible:-outline-offset-3',
+    ativo ? 'font-semibold text-primary' : 'text-muted-foreground hover:text-foreground',
+  )
+
+/**
+ * A barra de baixo do celular e do tablet, como a de um aplicativo: as páginas mais usadas a um toque do polegar e,
+ * quando nem tudo cabe, o "Menu", que abre o menu inteiro. O "Menu" fica marcado quando a página aberta é uma das
+ * que só ele mostra. Os atalhos vêm das permissões, como o menu (`barraDoCelular`, em `menu.ts`).
+ */
+function BarraDoCelular() {
+  const permissoes = useSessao((s) => s.sessao?.permissoes ?? SEM_PERMISSOES)
+  const { atalhos, noMenu } = barraDoCelular(permissoes)
+  const { pathname } = useLocation()
+  const paginaDoMenu = noMenu.some((item) =>
+    matchPath({ path: item.para, end: item.para === '/painel' }, pathname),
+  )
+  const lugares = atalhos.length + (noMenu.length > 0 ? 1 : 0)
+
+  return (
+    <nav
+      aria-label="Atalhos do painel"
+      className="fixed inset-x-0 bottom-0 z-30 border-t bg-card px-1 lg:hidden print:hidden"
+    >
+      <ul
+        className="mx-auto grid max-w-lg"
+        // colunas iguais; só a do nome que não cabe (como "Indicadores" em 130%) alarga um pouco
+        style={{ gridTemplateColumns: `repeat(${lugares}, minmax(min-content, 1fr))` }}
+      >
+        {atalhos.map(({ para, rotulo, rotuloCurto, icone }) => (
+          <li key={para} className="flex py-0.5">
+            <NavLink to={para} end={para === '/painel'} className={({ isActive }) => classeDoLugar(isActive)}>
+              {({ isActive }) => (
+                <LugarNaBarra icone={icone} rotulo={rotuloCurto ?? rotulo} ativo={isActive} />
+              )}
+            </NavLink>
+          </li>
+        ))}
+        {noMenu.length > 0 && (
+          <li className="flex py-0.5">
+            <GavetaDoMenu>
+              <button type="button" className={classeDoLugar(paginaDoMenu)}>
+                <LugarNaBarra icone={Menu} rotulo="Menu" ativo={paginaDoMenu} />
+              </button>
+            </GavetaDoMenu>
+          </li>
+        )}
+      </ul>
+    </nav>
+  )
+}
+
+/**
+ * Moldura do painel: menu lateral no computador e, no celular e no tablet, o botão de menu no topo e a barra de baixo,
+ * com os atalhos.
+ */
 export default function PainelLayout() {
-  const [menuAberto, setMenuAberto] = useState(false)
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
       <a
@@ -193,22 +295,11 @@ export default function PainelLayout() {
 
       <div className="flex min-w-0 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-card px-3 sm:px-6 print:hidden">
-          <Sheet open={menuAberto} onOpenChange={setMenuAberto}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Abrir o menu">
-                <Menu aria-hidden className="size-5" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-72 gap-6 p-4">
-              <SheetHeader className="shrink-0 p-0">
-                <SheetTitle>
-                  <img src={logo} alt="FHDOD" width={450} height={150} className="h-10 w-auto" />
-                </SheetTitle>
-                <SheetDescription className="sr-only">Menu do painel</SheetDescription>
-              </SheetHeader>
-              <Navegacao aoNavegar={() => setMenuAberto(false)} />
-            </SheetContent>
-          </Sheet>
+          <GavetaDoMenu>
+            <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Abrir o menu">
+              <Menu aria-hidden className="size-5" />
+            </Button>
+          </GavetaDoMenu>
           <img src={logo} alt="" width={450} height={150} className="h-8 w-auto lg:hidden" />
           <div className="ml-auto flex min-w-0 items-center gap-1">
             <MenuAcessibilidade />
@@ -216,12 +307,14 @@ export default function PainelLayout() {
           </div>
         </header>
 
-        <main id="conteudo" className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        {/* embaixo, a folga da barra do celular, para o fim da página não ficar escondido atrás dela */}
+        <main id="conteudo" className="flex-1 px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:py-8 print:pb-6">
           <Suspense fallback={<Skeleton className="mx-auto h-64 w-full max-w-6xl" />}>
             <Outlet />
           </Suspense>
         </main>
       </div>
+      <BarraDoCelular />
       <Toaster position="top-center" />
     </div>
   )

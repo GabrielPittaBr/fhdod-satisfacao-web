@@ -21,6 +21,8 @@ export interface ItemDoMenu {
   para: string
   rotulo: string
   icone: LucideIcon
+  /** o nome na barra de baixo do celular, quando o `rotulo` não cabe nela */
+  rotuloCurto?: string
   /** para que serve, com as palavras de quem usa o painel */
   descricao: string
   /** basta ter uma delas; sem a lista, o item aparece para todos os perfis */
@@ -60,6 +62,7 @@ export const MENU: GrupoDoMenu[] = [
       {
         para: '/painel/contatos',
         rotulo: 'Pedidos de retorno',
+        rotuloCurto: 'Retornos',
         icone: PhoneCall,
         descricao: 'As pessoas que deixaram o telefone e autorizaram o hospital a ligar.',
         permissoes: ['contatos:ver'],
@@ -132,6 +135,7 @@ export const MENU: GrupoDoMenu[] = [
       {
         para: '/painel/auditoria',
         rotulo: 'Registro de ações',
+        rotuloCurto: 'Registro',
         icone: History,
         descricao:
           'Quem fez o quê no painel e quando: as entradas, as mudanças nos cadastros e nas perguntas, as exportações e os telefones revelados.',
@@ -163,4 +167,22 @@ export function gruposDoMenu(permissoes: readonly Permissao[]): GrupoDoMenu[] {
       (item) => !item.permissoes || item.permissoes.some((p) => permissoes.includes(p)),
     ),
   })).filter((grupo) => grupo.itens.length > 0)
+}
+
+/** Quantos lugares a barra de baixo do celular tem: quatro cabem em 360 px, mesmo com o texto em 130%. */
+export const LUGARES_NA_BARRA = 4
+
+/**
+ * O que vai na barra de baixo do celular, como a de um aplicativo. Quando todos os itens que a pessoa pode abrir
+ * cabem nela, vão todos, e a barra fica sem o "Menu" (a Ouvidoria e o Visualizador). Quando não cabem, os
+ * primeiros, na ordem do menu, viram atalhos, e o último lugar é o "Menu", com o menu inteiro: `noMenu` são os
+ * itens que só se abrem por ele.
+ */
+export function barraDoCelular(permissoes: readonly Permissao[]): {
+  atalhos: ItemDoMenu[]
+  noMenu: ItemDoMenu[]
+} {
+  const itens = gruposDoMenu(permissoes).flatMap((grupo) => grupo.itens)
+  if (itens.length <= LUGARES_NA_BARRA) return { atalhos: itens, noMenu: [] }
+  return { atalhos: itens.slice(0, LUGARES_NA_BARRA - 1), noMenu: itens.slice(LUGARES_NA_BARRA - 1) }
 }
