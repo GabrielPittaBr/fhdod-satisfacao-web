@@ -164,6 +164,23 @@ function SecaoPesquisa() {
           mudam mais.
         </p>
       </Topico>
+      <Topico titulo="As frases prontas">
+        <p>
+          Para a pessoa não precisar escrever, a pesquisa pode mostrar frases prontas acima da caixa do motivo
+          e da caixa do comentário, como &quot;Esperei muito tempo&quot;. Ela toca numa, e a frase vai para a
+          caixa de texto, onde dá para mudar antes de enviar. Sem frases escolhidas, aparece só a caixa.
+        </p>
+        {podePerguntas ? (
+          <p>
+            As frases se escolhem em {linkPerguntas}, até 5 em cada lista: as do motivo, em cada pergunta de
+            rostinhos, na opção &quot;Sugerir motivos para a nota ruim&quot;; as do comentário, para cada tipo
+            (elogio, reclamação, sugestão e outro), no bloco &quot;Comentário no fim da pesquisa&quot;,
+            embaixo das perguntas do setor.
+          </p>
+        ) : (
+          <p>Quem cuida das perguntas de cada setor escolhe as frases, em Perguntas.</p>
+        )}
+      </Topico>
       <Topico titulo="Os setores e as perguntas">
         {podeSetores && (
           <p>

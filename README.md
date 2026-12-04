@@ -65,7 +65,7 @@ O paciente avalia o atendimento pelo celular, lendo o QR Code do setor, ou pelo 
 
 | | Área | Para quem | O que faz |
 | :---: | --- | --- | --- |
-| 📱 | **Pesquisa** | O paciente, no celular, no tablet e no totem | Pelo QR Code do setor ou pelo link geral (`/avaliar`), em que a pessoa escolhe os setores. Os rostinhos de 1 a 5, com o motivo da nota ruim opcional, e a nota de 0 a 10, com comentário e telefone para retorno opcionais. Cada resposta é gravada na hora: quem para no meio já deixou as respostas que deu. No totem, reinicia sozinha para o próximo paciente |
+| 📱 | **Pesquisa** | O paciente, no celular, no tablet e no totem | Pelo QR Code do setor ou pelo link geral (`/avaliar`), em que a pessoa escolhe os setores. Os rostinhos de 1 a 5, com o motivo da nota ruim opcional, e a nota de 0 a 10, com comentário e telefone para retorno opcionais. No motivo e no comentário, frases prontas para tocar em vez de escrever. Cada resposta é gravada na hora: quem para no meio já deixou as respostas que deu. No totem, reinicia sozinha para o próximo paciente |
 | 📊 | **Painel** | A gestão, no computador e no celular | Indicadores em seções (visão geral, desempenho, comparação entre setores e comentários), com ajuda em cada um; respostas, pedidos de retorno, cadastros, usuários, escalas (a planilha do hospital e quem estava no plantão de cada avaliação), telas de TV, exportações e o registro de ações (quem fez o quê e quando). O menu de cada perfil fica em grupos (Resultados, Pesquisa e Administração), com a Ajuda no fim |
 | 📺 | **TV Wall** | A recepção, numa TV em tela cheia | Os números dos últimos 30 dias em três visões que se leem de longe, sem ninguém tocar na tela, renovados a cada 30 segundos e sem nenhum dado pessoal. Ao lado delas, parado, o QR Code da pesquisa geral, para quem espera avaliar o atendimento pelo celular |
 | ♿ | **Acessibilidade** | Quem usa a pesquisa, o login e o painel | O menu "Acessibilidade" no topo, com o tamanho do texto em três níveis e a tradução para Libras pelo VLibras, do governo federal |
@@ -84,6 +84,16 @@ flowchart LR
 - **Os tipos vêm do contrato.** O `pnpm api:tipos` gera o `schema.d.ts` a partir do `openapi.json` da API, e o TypeScript confere cada chamada.
 - **Cada resposta é gravada na hora**, em segundo plano, sem o paciente esperar. A nota de 0 a 10 conclui a avaliação; quem para antes dela aparece no painel com o selo "Parou antes da nota de 0 a 10", e as notas de 1 a 5 dessa pessoa contam nas médias, mas não no NPS.
 - **Nada da pesquisa fica no navegador**, nem a chave e o token da avaliação: no totem, o próximo paciente não vê nada do anterior.
+
+## ▲ Demonstração pública
+
+Para testar sem instalar nada: **https://fhdod-satisfacao.vercel.app**, com os dados inventados da demonstração da API.
+
+- **Painel:** no login, "Testar sem senha" tem um botão por perfil (Super Admin, Gestor de setor, Ouvidoria e Visualizador), que entra sem pedir a senha. As contas de demonstração não podem ser alteradas; para testar o cadastro de usuários, crie outra conta.
+- **Paciente:** https://fhdod-satisfacao.vercel.app/avaliar (a pesquisa geral) ou o link de um setor, como https://fhdod-satisfacao.vercel.app/s/laboratorio.
+- **TV:** https://fhdod-satisfacao.vercel.app/tv#demo-recepcao-fhdod.
+
+O site e a API ficam na Vercel, e o banco, no Supabase. O `vercel.json` repassa o `/api` para a API, como o Caddy faz no servidor. A entrada sem senha só existe na demonstração: quem a liga é a API (`DEMO_LOGIN_ENABLED`, no README de lá, em "Demonstração pública na Vercel").
 
 ## 🚀 Como rodar
 

@@ -17,6 +17,14 @@ export const ROTULO_PERFIL: Record<Perfil, string> = {
   VISUALIZADOR: 'Visualizador',
 }
 
+/** O que cada perfil faz no painel, em uma frase: no cadastro de usuários e nos botões da demonstração. */
+export const O_QUE_O_PERFIL_FAZ: Record<Perfil, string> = {
+  SUPER_ADMIN: 'Vê e gerencia tudo, inclusive usuários e telefones.',
+  GESTOR: 'Vê indicadores e respostas dos seus setores e edita as perguntas deles.',
+  OUVIDORIA: 'Vê todos os setores, as respostas e os telefones de retorno.',
+  VISUALIZADOR: 'Vê só os indicadores dos seus setores, sem comentários.',
+}
+
 export const ROTULO_CANAL: Record<Canal, string> = {
   WEB: 'Celular ou computador',
   TOTEM: 'Totem',

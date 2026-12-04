@@ -49,6 +49,8 @@ export type Usuario = Contrato['Usuario']
 
 /** Quem está logado, o que o perfil permite e quais setores enxerga (`setores` vazio com `todosSetores`). */
 export type Sessao = Contrato['Sessao']
+/** Uma conta da entrada de demonstração, em que se entra sem a senha (só na demonstração pública). */
+export type ContaDeDemonstracao = Contrato['ContaDeDemonstracao']
 
 // ---------- Pesquisa pública: do contrato gerado ----------
 
@@ -62,6 +64,8 @@ export type RespostaCriada = Contrato['RespostaCriada']
 /** O que a API devolve ao gravar uma resposta ou a nota pelo token: o token continua o mesmo. */
 export type AvaliacaoGravada = Contrato['AvaliacaoGravada']
 export type Complemento = Contrato['Complemento']
+/** As frases prontas do comentário no fim da pesquisa, uma lista para cada tipo, escolhidas para o setor. */
+export type SugestoesDoComentario = Contrato['SugestoesDoComentario']
 
 /** A pesquisa geral (`/avaliar`): os setores ativos, em ordem alfabética, cada um com as suas perguntas. */
 export type PesquisaGeral = Contrato['PesquisaGeral']

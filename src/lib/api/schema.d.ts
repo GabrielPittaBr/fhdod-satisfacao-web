@@ -235,6 +235,240 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/demonstracao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contas da entrada de demonstração
+         * @description Só na demonstração pública, com o DEMO_LOGIN_ENABLED ligado: as contas em que se entra sem a senha, uma por perfil, na ordem dos perfis, para o login mostrar um botão para cada. Só vêm as que existem, estão ativas e têm o perfil do botão; a lista pode vir vazia, sem os dados de demonstração. Desligada, 404.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description As contas de demonstração. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": [
+                         *         {
+                         *           "perfil": "SUPER_ADMIN",
+                         *           "nome": "Paulo Klein",
+                         *           "email": "admin@fhdod.example",
+                         *           "setores": []
+                         *         },
+                         *         {
+                         *           "perfil": "GESTOR",
+                         *           "nome": "Marta Schneider",
+                         *           "email": "marta@fhdod.example",
+                         *           "setores": [
+                         *             {
+                         *               "id": 2,
+                         *               "nome": "Internação"
+                         *             },
+                         *             {
+                         *               "id": 1,
+                         *               "nome": "Pronto Atendimento"
+                         *             }
+                         *           ]
+                         *         }
+                         *       ]
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["ContaDeDemonstracao"][];
+                        };
+                    };
+                };
+                /** @description `NAO_ENCONTRADO`: a entrada de demonstração não está ligada no servidor (DEMO_LOGIN_ENABLED). */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_ENCONTRADO",
+                         *         "mensagem": "A entrada de demonstração não está ligada neste servidor.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Entra numa conta de demonstração, sem a senha
+         * @description Só na demonstração pública, com o DEMO_LOGIN_ENABLED ligado: entra na conta de demonstração do perfil e abre a sessão como o login, com o token de acesso no corpo, o refresh no cookie e a linha `login` na auditoria. Com a entrada ligada, as contas de demonstração não mudam (409 na edição, nos setores, na situação, na senha redefinida e na troca da senha), e sair encerra só a sessão de quem saiu. Até 100 entradas a cada 15 minutos por IP; a seguinte recebe 429.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description O perfil da conta de demonstração em que a pessoa entra.
+                         * @enum {string}
+                         */
+                        perfil: "SUPER_ADMIN" | "GESTOR" | "OUVIDORIA" | "VISUALIZADOR";
+                    };
+                };
+            };
+            responses: {
+                /** @description Entrou na conta de demonstração. */
+                200: {
+                    headers: {
+                        /** @description O refresh token novo, no cookie `refresh_token`. O banco guarda só o hash dele. */
+                        "Set-Cookie"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "tokenAcesso": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.assinatura"
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: {
+                                /** @description JWT de 15 minutos. O front o guarda só em memória e o envia em `Authorization: Bearer <token>`. */
+                                tokenAcesso: string;
+                            };
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: dados inválidos, com um item em `detalhes` para cada campo errado. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "perfil",
+                         *             "mensagem": "Escolha um perfil"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_ENCONTRADO`: a entrada de demonstração não está ligada, ou a conta do perfil não está disponível (não existe, foi desativada, mudou de perfil ou está com a senha provisória). */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_ENCONTRADO",
+                         *         "mensagem": "A conta de demonstração deste perfil não está disponível. Carregue os dados de demonstração de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `LIMITE_ATINGIDO`: limite de requisições atingido. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "LIMITE_ATINGIDO",
+                         *         "mensagem": "Muitas entradas de demonstração desta rede. Espere alguns minutos e tente de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -337,7 +571,7 @@ export interface paths {
         put?: never;
         /**
          * Sai e encerra todas as sessões
-         * @description Revoga todos os refresh tokens da pessoa e apaga o cookie. A pessoa é a do token de acesso ou, se ele já venceu, a do cookie de refresh. Responde 204 mesmo sem sessão válida.
+         * @description Revoga todos os refresh tokens da pessoa e apaga o cookie. A pessoa é a do token de acesso ou, se ele já venceu, a do cookie de refresh. Responde 204 mesmo sem sessão válida. Com a entrada de demonstração ligada, a conta de demonstração encerra só a sessão do cookie, porque a mesma conta está aberta para todos que testam o perfil.
          */
         post: {
             parameters: {
@@ -569,6 +803,25 @@ export interface paths {
                          *       "erro": {
                          *         "codigo": "NAO_AUTENTICADO",
                          *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `CONFLITO`: a conta é uma das da entrada de demonstração, com ela ligada no servidor. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "CONFLITO",
+                         *         "mensagem": "Esta é uma conta de demonstração, usada por todos que testam o sistema: ela não pode ser alterada. Para testar, crie outra conta.",
                          *         "detalhes": [],
                          *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
                          *       }
@@ -4969,7 +5222,7 @@ export interface paths {
                         "application/json": components["schemas"]["Erro"];
                     };
                 };
-                /** @description `CONFLITO`: a pessoa tenta mudar o próprio perfil. */
+                /** @description `CONFLITO`: a pessoa tenta mudar o próprio perfil, ou a conta é uma das da entrada de demonstração, com ela ligada no servidor. */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -5135,6 +5388,25 @@ export interface paths {
                         "application/json": components["schemas"]["Erro"];
                     };
                 };
+                /** @description `CONFLITO`: a conta é uma das da entrada de demonstração, com ela ligada no servidor. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "CONFLITO",
+                         *         "mensagem": "Esta é uma conta de demonstração, usada por todos que testam o sistema: ela não pode ser alterada. Para testar, crie outra conta.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
                 /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
                 500: {
                     headers: {
@@ -5286,7 +5558,7 @@ export interface paths {
                         "application/json": components["schemas"]["Erro"];
                     };
                 };
-                /** @description `CONFLITO`: a pessoa tenta desativar a própria conta. */
+                /** @description `CONFLITO`: a pessoa tenta desativar a própria conta, ou a conta é uma das da entrada de demonstração, com ela ligada no servidor. */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -5449,6 +5721,25 @@ export interface paths {
                          *       "erro": {
                          *         "codigo": "NAO_ENCONTRADO",
                          *         "mensagem": "Usuário não encontrado.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `CONFLITO`: a conta é uma das da entrada de demonstração, com ela ligada no servidor. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "CONFLITO",
+                         *         "mensagem": "Esta é uma conta de demonstração, usada por todos que testam o sistema: ela não pode ser alterada. Para testar, crie outra conta.",
                          *         "detalhes": [],
                          *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
                          *       }
@@ -9618,6 +9909,17 @@ export interface components {
                  */
                 consentimento: true;
             };
+        };
+        /** @description Uma conta da entrada de demonstração: a de um perfil, em que se entra sem a senha. */
+        ContaDeDemonstracao: {
+            perfil: components["schemas"]["Perfil"];
+            nome: string;
+            email: string;
+            /** @description Setores da conta, em ordem alfabética. Vazio quando ela enxerga todos. */
+            setores: {
+                id: number;
+                nome: string;
+            }[];
         };
         /** @description Problema num campo. */
         DetalheErro: {

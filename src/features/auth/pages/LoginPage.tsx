@@ -9,6 +9,7 @@ import { aplicarErroDaApi } from '@/lib/salvar'
 import { Button } from '@/components/ui/button'
 import { useSessao } from '@/stores/sessao'
 import { entrar } from '../api'
+import { EntradaDeDemonstracao } from '../components/EntradaDeDemonstracao'
 import { loginSchema, type DadosLogin } from '../schemas'
 
 /** /login: entrada do painel da gestão. */
@@ -46,6 +47,8 @@ export default function LoginPage() {
       <p className="mt-1 text-muted-foreground">
         Entre com o e-mail e a senha que o hospital criou para você.
       </p>
+
+      <EntradaDeDemonstracao />
 
       <form
         noValidate
