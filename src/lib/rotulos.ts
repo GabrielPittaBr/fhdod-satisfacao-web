@@ -62,6 +62,7 @@ export const ROTULO_ACAO: Record<AcaoDaAuditoria, string> = {
   edicao_de_pergunta: 'Editou a pergunta',
   reordenacao_de_perguntas: 'Mudou a ordem das perguntas do setor',
   alteracao_de_status_de_pergunta: 'Mudou a situação da pergunta',
+  edicao_de_sugestoes_do_comentario: 'Mudou as sugestões do comentário do setor',
   exportacao_de_resumo: 'Exportou o resumo em Excel',
   exportacao_de_resumo_em_pdf: 'Exportou o resumo em PDF',
   exportacao_de_respostas: 'Exportou as respostas em Excel',
@@ -82,6 +83,8 @@ export const ROTULO_ACAO: Record<AcaoDaAuditoria, string> = {
   criacao_de_tela_de_tv: 'Criou a tela de TV',
   alteracao_de_status_de_tela_de_tv: 'Mudou a situação da tela de TV',
   exclusao_de_tela_de_tv: 'Excluiu a tela de TV',
+  importacao_de_escala: 'Enviou a planilha de escala',
+  confirmacao_de_escala: 'Confirmou a escala',
 }
 
 /** O nome de cada campo em "O que mudou". Tipado pelo enum do contrato, como as ações. */
@@ -90,6 +93,11 @@ export const ROTULO_CAMPO: Record<CampoDaMudanca, string> = {
   categoria: 'Categoria',
   tipo: 'Tipo de resposta',
   opcoes: 'Opções',
+  sugestoes: 'Sugestões do motivo',
+  sugestoesDeElogio: 'Sugestões do elogio',
+  sugestoesDeReclamacao: 'Sugestões da reclamação',
+  sugestoesDeSugestao: 'Sugestões da sugestão',
+  sugestoesDeOutro: 'Sugestões de outros comentários',
   ordem: 'Ordem das perguntas',
   nome: 'Nome',
   email: 'E-mail',

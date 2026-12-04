@@ -609,7 +609,7 @@ export interface paths {
         };
         /**
          * Abre a pesquisa do setor
-         * @description Sem login. O nome do setor, as perguntas ativas na ordem, os turnos e os textos e tempos que a tela usa, lidos das configurações.
+         * @description Sem login. O nome do setor, as perguntas ativas na ordem, os turnos e os textos e tempos que a tela usa, lidos das configurações. As sugestões de resposta vêm prontas: as do motivo, em cada pergunta de 1 a 5 (`motivo.sugestoes`), e as do comentário, por tipo, no setor (`setor.sugestoesDoComentario`).
          */
         get: {
             parameters: {
@@ -634,14 +634,35 @@ export interface paths {
                          *       "data": {
                          *         "setor": {
                          *           "nome": "Pronto Atendimento",
-                         *           "slug": "pronto-atendimento"
+                         *           "slug": "pronto-atendimento",
+                         *           "sugestoesDoComentario": {
+                         *             "ELOGIO": [
+                         *               "A equipe foi muito atenciosa",
+                         *               "O atendimento foi rápido"
+                         *             ],
+                         *             "RECLAMACAO": [
+                         *               "Esperei muito tempo",
+                         *               "Faltou informação sobre o atendimento"
+                         *             ],
+                         *             "SUGESTAO": [
+                         *               "Avisar quanto tempo falta para ser chamado"
+                         *             ],
+                         *             "OUTRO": []
+                         *           }
                          *         },
                          *         "perguntas": [
                          *           {
                          *             "id": 12,
                          *             "texto": "Como foi o atendimento na recepção?",
                          *             "tipo": "ESCALA_1_5",
-                         *             "opcoes": null
+                         *             "opcoes": null,
+                         *             "motivo": {
+                         *               "ateNota": 2,
+                         *               "sugestoes": [
+                         *                 "Esperei muito tempo",
+                         *                 "Faltou informação"
+                         *               ]
+                         *             }
                          *           },
                          *           {
                          *             "id": 13,
@@ -651,13 +672,15 @@ export interface paths {
                          *               "Sim, e entendi tudo",
                          *               "Sim, mas fiquei com dúvidas",
                          *               "Não"
-                         *             ]
+                         *             ],
+                         *             "motivo": null
                          *           },
                          *           {
                          *             "id": 14,
                          *             "texto": "O tempo de espera foi informado?",
                          *             "tipo": "SIM_NAO",
-                         *             "opcoes": null
+                         *             "opcoes": null,
+                         *             "motivo": null
                          *           }
                          *         ],
                          *         "turnos": [
@@ -775,7 +798,7 @@ export interface paths {
         };
         /**
          * Abre a pesquisa geral
-         * @description Sem login. A pesquisa do link geral (`/avaliar`), em que a pessoa escolhe um ou mais setores e responde só as perguntas deles: os setores ativos em ordem alfabética, cada um com a descrição e as perguntas ativas na ordem, os turnos e os textos que a tela usa. Sem setores ativos, a lista vem vazia.
+         * @description Sem login. A pesquisa do link geral (`/avaliar`), em que a pessoa escolhe um ou mais setores e responde só as perguntas deles: os setores ativos em ordem alfabética, cada um com a descrição e as perguntas ativas na ordem, os turnos e os textos que a tela usa. Cada setor traz as sugestões do comentário, e cada pergunta de 1 a 5, as do motivo. Sem setores ativos, a lista vem vazia.
          */
         get: {
             parameters: {
@@ -805,9 +828,19 @@ export interface paths {
                          *                 "id": 21,
                          *                 "texto": "Como foi a coleta do exame?",
                          *                 "tipo": "ESCALA_1_5",
-                         *                 "opcoes": null
+                         *                 "opcoes": null,
+                         *                 "motivo": {
+                         *                   "ateNota": 2,
+                         *                   "sugestoes": []
+                         *                 }
                          *               }
-                         *             ]
+                         *             ],
+                         *             "sugestoesDoComentario": {
+                         *               "ELOGIO": [],
+                         *               "RECLAMACAO": [],
+                         *               "SUGESTAO": [],
+                         *               "OUTRO": []
+                         *             }
                          *           },
                          *           {
                          *             "nome": "Pronto Atendimento",
@@ -818,7 +851,14 @@ export interface paths {
                          *                 "id": 12,
                          *                 "texto": "Como foi o atendimento na recepção?",
                          *                 "tipo": "ESCALA_1_5",
-                         *                 "opcoes": null
+                         *                 "opcoes": null,
+                         *                 "motivo": {
+                         *                   "ateNota": 2,
+                         *                   "sugestoes": [
+                         *                     "Esperei muito tempo",
+                         *                     "Faltou informação"
+                         *                   ]
+                         *                 }
                          *               },
                          *               {
                          *                 "id": 13,
@@ -828,15 +868,31 @@ export interface paths {
                          *                   "Sim, e entendi tudo",
                          *                   "Sim, mas fiquei com dúvidas",
                          *                   "Não"
-                         *                 ]
+                         *                 ],
+                         *                 "motivo": null
                          *               },
                          *               {
                          *                 "id": 14,
                          *                 "texto": "O tempo de espera foi informado?",
                          *                 "tipo": "SIM_NAO",
-                         *                 "opcoes": null
+                         *                 "opcoes": null,
+                         *                 "motivo": null
                          *               }
-                         *             ]
+                         *             ],
+                         *             "sugestoesDoComentario": {
+                         *               "ELOGIO": [
+                         *                 "A equipe foi muito atenciosa",
+                         *                 "O atendimento foi rápido"
+                         *               ],
+                         *               "RECLAMACAO": [
+                         *                 "Esperei muito tempo",
+                         *                 "Faltou informação sobre o atendimento"
+                         *               ],
+                         *               "SUGESTAO": [
+                         *                 "Avisar quanto tempo falta para ser chamado"
+                         *               ],
+                         *               "OUTRO": []
+                         *             }
                          *           }
                          *         ],
                          *         "turnos": [
@@ -2852,6 +2908,10 @@ export interface paths {
                          *           "texto": "Como foi o atendimento na recepção?",
                          *           "tipo": "ESCALA_1_5",
                          *           "opcoes": null,
+                         *           "sugestoes": [
+                         *             "Esperei muito tempo",
+                         *             "Faltou informação"
+                         *           ],
                          *           "ordem": 1,
                          *           "ativa": true,
                          *           "temRespostas": true
@@ -2867,6 +2927,7 @@ export interface paths {
                          *             "Sim, mas fiquei com dúvidas",
                          *             "Não"
                          *           ],
+                         *           "sugestoes": [],
                          *           "ordem": 2,
                          *           "ativa": true,
                          *           "temRespostas": false
@@ -2878,6 +2939,7 @@ export interface paths {
                          *           "texto": "O tempo de espera foi informado?",
                          *           "tipo": "SIM_NAO",
                          *           "opcoes": null,
+                         *           "sugestoes": [],
                          *           "ordem": 3,
                          *           "ativa": false,
                          *           "temRespostas": true
@@ -3029,6 +3091,14 @@ export interface paths {
                          *     ]
                          */
                         opcoes?: string[] | null;
+                        /**
+                         * @description Só na escala de 1 a 5: as frases prontas do motivo da nota ruim, que a pesquisa mostra como botões. Até 5 frases, cada uma com até 80 caracteres, sem repetir (nem com maiúsculas diferentes); os espaços das pontas saem. A lista vazia tira as sugestões. Sem o campo, a criação fica sem sugestões e a edição mantém as que a pergunta já tem; nos outros tipos, a lista vazia ou nada.
+                         * @example [
+                         *       "Esperei muito tempo",
+                         *       "Faltou informação"
+                         *     ]
+                         */
+                        sugestoes?: string[];
                     };
                 };
             };
@@ -3052,6 +3122,7 @@ export interface paths {
                          *           "Sim, mas fiquei com dúvidas",
                          *           "Não"
                          *         ],
+                         *         "sugestoes": [],
                          *         "ordem": 4,
                          *         "ativa": true,
                          *         "temRespostas": false
@@ -3063,7 +3134,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description `VALIDACAO`: texto fora de 5 a 140 caracteres (em `texto`), categoria inexistente ou desativada (em `categoriaId`), tipo desconhecido (em `tipo`) ou opções erradas para o tipo (em `opcoes`). */
+                /** @description `VALIDACAO`: texto fora de 5 a 140 caracteres (em `texto`), categoria inexistente ou desativada (em `categoriaId`), tipo desconhecido (em `tipo`), opções erradas para o tipo (em `opcoes`) ou sugestões erradas para o tipo (em `sugestoes`). */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -3338,8 +3409,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Edita o texto, a categoria, o tipo e as opções
-         * @description Recebe a pergunta inteira, como na criação; a ordem e a situação não mudam. As respostas antigas guardam o texto que o paciente leu. Uma pergunta que já tem respostas não muda de tipo. A edição vai para a auditoria, com o antes e o depois.
+         * Edita o texto, a categoria, o tipo, as opções e as sugestões
+         * @description Recebe a pergunta inteira, como na criação; a ordem e a situação não mudam. Sem o campo `sugestoes`, ficam as que a pergunta já tem (e nenhuma, se ela deixar de ser de 1 a 5). As respostas antigas guardam o texto que o paciente leu. Uma pergunta que já tem respostas não muda de tipo. A edição vai para a auditoria, com o antes e o depois.
          */
         patch: {
             parameters: {
@@ -3373,6 +3444,14 @@ export interface paths {
                          *     ]
                          */
                         opcoes?: string[] | null;
+                        /**
+                         * @description Só na escala de 1 a 5: as frases prontas do motivo da nota ruim, que a pesquisa mostra como botões. Até 5 frases, cada uma com até 80 caracteres, sem repetir (nem com maiúsculas diferentes); os espaços das pontas saem. A lista vazia tira as sugestões. Sem o campo, a criação fica sem sugestões e a edição mantém as que a pergunta já tem; nos outros tipos, a lista vazia ou nada.
+                         * @example [
+                         *       "Esperei muito tempo",
+                         *       "Faltou informação"
+                         *     ]
+                         */
+                        sugestoes?: string[];
                     };
                 };
             };
@@ -3392,6 +3471,10 @@ export interface paths {
                          *         "texto": "Como foi o atendimento na recepção?",
                          *         "tipo": "ESCALA_1_5",
                          *         "opcoes": null,
+                         *         "sugestoes": [
+                         *           "Esperei muito tempo",
+                         *           "Faltou informação"
+                         *         ],
                          *         "ordem": 1,
                          *         "ativa": true,
                          *         "temRespostas": true
@@ -3403,7 +3486,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description `VALIDACAO`: texto fora de 5 a 140 caracteres (em `texto`), categoria inexistente ou desativada (em `categoriaId`), tipo desconhecido (em `tipo`) ou opções erradas para o tipo (em `opcoes`). */
+                /** @description `VALIDACAO`: texto fora de 5 a 140 caracteres (em `texto`), categoria inexistente ou desativada (em `categoriaId`), tipo desconhecido (em `tipo`), opções erradas para o tipo (em `opcoes`) ou sugestões erradas para o tipo (em `sugestoes`). */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -3524,6 +3607,345 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/v1/setores/{setorId}/sugestoes-do-comentario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sugestões do comentário no fim da pesquisa do setor
+         * @description As frases prontas que a pesquisa do setor oferece no comentário depois da nota de 0 a 10, uma lista para cada tipo de comentário. O setor que nunca as escolheu vem com as quatro listas vazias. O Gestor só lê as dos seus setores.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    setorId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description As sugestões do comentário do setor. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "ELOGIO": [
+                         *           "A equipe foi muito atenciosa",
+                         *           "O atendimento foi rápido"
+                         *         ],
+                         *         "RECLAMACAO": [
+                         *           "Esperei muito tempo",
+                         *           "Faltou informação sobre o atendimento"
+                         *         ],
+                         *         "SUGESTAO": [
+                         *           "Avisar quanto tempo falta para ser chamado"
+                         *         ],
+                         *         "OUTRO": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["SugestoesDoComentario"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: dados inválidos, com um item em `detalhes` para cada campo errado. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "contato.telefone",
+                         *             "mensagem": "Telefone com DDD, só números"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `perguntas:gerenciar` (Super Admin e Gestor a têm), num setor que não é da pessoa ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem acesso a este setor.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_ENCONTRADO`: não existe setor com este ID. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_ENCONTRADO",
+                         *         "mensagem": "Setor não encontrado.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        /**
+         * Troca as sugestões do comentário no fim da pesquisa do setor
+         * @description Recebe as quatro listas, que substituem as do setor inteiras: a lista vazia tira as sugestões daquele tipo. A frase escolhida na pesquisa vai para a caixa de texto, e o comentário continua texto livre. A troca vai para a auditoria, com o antes e o depois; um pedido que não muda nada não grava.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    setorId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Até 5 frases, cada uma com até 80 caracteres, sem repetir (nem com maiúsculas diferentes); os espaços das pontas saem. Vazia: sem sugestões.
+                         * @example [
+                         *       "A equipe foi muito atenciosa",
+                         *       "O atendimento foi rápido"
+                         *     ]
+                         */
+                        ELOGIO: string[];
+                        /**
+                         * @description Até 5 frases, cada uma com até 80 caracteres, sem repetir (nem com maiúsculas diferentes); os espaços das pontas saem. Vazia: sem sugestões.
+                         * @example [
+                         *       "Esperei muito tempo",
+                         *       "Faltou informação sobre o atendimento"
+                         *     ]
+                         */
+                        RECLAMACAO: string[];
+                        /**
+                         * @description Até 5 frases, cada uma com até 80 caracteres, sem repetir (nem com maiúsculas diferentes); os espaços das pontas saem. Vazia: sem sugestões.
+                         * @example [
+                         *       "Avisar quanto tempo falta para ser chamado"
+                         *     ]
+                         */
+                        SUGESTAO: string[];
+                        /**
+                         * @description Até 5 frases, cada uma com até 80 caracteres, sem repetir (nem com maiúsculas diferentes); os espaços das pontas saem. Vazia: sem sugestões.
+                         * @example []
+                         */
+                        OUTRO: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Sugestões gravadas, como ficaram. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "ELOGIO": [
+                         *           "A equipe foi muito atenciosa",
+                         *           "O atendimento foi rápido"
+                         *         ],
+                         *         "RECLAMACAO": [
+                         *           "Esperei muito tempo",
+                         *           "Faltou informação sobre o atendimento"
+                         *         ],
+                         *         "SUGESTAO": [
+                         *           "Avisar quanto tempo falta para ser chamado"
+                         *         ],
+                         *         "OUTRO": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["SugestoesDoComentario"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: uma lista faltando, com mais de 5 frases, com uma frase vazia, com mais de 80 caracteres ou repetida (no tipo do comentário: `ELOGIO`, `RECLAMACAO`, `SUGESTAO` ou `OUTRO`). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "RECLAMACAO",
+                         *             "mensagem": "As sugestões não podem se repetir"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `perguntas:gerenciar` (Super Admin e Gestor a têm), num setor que não é da pessoa ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem acesso a este setor.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_ENCONTRADO`: não existe setor com este ID. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_ENCONTRADO",
+                         *         "mensagem": "Setor não encontrado.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/perguntas/{id}/status": {
@@ -4836,7 +5258,7 @@ export interface paths {
         };
         /**
          * Uma avaliação inteira
-         * @description O resumo da lista, as perguntas como o paciente as viu (o texto, a categoria e o tipo do momento da resposta), a nota de cada uma, o comentário e o pedido de retorno. Cada nota de 1 a 5 vem classificada com os limites de agora. O telefone vem mascarado, com os 4 últimos dígitos; o número completo só sai em `POST /contatos/{id}/revelar-telefone`, com `contatos:ver`. Exige `respostas:ver`: o Super Admin, o Gestor e a Ouvidoria; o Visualizador não tem. Super Admin e Ouvidoria veem todos os setores; o Gestor, só os seus.
+         * @description O resumo da lista, as perguntas como o paciente as viu (o texto, a categoria e o tipo do momento da resposta), a nota de cada uma, o comentário e o pedido de retorno. Cada nota de 1 a 5 vem classificada com os limites de agora. O telefone vem mascarado, com os 4 últimos dígitos; o número completo só sai em `POST /contatos/{id}/revelar-telefone`, com `contatos:ver`. Com uma escala importada que cobre o dia, `equipe` diz quem estava no plantão do setor e do turno (na Noite, também o plantão da véspera, que pega a madrugada). Exige `respostas:ver`: o Super Admin, o Gestor e a Ouvidoria; o Visualizador não tem. Super Admin e Ouvidoria veem todos os setores; o Gestor, só os seus.
          */
         get: {
             parameters: {
@@ -4900,6 +5322,25 @@ export interface paths {
                          *           "id": 31,
                          *           "telefoneMascarado": "•••• 0042",
                          *           "status": "NOVO"
+                         *         },
+                         *         "equipe": {
+                         *           "status": "VINCULADA_EQUIPE",
+                         *           "profissionais": [
+                         *             {
+                         *               "nome": "Paula Rezende",
+                         *               "funcao": "Enfermeira",
+                         *               "inicio": "13:00",
+                         *               "fim": "19:00",
+                         *               "daVespera": false
+                         *             },
+                         *             {
+                         *               "nome": "Rodrigo Pires",
+                         *               "funcao": "Médico plantonista",
+                         *               "inicio": "07:00",
+                         *               "fim": "19:00",
+                         *               "daVespera": false
+                         *             }
+                         *           ]
                          *         }
                          *       }
                          *     }
@@ -6365,7 +6806,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": Blob;
                     };
                 };
                 /** @description `VALIDACAO`: sem `inicio`, `fim` ou `base`; data fora do formato AAAA-MM-DD ou que não existe; `fim` antes de `inicio`; ou `base`, `setorId`, `turnoId` ou `canal` fora dos valores aceitos. */
@@ -6502,7 +6943,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/pdf": string;
+                        "application/pdf": Blob;
                     };
                 };
                 /** @description `VALIDACAO`: sem `inicio`, `fim` ou `base`; data fora do formato AAAA-MM-DD ou que não existe; `fim` antes de `inicio`; ou `base`, `setorId`, `turnoId` ou `canal` fora dos valores aceitos. */
@@ -6639,7 +7080,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": Blob;
                     };
                 };
                 /** @description `VALIDACAO`: sem `inicio`, `fim` ou `base`; data fora do formato AAAA-MM-DD ou que não existe; `fim` antes de `inicio`; ou `base`, `setorId`, `turnoId` ou `canal` fora dos valores aceitos. */
@@ -7490,7 +7931,7 @@ export interface paths {
                     fim?: string;
                     /** @description Só as ações desta pessoa (a lista de `/auditoria/pessoas`). */
                     usuarioId?: number;
-                    /** @description O que aconteceu. `login` e `troca_de_senha` são de quem usa o painel; as de pergunta, do Super Admin e do Gestor; as exportações, de quem pode exportar; `revelacao_de_telefone`, do Super Admin e da Ouvidoria; as de usuário, setor, categoria, turno e tela de TV, do Super Admin. */
+                    /** @description O que aconteceu. `login` e `troca_de_senha` são de quem usa o painel; as de pergunta e a das sugestões do comentário, do Super Admin e do Gestor; as exportações, de quem pode exportar; `revelacao_de_telefone`, do Super Admin e da Ouvidoria; as de usuário, setor, categoria, turno e tela de TV, do Super Admin. */
                     acao?: components["schemas"]["AcaoDaAuditoria"];
                     /** @description Só as ações que envolvem este setor. O Gestor que pede um setor que não é seu recebe 403. Sem ele, todas as que a pessoa pode ver. */
                     setorId?: number;
@@ -7818,15 +8259,753 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/escalas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Escalas importadas
+         * @description As escalas confirmadas que têm algum setor da pessoa e os rascunhos que ela importou e não confirmou, da importação mais recente para a mais antiga. O Super Admin e o Gestor (`escalas:gerenciar`). O Gestor importa só as linhas dos seus setores, e as outras ficam de fora, com um aviso; a prévia dele não propõe mudanças nos turnos nem nos setores. Os setores de cada escala vêm só os da pessoa.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    pagina?: number;
+                    porPagina?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Uma página das escalas. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": [
+                         *         {
+                         *           "id": 3,
+                         *           "tipo": "SEMANAL",
+                         *           "status": "CONFIRMADA",
+                         *           "vigenteDesde": "2026-12-07",
+                         *           "vigenteAte": null,
+                         *           "arquivoNome": "escala-dezembro.xlsx",
+                         *           "setores": [
+                         *             {
+                         *               "id": 1,
+                         *               "nome": "Internação"
+                         *             },
+                         *             {
+                         *               "id": 2,
+                         *               "nome": "Pronto Atendimento"
+                         *             }
+                         *           ],
+                         *           "plantoes": 12,
+                         *           "importadoPor": {
+                         *             "id": 1,
+                         *             "nome": "Administração"
+                         *           },
+                         *           "importadoEm": "2026-12-03T18:20:00.000Z",
+                         *           "confirmadoEm": "2026-12-03T18:22:00.000Z"
+                         *         }
+                         *       ],
+                         *       "meta": {
+                         *         "pagina": 1,
+                         *         "porPagina": 20,
+                         *         "total": 1
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["Escala"][];
+                            meta: components["schemas"]["Meta"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: dados inválidos, com um item em `detalhes` para cada campo errado. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "contato.telefone",
+                         *             "mensagem": "Telefone com DDD, só números"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `escalas:gerenciar` (o Super Admin e o Gestor a têm) ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem permissão para isso.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/escalas/modelo.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Modelo da planilha de escala
+         * @description O modelo básico, para quem não tem planilha: a aba Escala, com as oito colunas (Dia da semana, Turno, Início, Término, Setor, Profissional, Função e Registro) e as listas dos dias e dos turnos, e a aba Leia-me, com o passo a passo. É o de `docs/modelos/escala-modelo.xlsx`, sem as linhas do exemplo.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description O modelo da planilha. */
+                200: {
+                    headers: {
+                        /** @description O nome com que o arquivo deve ser salvo. */
+                        "Content-Disposition"?: string;
+                        /** @description O arquivo pode ter dados pessoais: não fica guardado em cache. */
+                        "Cache-Control"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": Blob;
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `escalas:gerenciar` (o Super Admin e o Gestor a têm) ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem permissão para isso.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/escalas/importar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lê a planilha de escala e devolve a prévia
+         * @description Recebe a planilha como o hospital a mantém (`docs/escalas.md`) e devolve a prévia: os plantões por setor e turno, os profissionais novos e os que já existem, as mudanças propostas nos turnos e nos setores e os problemas de cada linha. Nada muda nos turnos, nos setores nem nas avaliações: a API grava só um rascunho com a prévia, que a confirmação usa. A aba da escala e as colunas são achadas pelo nome da primeira linha, sem diferença de maiúsculas, acentos e espaços; o horário vale como texto (`07:00`) ou como hora do Excel. O arquivo é lido na memória e não fica guardado. O Super Admin e o Gestor (`escalas:gerenciar`). O Gestor importa só as linhas dos seus setores, e as outras ficam de fora, com um aviso; a prévia dele não propõe mudanças nos turnos nem nos setores. A importação vai para o registro de ações.
+         */
+        post: {
+            parameters: {
+                query?: {
+                    /** @description O nome do arquivo, para a lista das escalas. */
+                    arquivo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description A planilha `.xlsx`, o próprio arquivo no corpo, com até 5MB. */
+            requestBody: {
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": Blob;
+                    "application/octet-stream": Blob;
+                };
+            };
+            responses: {
+                /** @description A prévia, com o ID do rascunho. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "id": 3,
+                         *         "arquivoNome": "escala-dezembro.xlsx",
+                         *         "tipo": "SEMANAL",
+                         *         "importadoEm": "2026-12-03T18:20:00.000Z",
+                         *         "periodo": {
+                         *           "vigenteDesde": null,
+                         *           "vigenteAte": null
+                         *         },
+                         *         "resumo": {
+                         *           "linhas": 10,
+                         *           "linhasComProblema": 1,
+                         *           "plantoes": 11,
+                         *           "profissionaisNovos": 6,
+                         *           "profissionaisExistentes": 0,
+                         *           "setores": [
+                         *             {
+                         *               "id": 1,
+                         *               "nome": "Internação",
+                         *               "plantoes": 5,
+                         *               "turnos": [
+                         *                 {
+                         *                   "id": 1,
+                         *                   "nome": "Manhã",
+                         *                   "plantoes": 3
+                         *                 },
+                         *                 {
+                         *                   "id": 2,
+                         *                   "nome": "Tarde",
+                         *                   "plantoes": 2
+                         *                 }
+                         *               ]
+                         *             },
+                         *             {
+                         *               "id": null,
+                         *               "nome": "UTI Adulto",
+                         *               "plantoes": 6,
+                         *               "turnos": [
+                         *                 {
+                         *                   "id": 3,
+                         *                   "nome": "Noite",
+                         *                   "plantoes": 6
+                         *                 }
+                         *               ]
+                         *             }
+                         *           ]
+                         *         },
+                         *         "propostas": {
+                         *           "turnos": [
+                         *             {
+                         *               "chave": "turno-1",
+                         *               "tipo": "AJUSTAR",
+                         *               "turnoId": 1,
+                         *               "nome": "Manhã",
+                         *               "sistema": {
+                         *                 "inicio": "07:00",
+                         *                 "fim": "13:00"
+                         *               },
+                         *               "planilha": {
+                         *                 "inicio": "07:00",
+                         *                 "fim": "12:00"
+                         *               },
+                         *               "linhas": 3
+                         *             }
+                         *           ],
+                         *           "setoresNovos": [
+                         *             {
+                         *               "chave": "utiadulto",
+                         *               "nome": "UTI Adulto",
+                         *               "unidade": "Unidade de Terapia Intensiva",
+                         *               "descricao": "Leitos de terapia intensiva para adultos.",
+                         *               "linhas": 6,
+                         *               "sugestao": {
+                         *                 "acao": "CRIAR",
+                         *                 "setorId": null,
+                         *                 "nome": null
+                         *               }
+                         *             }
+                         *           ],
+                         *           "setoresAusentes": [
+                         *             {
+                         *               "setorId": 4,
+                         *               "nome": "Raio-X"
+                         *             }
+                         *           ]
+                         *         },
+                         *         "profissionais": {
+                         *           "novos": [
+                         *             {
+                         *               "id": null,
+                         *               "nome": "Carla Menezes",
+                         *               "funcao": "Enfermeira",
+                         *               "registro": "COREN-RS 000101"
+                         *             }
+                         *           ],
+                         *           "existentes": []
+                         *         },
+                         *         "problemas": [
+                         *           {
+                         *             "linha": 7,
+                         *             "mensagem": "Sem o profissional."
+                         *           }
+                         *         ],
+                         *         "avisos": [
+                         *           {
+                         *             "linha": 4,
+                         *             "mensagem": "Nesta linha, a Manhã vai das 07:00 às 13:00, e nas outras, das 07:00 às 12:00."
+                         *           }
+                         *         ]
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["PreviaDaEscala"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: o corpo vazio ou com outro `Content-Type`; o arquivo que não é `.xlsx` ou que não abre; acima de 5MB; sem a aba da escala (as colunas obrigatórias na primeira linha); sem nenhuma linha preenchida ou com mais de 10.000. A mensagem vem no topo e no campo `arquivo`. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Envie a planilha em .xlsx, como o modelo.",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "arquivo",
+                         *             "mensagem": "Envie a planilha em .xlsx, como o modelo."
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `escalas:gerenciar` (o Super Admin e o Gestor a têm) ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem permissão para isso.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/escalas/{id}/confirmar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirma a escala com as mudanças escolhidas
+         * @description Aplica as mudanças escolhidas e grava a escala numa transação só: os turnos ajustados e criados, os setores criados (desativados) ou desativados, os profissionais, os plantões e o vínculo das avaliações dos dias da escala com a equipe do plantão. A proposta que não vier no corpo vale como sugerida; a desativação de um setor, só se vier. As linhas com problema ficam de fora, e o resto é gravado. Na escala semanal, ela vale a partir de `vigenteDesde` (o padrão é hoje); na com datas, nos dias dela. Importar de novo cria outra escala, sem apagar a anterior: para cada setor e dia, vale a confirmada mais recente que cobre o dia. Só quem importou confirma. A confirmação e cada mudança nos turnos e nos setores vão para o registro de ações.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: date
+                         * @description Na escala semanal, a partir de quando ela vale (AAAA-MM-DD); o padrão é hoje, no horário de Brasília. Na escala com datas, não vai.
+                         * @example 2026-12-07
+                         */
+                        vigenteDesde?: string;
+                        /**
+                         * @description Aplicar ou não cada proposta de turno, pela chave; a que não vier é aplicada.
+                         * @default []
+                         */
+                        turnos?: {
+                            chave: string;
+                            aplicar: boolean;
+                        }[];
+                        /**
+                         * @description O que fazer com cada setor novo, pela chave; o que não vier segue a sugestão.
+                         * @default []
+                         */
+                        setoresNovos?: {
+                            chave: string;
+                            /**
+                             * @description `CRIAR` o setor, desativado; `JUNTAR` as linhas a `setorId`; `DEIXAR_DE_FORA` as linhas.
+                             * @enum {string}
+                             */
+                            acao: "CRIAR" | "JUNTAR" | "DEIXAR_DE_FORA";
+                            /** @description O setor a que juntar; só com `JUNTAR`. */
+                            setorId?: number;
+                        }[];
+                        /**
+                         * @description Os setores fora da planilha a desativar; o padrão é manter todos.
+                         * @default []
+                         */
+                        desativarSetores?: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description A escala gravada. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "id": 3,
+                         *         "tipo": "SEMANAL",
+                         *         "status": "CONFIRMADA",
+                         *         "vigenteDesde": "2026-12-07",
+                         *         "vigenteAte": null,
+                         *         "arquivoNome": "escala-dezembro.xlsx",
+                         *         "setores": [
+                         *           {
+                         *             "id": 1,
+                         *             "nome": "Internação"
+                         *           },
+                         *           {
+                         *             "id": 2,
+                         *             "nome": "Pronto Atendimento"
+                         *           }
+                         *         ],
+                         *         "plantoes": 12,
+                         *         "importadoPor": {
+                         *           "id": 1,
+                         *           "nome": "Administração"
+                         *         },
+                         *         "importadoEm": "2026-12-03T18:20:00.000Z",
+                         *         "confirmadoEm": "2026-12-03T18:22:00.000Z",
+                         *         "linhasDeFora": 1,
+                         *         "avaliacoesVinculadas": 48
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["EscalaConfirmada"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: uma chave que não está na prévia, um setor para juntar que não existe, um setor para desativar que a prévia não mostrou como fora da planilha, juntar a um setor que vai ser desativado, `vigenteDesde` fora do formato ou na escala com datas, ou nenhuma linha para gravar. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "turnos.0.chave",
+                         *             "mensagem": "Esta mudança não está na prévia."
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `escalas:gerenciar` (o Super Admin e o Gestor a têm) ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem permissão para isso.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_ENCONTRADO`: não existe escala com este ID, ou ela foi importada por outra pessoa. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_ENCONTRADO",
+                         *         "mensagem": "Escala não encontrada.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `CONFLITO`: a escala já foi confirmada ("Esta escala já foi confirmada."), ou os turnos ou os setores mudaram depois da prévia. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "CONFLITO",
+                         *         "mensagem": "Os turnos ou os setores mudaram depois da prévia. Envie a planilha de novo para ver a prévia atualizada.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
-         * @description O que aconteceu. `login` e `troca_de_senha` são de quem usa o painel; as de pergunta, do Super Admin e do Gestor; as exportações, de quem pode exportar; `revelacao_de_telefone`, do Super Admin e da Ouvidoria; as de usuário, setor, categoria, turno e tela de TV, do Super Admin.
+         * @description O que aconteceu. `login` e `troca_de_senha` são de quem usa o painel; as de pergunta e a das sugestões do comentário, do Super Admin e do Gestor; as exportações, de quem pode exportar; `revelacao_de_telefone`, do Super Admin e da Ouvidoria; as de usuário, setor, categoria, turno e tela de TV, do Super Admin.
          * @enum {string}
          */
-        AcaoDaAuditoria: "login" | "troca_de_senha" | "criacao_de_pergunta" | "edicao_de_pergunta" | "reordenacao_de_perguntas" | "alteracao_de_status_de_pergunta" | "exportacao_de_resumo" | "exportacao_de_resumo_em_pdf" | "exportacao_de_respostas" | "revelacao_de_telefone" | "criacao_de_usuario" | "alteracao_de_nome_do_usuario" | "alteracao_de_perfil" | "alteracao_de_status_de_usuario" | "redefinicao_de_senha" | "alteracao_de_setores_do_usuario" | "criacao_de_setor" | "edicao_de_setor" | "alteracao_de_status_de_setor" | "criacao_de_categoria" | "edicao_de_categoria" | "criacao_de_turno" | "edicao_de_turno" | "criacao_de_tela_de_tv" | "alteracao_de_status_de_tela_de_tv" | "exclusao_de_tela_de_tv";
+        AcaoDaAuditoria: "login" | "troca_de_senha" | "criacao_de_pergunta" | "edicao_de_pergunta" | "reordenacao_de_perguntas" | "alteracao_de_status_de_pergunta" | "edicao_de_sugestoes_do_comentario" | "exportacao_de_resumo" | "exportacao_de_resumo_em_pdf" | "exportacao_de_respostas" | "revelacao_de_telefone" | "criacao_de_usuario" | "alteracao_de_nome_do_usuario" | "alteracao_de_perfil" | "alteracao_de_status_de_usuario" | "redefinicao_de_senha" | "alteracao_de_setores_do_usuario" | "criacao_de_setor" | "edicao_de_setor" | "alteracao_de_status_de_setor" | "criacao_de_categoria" | "edicao_de_categoria" | "criacao_de_turno" | "edicao_de_turno" | "criacao_de_tela_de_tv" | "alteracao_de_status_de_tela_de_tv" | "exclusao_de_tela_de_tv" | "importacao_de_escala" | "confirmacao_de_escala";
         /** @description Uma ação do registro: quem fez, o quê, sobre o quê, o que mudou e quando. */
         AcaoRegistrada: {
             id: number;
@@ -7887,6 +9066,12 @@ export interface components {
             /** @description O IP de quem fez, só para o Super Admin; para o Gestor, o campo não vem. `null` quando a requisição não trouxe um IP válido. */
             ip?: string | null;
         };
+        /** @description Um aviso que não deixa nada de fora. */
+        AvisoDaEscala: {
+            /** @description O número da linha, ou `null` no aviso geral. */
+            linha: number | null;
+            mensagem: string;
+        };
         /**
          * @description `ATENDIMENTO` compara o período com o dia do atendimento; `ENVIO`, com o dia do envio da avaliação no horário de Brasília (uma resposta enviada às 23h30 do dia 10 conta no dia 10).
          * @default ATENDIMENTO
@@ -7894,10 +9079,10 @@ export interface components {
          */
         BaseData: "ATENDIMENTO" | "ENVIO";
         /**
-         * @description O campo que mudou. `categoria`, `setores` e `ordem` vêm com os nomes (a ordem, com os textos das perguntas); `perfil` e `tipo`, com o código do contrato; `ativa` e `ativo`, a situação, com `true` para ativo.
+         * @description O campo que mudou. `categoria`, `setores` e `ordem` vêm com os nomes (a ordem, com os textos das perguntas); `perfil` e `tipo`, com o código do contrato; `ativa` e `ativo`, a situação, com `true` para ativo. `sugestoes` são as do motivo da nota ruim de uma pergunta, e `sugestoesDeElogio`, `sugestoesDeReclamacao`, `sugestoesDeSugestao` e `sugestoesDeOutro`, as de cada tipo de comentário do setor.
          * @enum {string}
          */
-        CampoDaMudanca: "texto" | "categoria" | "tipo" | "opcoes" | "ordem" | "nome" | "email" | "perfil" | "setores" | "slug" | "descricao" | "horaInicio" | "horaFim" | "ativa" | "ativo";
+        CampoDaMudanca: "texto" | "categoria" | "tipo" | "opcoes" | "sugestoes" | "sugestoesDeElogio" | "sugestoesDeReclamacao" | "sugestoesDeSugestao" | "sugestoesDeOutro" | "ordem" | "nome" | "email" | "perfil" | "setores" | "slug" | "descricao" | "horaInicio" | "horaFim" | "ativa" | "ativo";
         /**
          * @description `WEB` no celular ou no computador; `TOTEM` no aparelho fixo do setor.
          * @enum {string}
@@ -8056,6 +9241,36 @@ export interface components {
             /** @description Campo isca: o formulário o mantém invisível para pessoas (fora da tela, com `tabindex="-1"` e `autocomplete="off"`) e o envia vazio, ou não o envia. Preenchido, o envio é recusado e nada é gravado. */
             site?: string;
         };
+        /** @description Quem estava no plantão do setor, no dia e no turno do atendimento, pela escala importada. A avaliação fica ligada à equipe, nunca a um profissional sozinho: a pesquisa não pergunta quem atendeu. No detalhe da avaliação, `equipe` é `null` quando nenhuma escala importada cobre o dia do atendimento; a API sempre manda o campo. */
+        EquipeDoPlantao: {
+            /**
+             * @description `VINCULADA_EQUIPE`: a escala tinha alguém no setor, no dia e no turno. `NAO_VINCULADA`: a escala cobre o dia, e o turno estava vazio.
+             * @enum {string}
+             */
+            status: "VINCULADA_EQUIPE" | "NAO_VINCULADA";
+            /** @description Quem estava escalado: os da véspera primeiro, e depois em ordem alfabética. */
+            profissionais: {
+                /** @example Rodrigo Pires */
+                nome: string;
+                /**
+                 * @description A função no plantão.
+                 * @example Médico plantonista
+                 */
+                funcao: string | null;
+                /**
+                 * @description O início do plantão, em HH:mm.
+                 * @example 19:00
+                 */
+                inicio: string;
+                /**
+                 * @description O fim do plantão, em HH:mm.
+                 * @example 07:00
+                 */
+                fim: string;
+                /** @description O plantão da noite da véspera, que pega a madrugada do dia do atendimento. */
+                daVespera: boolean;
+            }[];
+        } | null;
         /** @description Corpo de toda resposta de erro da API. */
         Erro: {
             erro: {
@@ -8067,6 +9282,70 @@ export interface components {
                 /** @description ID da requisição, o mesmo do cabeçalho `X-Request-Id`. Liga a mensagem à linha do log. */
                 requestId: string;
             };
+        };
+        /** @description Uma importação da planilha de escala. */
+        Escala: {
+            id: number;
+            tipo: components["schemas"]["TipoEscala"];
+            status: components["schemas"]["StatusEscala"];
+            /**
+             * @description A data de início (AAAA-MM-DD); `null` só no rascunho semanal.
+             * @example 2026-12-07
+             */
+            vigenteDesde: string | null;
+            /** @description O último dia, na escala com datas; senão, `null`. */
+            vigenteAte: string | null;
+            /** @example escala-dezembro.xlsx */
+            arquivoNome: string;
+            /** @description Os setores da escala, por nome; para o Gestor, só os dele. No rascunho, o setor que a confirmação criaria vem com `id` `null`. */
+            setores: {
+                id: number | null;
+                nome: string;
+            }[];
+            /** @description Os plantões, nos setores da lista. */
+            plantoes: number;
+            importadoPor: {
+                id: number;
+                nome: string;
+            };
+            /** Format: date-time */
+            importadoEm: string;
+            /** Format: date-time */
+            confirmadoEm: string | null;
+        };
+        /** @description A escala gravada e quantas avaliações ela ligou. */
+        EscalaConfirmada: {
+            id: number;
+            tipo: components["schemas"]["TipoEscala"];
+            status: components["schemas"]["StatusEscala"];
+            /**
+             * @description A data de início (AAAA-MM-DD); `null` só no rascunho semanal.
+             * @example 2026-12-07
+             */
+            vigenteDesde: string | null;
+            /** @description O último dia, na escala com datas; senão, `null`. */
+            vigenteAte: string | null;
+            /** @example escala-dezembro.xlsx */
+            arquivoNome: string;
+            /** @description Os setores da escala, por nome; para o Gestor, só os dele. No rascunho, o setor que a confirmação criaria vem com `id` `null`. */
+            setores: {
+                id: number | null;
+                nome: string;
+            }[];
+            /** @description Os plantões, nos setores da lista. */
+            plantoes: number;
+            importadoPor: {
+                id: number;
+                nome: string;
+            };
+            /** Format: date-time */
+            importadoEm: string;
+            /** Format: date-time */
+            confirmadoEm: string | null;
+            /** @description As linhas com problema, que não entraram. */
+            linhasDeFora: number;
+            /** @description As avaliações dos dias da escala, ligadas à equipe do plantão ou sem plantão. */
+            avaliacoesVinculadas: number;
         };
         /**
          * @description Um ponto por dia, por semana (de segunda a domingo) ou por mês.
@@ -8286,6 +9565,14 @@ export interface components {
             tipo: components["schemas"]["TipoPergunta"];
             /** @description As opções da múltipla escolha, na ordem em que aparecem; `null` nos outros tipos. */
             opcoes: string[] | null;
+            /**
+             * @description As frases prontas do motivo da nota ruim, na ordem em que a pesquisa as mostra; só na escala de 1 a 5, e vazia nos outros tipos. Lista vazia: sem sugestões. A API sempre a manda; é opcional no contrato só para não quebrar quem já usava a pergunta.
+             * @example [
+             *       "Esperei muito tempo",
+             *       "Faltou informação"
+             *     ]
+             */
+            sugestoes?: string[];
             /** @description Posição na pesquisa do setor: o paciente vê as ativas nesta ordem. A nova entra no fim. */
             ordem: number;
             /** @description Só as ativas aparecem na pesquisa. Desativar não apaga nada: as respostas continuam. */
@@ -8300,13 +9587,21 @@ export interface components {
             tipo: components["schemas"]["TipoPergunta"];
             /** @description As opções da múltipla escolha, na ordem em que aparecem; `null` nos outros tipos. */
             opcoes: string[] | null;
-            /** @description Na escala de 1 a 5, até qual nota perguntar o motivo; `null` nos outros tipos. */
+            /** @description Na escala de 1 a 5, até qual nota perguntar o motivo e as sugestões dele; `null` nos outros tipos. */
             motivo?: {
                 /**
                  * @description Até esta nota (incluída), a pesquisa pergunta o motivo, numa caixa de texto que dá para pular. Vem da configuração `escala_motivo_ate_nota`: o front não decide sozinho o que é nota ruim.
                  * @example 2
                  */
                 ateNota: number;
+                /**
+                 * @description As frases prontas que quem cadastrou a pergunta escolheu, na ordem, para a pessoa tocar e pôr na caixa do motivo, onde dá para mudá-las. Vazia: sem sugestões. A API sempre a manda.
+                 * @example [
+                 *       "Esperei muito tempo",
+                 *       "Faltou informação"
+                 *     ]
+                 */
+                sugestoes?: string[];
             } | null;
         };
         /**
@@ -8343,6 +9638,7 @@ export interface components {
             setor: {
                 nome: string;
                 slug: string;
+                sugestoesDoComentario?: components["schemas"]["SugestoesDoComentario"];
             };
             /** @description Só as ativas, na ordem da pesquisa. */
             perguntas: components["schemas"]["PerguntaPublica"][];
@@ -8392,6 +9688,151 @@ export interface components {
             /** @description Respostas no período; 0 no período sem resposta. */
             total: number;
         };
+        /** @description O que a planilha vai mudar, antes de mudar: nada é gravado até a confirmação, além do rascunho com a prévia. */
+        PreviaDaEscala: {
+            /** @description O rascunho, que vai na confirmação. */
+            id: number;
+            arquivoNome: string;
+            tipo: components["schemas"]["TipoEscala"];
+            /** Format: date-time */
+            importadoEm: string;
+            /** @description Na escala com datas, o primeiro e o último dia. Na semanal, `null`: a data de início é escolhida na confirmação. */
+            periodo: {
+                vigenteDesde: string | null;
+                vigenteAte: string | null;
+            };
+            resumo: {
+                /** @description As linhas preenchidas da aba da escala. */
+                linhas: number;
+                /** @description As que ficam de fora, em `problemas`. */
+                linhasComProblema: number;
+                /** @description Os plantões, com as mudanças propostas aplicadas: o de 12 horas conta em cada turno. */
+                plantoes: number;
+                profissionaisNovos: number;
+                profissionaisExistentes: number;
+                /** @description Os plantões por setor e turno, por nome. */
+                setores: {
+                    /** @description O setor; `null` no setor que a confirmação cria. */
+                    id: number | null;
+                    nome: string;
+                    plantoes: number;
+                    /** @description Os plantões por turno, na ordem dos turnos. */
+                    turnos: {
+                        /** @description O turno; `null` no turno que a confirmação cria. */
+                        id: number | null;
+                        nome: string;
+                        plantoes: number;
+                    }[];
+                }[];
+            };
+            /** @description Só para o Super Admin; na prévia do Gestor, as listas vêm vazias. */
+            propostas: {
+                turnos: components["schemas"]["PropostaDeTurno"][];
+                setoresNovos: components["schemas"]["PropostaDeSetor"][];
+                setoresAusentes: components["schemas"]["SetorForaDaPlanilha"][];
+            };
+            profissionais: {
+                novos: {
+                    /** @description O profissional que já existe; `null` no novo. */
+                    id: number | null;
+                    nome: string;
+                    funcao: string | null;
+                    registro: string | null;
+                }[];
+                existentes: {
+                    /** @description O profissional que já existe; `null` no novo. */
+                    id: number | null;
+                    nome: string;
+                    funcao: string | null;
+                    registro: string | null;
+                }[];
+            };
+            problemas: components["schemas"]["ProblemaDaLinha"][];
+            avisos: components["schemas"]["AvisoDaEscala"][];
+        };
+        /** @description Um problema que deixa a linha de fora. */
+        ProblemaDaLinha: {
+            /**
+             * @description O número da linha na planilha; o cabeçalho é a 1.
+             * @example 12
+             */
+            linha: number;
+            /** @example Sem o profissional. */
+            mensagem: string;
+        };
+        /** @description Um setor da planilha que o sistema não tem. */
+        PropostaDeSetor: {
+            /**
+             * @description Identifica a proposta na confirmação.
+             * @example utiadulto
+             */
+            chave: string;
+            /**
+             * @description O nome como está na planilha.
+             * @example UTI Adulto
+             */
+            nome: string;
+            /** @description A unidade da aba Setores, se houver. */
+            unidade: string | null;
+            /** @description A descrição da aba Setores, que vai para o setor criado. */
+            descricao: string | null;
+            /** @description As linhas da planilha com este setor. */
+            linhas: number;
+            /** @description Juntar ao setor do sistema com o nome da unidade da aba Setores, se houver; senão, criar o setor, desativado. */
+            sugestao: {
+                /** @enum {string} */
+                acao: "CRIAR" | "JUNTAR";
+                /** @description O setor a que juntar; `null` ao criar. */
+                setorId: number | null;
+                /** @description O nome desse setor; `null` ao criar. */
+                nome: string | null;
+            };
+        };
+        /** @description Ajustar o horário de um turno ou criar um turno. Aplicada por padrão; o turno novo aparece na pesquisa. */
+        PropostaDeTurno: {
+            /**
+             * @description Identifica a proposta na confirmação.
+             * @example turno-1
+             */
+            chave: string;
+            /**
+             * @description `AJUSTAR`: o turno existe com outro horário. `CRIAR`: o turno não existe no sistema.
+             * @enum {string}
+             */
+            tipo: "AJUSTAR" | "CRIAR";
+            /** @description O turno ajustado; `null` no turno novo. */
+            turnoId: number | null;
+            /** @description O nome do turno: o do sistema, ou o da planilha no turno novo. */
+            nome: string;
+            /** @description O horário de hoje no sistema; `null` no turno novo. */
+            sistema: {
+                /**
+                 * @description HH:mm.
+                 * @example 07:00
+                 */
+                inicio: string;
+                /**
+                 * @description HH:mm; menor que o início quando passa da meia-noite.
+                 * @example 13:00
+                 */
+                fim: string;
+            } | null;
+            /** @description O horário que mais aparece nas linhas do turno na planilha. */
+            planilha: {
+                /**
+                 * @description HH:mm.
+                 * @example 07:00
+                 */
+                inicio: string;
+                /**
+                 * @description HH:mm; menor que o início quando passa da meia-noite.
+                 * @example 13:00
+                 */
+                fim: string;
+            };
+            /** @description As linhas da planilha com este horário. */
+            linhas: number;
+        };
         /** @description Onde o hospital está melhor e onde está pior. */
         Ranking: {
             /** @description Até 3 pontos, do mais bem avaliado para baixo. */
@@ -8425,7 +9866,7 @@ export interface components {
              */
             expiraEm: string;
         };
-        /** @description Uma avaliação inteira: o resumo, as perguntas, o comentário e o pedido de retorno. */
+        /** @description Uma avaliação inteira: o resumo, as perguntas, o comentário, o pedido de retorno e quem estava no plantão. */
         RespostaDetalhe: {
             id: number;
             setorId: number;
@@ -8474,6 +9915,7 @@ export interface components {
                 telefoneMascarado: string;
                 status: components["schemas"]["StatusRetorno"];
             } | null;
+            equipe?: components["schemas"]["EquipeDoPlantao"];
         };
         /** @description Uma avaliação na lista de respostas. */
         RespostaResumo: {
@@ -8588,12 +10030,54 @@ export interface components {
             descricao: string | null;
             /** @description Só as ativas, na ordem da pesquisa do setor. Pode ser vazia. */
             perguntas: components["schemas"]["PerguntaPublica"][];
+            sugestoesDoComentario?: components["schemas"]["SugestoesDoComentario"];
         };
+        /** @description Um setor ativo do sistema que não aparece na planilha. Dá para desativá-lo; o padrão é manter. */
+        SetorForaDaPlanilha: {
+            setorId: number;
+            nome: string;
+        };
+        /**
+         * @description `RASCUNHO`: só a prévia, que não vale para nada. `CONFIRMADA`: gravada, com os plantões.
+         * @enum {string}
+         */
+        StatusEscala: "RASCUNHO" | "CONFIRMADA";
         /**
          * @description Onde está o retorno ao paciente. No MVP, todo pedido fica `NOVO`; os outros status são do fluxo da fase 2.
          * @enum {string}
          */
         StatusRetorno: "NOVO" | "PENDENTE" | "EM_ATENDIMENTO" | "RESOLVIDO";
+        /** @description As frases prontas do comentário no fim da pesquisa, uma lista para cada tipo de comentário (elogio, reclamação, sugestão e outro), escolhidas para o setor. A frase escolhida vai para a caixa de texto, onde a pessoa pode mudá-la: o comentário continua texto livre. Nas pesquisas públicas, vêm no setor; o campo é opcional lá só para não quebrar quem já usava a pesquisa, e a API sempre o manda. */
+        SugestoesDoComentario: {
+            /**
+             * @description As frases prontas deste tipo de comentário, na ordem em que a pesquisa as mostra. Vazia: sem sugestões.
+             * @example [
+             *       "A equipe foi muito atenciosa",
+             *       "O atendimento foi rápido"
+             *     ]
+             */
+            ELOGIO: string[];
+            /**
+             * @description As frases prontas deste tipo de comentário, na ordem em que a pesquisa as mostra. Vazia: sem sugestões.
+             * @example [
+             *       "Esperei muito tempo",
+             *       "Faltou informação sobre o atendimento"
+             *     ]
+             */
+            RECLAMACAO: string[];
+            /**
+             * @description As frases prontas deste tipo de comentário, na ordem em que a pesquisa as mostra. Vazia: sem sugestões.
+             * @example [
+             *       "Avisar quanto tempo falta para ser chamado"
+             *     ]
+             */
+            SUGESTAO: string[];
+            /**
+             * @description As frases prontas deste tipo de comentário, na ordem em que a pesquisa as mostra. Vazia: sem sugestões.
+             * @example []
+             */
+            OUTRO: string[];
+        };
         /** @description Uma TV do hospital, com o seu link. */
         TelaTv: {
             id: number;
@@ -8610,10 +10094,15 @@ export interface components {
         /** @enum {string} */
         TipoComentario: "ELOGIO" | "RECLAMACAO" | "SUGESTAO" | "OUTRO";
         /**
-         * @description O registro da ação. A nova ordem das perguntas é sobre o `setor`; a revelação do telefone, sobre a `resposta` do pedido de retorno.
+         * @description O registro da ação. A nova ordem das perguntas e as sugestões do comentário são sobre o `setor`; a revelação do telefone, sobre a `resposta` do pedido de retorno.
          * @enum {string}
          */
         TipoDoAlvo: "usuario" | "pergunta" | "setor" | "categoria" | "turno" | "tela_de_tv" | "resposta";
+        /**
+         * @description `SEMANAL`: a planilha tem o dia da semana, e a semana se repete a partir da data de início. `DATAS`: a planilha tem a data de cada plantão, e a escala vale do primeiro ao último dia dela.
+         * @enum {string}
+         */
+        TipoEscala: "SEMANAL" | "DATAS";
         /**
          * @description Escala de 1 a 5 (com os rostinhos), sim ou não, múltipla escolha ou texto livre. Uma pergunta que já tem respostas não muda de tipo.
          * @enum {string}
@@ -8655,7 +10144,7 @@ export interface components {
              */
             ultimoLoginEm: string | null;
         };
-        /** @description O valor de um campo antes ou depois da ação: texto, número, sim ou não, uma lista de textos (as opções, os setores ou a ordem das perguntas) ou `null`, quando o campo não tinha valor. */
+        /** @description O valor de um campo antes ou depois da ação: texto, número, sim ou não, uma lista de textos (as opções, as sugestões, os setores ou a ordem das perguntas) ou `null`, quando o campo não tinha valor. */
         ValorDaMudanca: string | number | boolean | string[] | null;
     };
     responses: never;
