@@ -4,12 +4,12 @@ import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import { classeDaSelecao } from '@/components/formulario'
 import { Bloco, Consulta, Pagina } from '@/components/layout/Pagina'
-import { SeloClassificacao, SeloComentario } from '@/components/Selos'
+import { SeloClassificacao, SeloComentario, SeloInterrompida } from '@/components/Selos'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Filtro, Filtros } from '@/features/dashboard/components/Filtros'
 import { useFiltros } from '@/features/dashboard/filtros'
-import type { Canal, Classificacao, FiltrosRespostas, RespostaResumo } from '@/lib/api/tipos'
+import type { Canal, Classificacao, FiltrosRespostas, RespostaDetalhe, RespostaResumo } from '@/lib/api/tipos'
 import { NIVEIS } from '@/lib/escala'
 import { useVoltaDoFoco } from '@/lib/foco'
 import { dataCurta, dataHora, numero } from '@/lib/format'
@@ -22,6 +22,20 @@ import { ORDENACOES, ordenacaoPedida } from '../ordenacao'
 const POR_PAGINA = 20
 
 const ICONE_DO_CANAL: Record<Canal, LucideIcon> = { WEB: MonitorSmartphone, TOTEM: Tablet }
+
+/** A pessoa parou antes da nota de 0 a 10: a avaliação tem só as respostas dadas até ali, e a nota fica vazia. */
+const interrompida = (r: Pick<RespostaResumo, 'concluida' | 'nps'>) => r.concluida === false || r.nps === null
+
+/** A nota de 0 a 10, ou o traço da avaliação interrompida, com o "sem nota" para o leitor de tela. */
+function Nota({ nps }: { nps: number | null }) {
+  if (nps !== null) return <>{nps}</>
+  return (
+    <>
+      <span aria-hidden>–</span>
+      <span className="sr-only">sem nota</span>
+    </>
+  )
+}
 
 /**
  * Uma resposta da lista. O cartão inteiro é o botão que abre o detalhe (toque, clique, Enter ou espaço). Para o
@@ -51,10 +65,13 @@ function CartaoDaResposta({ resposta, aoAbrir }: { resposta: RespostaResumo; aoA
               <span className="text-xs text-muted-foreground">
                 Nota<span className="sr-only"> de 0 a 10:</span>
               </span>
-              <span className="numeros text-3xl leading-tight font-bold">{resposta.nps}</span>
+              <span className="numeros text-3xl leading-tight font-bold">
+                <Nota nps={resposta.nps} />
+              </span>
             </span>
           </span>
           <span className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+            {interrompida(resposta) && <SeloInterrompida />}
             <SeloClassificacao valor={resposta.classificacao} />
             <span className="flex items-center gap-1.5">
               <IconeDoCanal aria-hidden className="size-4 text-muted-foreground" />
@@ -85,8 +102,33 @@ function CartaoDaResposta({ resposta, aoAbrir }: { resposta: RespostaResumo; aoA
 }
 
 /**
+ * Até onde foi a pessoa que parou antes da nota de 0 a 10: quantas perguntas ela respondeu e a última delas, que é a
+ * mais adiante, porque as respostas vêm na ordem em que as perguntas apareceram.
+ */
+function AteOndeFoi({ itens }: { itens: RespostaDetalhe['itens'] }) {
+  const ultima = itens.at(-1)
+  return (
+    <div className="grid justify-items-start gap-2 rounded-lg border border-dashed p-3 text-sm">
+      <SeloInterrompida />
+      <p>
+        A pessoa respondeu{' '}
+        <strong className="numeros">
+          {itens.length} {itens.length === 1 ? 'pergunta' : 'perguntas'}
+        </strong>{' '}
+        e não chegou à nota de 0 a 10.
+        {ultima && <> A última que ela respondeu foi &quot;{ultima.perguntaTexto}&quot;.</>}
+      </p>
+      <p className="text-muted-foreground">
+        As notas de 1 a 5 dela contam nas médias e nas notas baixas; o NPS conta só quem deu a nota de 0 a 10.
+      </p>
+    </div>
+  )
+}
+
+/**
  * Detalhe de uma resposta: as perguntas e notas como o paciente viu, o comentário, o telefone mascarado e quem estava
- * no plantão, pela escala importada.
+ * no plantão, pela escala importada. Na avaliação interrompida, a nota fica vazia e o detalhe diz até onde a pessoa
+ * foi.
  */
 function Detalhe({ id, aoFechar }: { id: number | null; aoFechar: () => void }) {
   const consulta = useQuery({
@@ -130,10 +172,14 @@ function Detalhe({ id, aoFechar }: { id: number | null; aoFechar: () => void }) 
                 <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
                   <div>
                     <p className="text-sm text-muted-foreground">Recomendaria o hospital (0 a 10)</p>
-                    <p className="text-3xl font-bold">{r.nps}</p>
+                    <p className="numeros text-3xl font-bold">
+                      <Nota nps={r.nps} />
+                    </p>
                   </div>
                   <SeloClassificacao valor={r.classificacao} />
                 </div>
+
+                {interrompida(r) && <AteOndeFoi itens={r.itens} />}
 
                 <section>
                   <h3 className="text-sm font-semibold">Perguntas respondidas</h3>
@@ -218,6 +264,11 @@ function Detalhe({ id, aoFechar }: { id: number | null; aoFechar: () => void }) 
 
 const SIM_NAO = { sim: true, nao: false } as const
 const CLASSIFICACOES: readonly string[] = ['NORMAL', 'BAIXA', 'BAIXISSIMA'] satisfies Classificacao[]
+/** O filtro "Situação" no endereço (`?situacao=interrompidas`) e o valor que vai para a API. */
+const SITUACOES = {
+  concluidas: 'CONCLUIDA',
+  interrompidas: 'INTERROMPIDA',
+} as const satisfies Record<string, NonNullable<FiltrosRespostas['situacao']>>
 
 /** /painel/respostas: cada resposta num cartão, com filtros, ordenação e paginação, todos feitos pela API. */
 export default function RespostasPage() {
@@ -230,6 +281,7 @@ export default function RespostasPage() {
   const classificacao = CLASSIFICACOES.includes(pedida) ? (pedida as Classificacao) : undefined
   const comComentario = SIM_NAO[params.get('comentario') as keyof typeof SIM_NAO]
   const comRetorno = SIM_NAO[params.get('retorno') as keyof typeof SIM_NAO]
+  const situacao = SITUACOES[params.get('situacao') as keyof typeof SITUACOES]
   const ordenacao = ordenacaoPedida(params.get('ordenar'))
   const id = Number(params.get('resposta'))
   const aberta = Number.isSafeInteger(id) && id > 0 ? id : null
@@ -237,6 +289,7 @@ export default function RespostasPage() {
   const pedido: FiltrosRespostas = {
     ...filtros,
     classificacao,
+    situacao,
     comComentario,
     comRetorno,
     pagina,
@@ -261,7 +314,7 @@ export default function RespostasPage() {
   return (
     <Pagina
       titulo="Respostas"
-      descricao="Cada cartão é uma avaliação enviada. Toque em um cartão para ver as perguntas, as notas e o comentário."
+      descricao="Cada cartão é uma avaliação, também as que pararam antes da nota de 0 a 10. Toque em um cartão para ver as perguntas, as notas e o comentário."
     >
       <Filtros {...estado} alterar={filtrar}>
         <Filtro rotulo="Classificação" id="f-classificacao">
@@ -276,6 +329,19 @@ export default function RespostasPage() {
             <option value="NORMAL">Normal</option>
             <option value="BAIXA">Baixa</option>
             <option value="BAIXISSIMA">Baixíssima</option>
+          </select>
+        </Filtro>
+        <Filtro rotulo="Situação" id="f-situacao">
+          <select
+            id="f-situacao"
+            name="situacao"
+            className={classeDaSelecao}
+            value={situacao ? (params.get('situacao') ?? '') : ''}
+            onChange={(e) => filtrar({ situacao: e.target.value })}
+          >
+            <option value="">Todas</option>
+            <option value="concluidas">Concluídas</option>
+            <option value="interrompidas">Interrompidas</option>
           </select>
         </Filtro>
         <Filtro rotulo="Comentário" id="f-comentario">

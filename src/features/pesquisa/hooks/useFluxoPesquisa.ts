@@ -1,20 +1,26 @@
 import { useMutation } from '@tanstack/react-query'
-import { useReducer, useRef } from 'react'
-import type { Canal, EnvioResposta, ItemEnvio, PesquisaPublica } from '@/lib/api/tipos'
+import { useReducer } from 'react'
+import type { Canal, ItemEnvio, PesquisaPublica, RespostaCriada } from '@/lib/api/tipos'
 import { isoDoDia } from '@/lib/format'
-import { enviarResposta } from '../api'
+import { enviarResposta, gravarNota } from '../api'
 import {
   estadoInicial,
   limitesDoMotivo,
-  montarEnvio,
+  montarConclusao,
   novaChave,
   progresso,
+  proximaGravacaoDoSetor,
   redutor,
   turnoDoHorario,
+  type Conclusao,
 } from '../fluxo'
 import { useComplemento } from './useComplemento'
+import { useGravacao } from './useGravacao'
 
-/** Etapas, respostas e envio da pesquisa de um setor. O mesmo hook atende celular, computador e totem. */
+/**
+ * Etapas, respostas e envio da pesquisa de um setor. O mesmo hook atende celular, computador e totem. Cada resposta
+ * é gravada na hora, em segundo plano (`useGravacao`); a nota conclui a avaliação.
+ */
 export function useFluxoPesquisa(pesquisa: PesquisaPublica, canal: Canal) {
   const slug = pesquisa.setor.slug
   const [estado, despachar] = useReducer(redutor, pesquisa, (p) =>
@@ -28,14 +34,37 @@ export function useFluxoPesquisa(pesquisa: PesquisaPublica, canal: Canal) {
       },
     ),
   )
-  // trava contra duplo toque no "Enviar"; a chave de idempotência cobre o que escapar
-  const enviando = useRef(false)
-
+  // A nota: pelo PUT, quando a API já tem todas as respostas, ou pelo envio com tudo de uma vez. O envio com tudo
+  // também é o plano B do PUT (o token venceu, por exemplo): a mesma chave completa a mesma avaliação.
   const envio = useMutation({
-    mutationFn: (corpo: EnvioResposta) => enviarResposta(slug, corpo),
-    onSuccess: (criada) => despachar({ tipo: 'ENVIADA', criada }),
-    onSettled: () => {
-      enviando.current = false
+    mutationFn: async ({ corpo, nota }: Conclusao): Promise<RespostaCriada> => {
+      if (nota) {
+        try {
+          const gravada = await gravarNota(nota.id, nota.token, nota.nps)
+          return { ...gravada, tokenComplemento: nota.token }
+        } catch {
+          // segue para o envio com tudo
+        }
+      }
+      return enviarResposta(slug, corpo)
+    },
+  })
+
+  const gravacao = useGravacao({
+    proxima: proximaGravacaoDoSetor(estado, slug),
+    enviando: estado.enviando,
+    toque: estado.respostas,
+    canal,
+    despachar,
+    async concluir(_sinal, valendo) {
+      const conclusao = montarConclusao(estado, slug, canal)
+      try {
+        if (!conclusao) throw new Error('sem a nota')
+        const criada = await envio.mutateAsync(conclusao)
+        if (valendo()) despachar({ tipo: 'ENVIADA', criada })
+      } catch {
+        if (valendo()) despachar({ tipo: 'ENVIO_FALHOU' })
+      }
     },
   })
 
@@ -72,24 +101,24 @@ export function useFluxoPesquisa(pesquisa: PesquisaPublica, canal: Canal) {
     selecionarNps: (nps: number) => despachar({ tipo: 'SELECIONAR_NPS', nps }),
 
     /**
-     * Grava a avaliação. Se falhar, nada do que foi respondido se perde e a chave é a mesma na nova tentativa.
-     * `site`: o valor do campo isca, vazio para pessoas.
+     * Confirma a nota: ela sai logo depois da gravação que estiver a caminho. Se falhar, nada do que foi respondido
+     * se perde e a chave é a mesma na nova tentativa. `site`: o valor do campo isca, vazio para pessoas.
      */
     enviar(site = '') {
-      const corpo = montarEnvio(estado, canal, site)
-      if (!corpo || enviando.current) return
-      enviando.current = true
-      envio.mutate(corpo)
+      if (estado.enviando) return
+      envio.reset()
+      despachar({ tipo: 'ENVIAR', isca: site })
     },
-    envio: { pendente: envio.isPending, erro: envio.error },
+    envio: { pendente: estado.enviando, erro: estado.enviando ? null : envio.error },
 
     comentar,
     concluir,
     terminarSemComplemento,
     complemento,
 
-    /** Volta ao início apagando tudo (totem). */
+    /** Volta ao início apagando tudo da memória do aparelho (totem). O que já foi gravado fica na API. */
     reiniciar() {
+      gravacao.parar()
       descartar()
       envio.reset()
       despachar({ tipo: 'REINICIAR', chaveIdempotencia: novaChave() })

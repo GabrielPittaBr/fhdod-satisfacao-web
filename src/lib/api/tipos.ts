@@ -59,7 +59,10 @@ export type PesquisaPublica = Contrato['PesquisaPublica']
 export type ItemEnvio = Contrato['ItemEnvio']
 /** `site` é o campo isca: invisível para pessoas e sempre vazio quando quem envia é uma delas. */
 export type EnvioResposta = Contrato['EnvioResposta']
+/** A avaliação criada (na primeira resposta ou com a nota), com o token que grava as próximas respostas. */
 export type RespostaCriada = Contrato['RespostaCriada']
+/** O que a API devolve ao gravar uma resposta ou a nota pelo token: o token continua o mesmo. */
+export type AvaliacaoGravada = Contrato['AvaliacaoGravada']
 export type Complemento = Contrato['Complemento']
 /** As frases prontas do comentário no fim da pesquisa, uma lista para cada tipo, escolhidas para o setor. */
 export type SugestoesDoComentario = Contrato['SugestoesDoComentario']

@@ -23,7 +23,8 @@ const PARTES = [
   { chave: 'promotores', rotulo: 'Promotores', cor: '#22a699' },
 ] as const
 
-const respostas = (total: number) => `${numero(total)} ${total === 1 ? 'resposta' : 'respostas'}`
+/** O número que acompanha o NPS: quem deu a nota de 0 a 10. As avaliações que pararam antes não entram nele. */
+const notas = (total: number) => `${numero(total)} ${total === 1 ? 'nota' : 'notas'}`
 /** A ordem de um item na entrada da visão: um depois do outro, de cima para baixo. */
 const naOrdem = (ordem: number) => ({ '--ordem': ordem }) as CSSProperties
 
@@ -38,7 +39,7 @@ function subtituloDaVisao(visao: Visao) {
   return visao.tipo === 'geral' ? `${PERIODO} · todos os setores` : `${PERIODO} · do maior para o menor`
 }
 
-const SEM_RESPOSTAS = 'Ainda não há respostas nos últimos 30 dias.'
+const SEM_RESPOSTAS = 'Ainda não há notas de 0 a 10 nos últimos 30 dias.'
 
 function VisaoGeral({ mes }: { mes: IndicadoresTv['mes'] }) {
   if (mes.total === 0 || mes.nps === null)
@@ -50,7 +51,7 @@ function VisaoGeral({ mes }: { mes: IndicadoresTv['mes'] }) {
         <p className="text-[2.5rem] text-muted-foreground">NPS dos últimos 30 dias</p>
         <p className="numeros text-[17rem]/[1] font-bold tracking-tight">{npsComSinal(mes.nps)}</p>
         {/* a nota vem sempre com o tamanho da amostra */}
-        <p className="mt-[1rem] text-[3rem]">em {respostas(mes.total)}</p>
+        <p className="mt-[1rem] text-[3rem]">em {notas(mes.total)} de 0 a 10</p>
         <p className="mt-[0.5rem] text-[1.75rem] text-muted-foreground">
           Índice de recomendação, de −100 a +100
         </p>
@@ -100,7 +101,7 @@ function PorSetor({ setores, minimo }: { setores: IndicadoresTv['npsPorSetor']; 
   return (
     // As colunas têm largura fixa, a mesma em todas as partes, para as barras continuarem comparáveis entre elas. O
     // nome tem 26 rem: "Pronto Atendimento" cabe numa linha, e sete nomes de duas linhas ainda cabem na altura. Os
-    // números têm o espaço do pior caso, "−100 em 1.234 respostas".
+    // números têm o espaço do pior caso, "−100 em 1.234 notas": as notas de 0 a 10, como a visão geral diz antes.
     <ul className="grid w-full gap-[1.25rem]">
       {setores.map((s, i) => {
         const nps = s.nps ?? 0
@@ -129,7 +130,7 @@ function PorSetor({ setores, minimo }: { setores: IndicadoresTv['npsPorSetor']; 
             </span>
             <span className="numeros text-right">
               <strong className="text-[3.5rem]">{npsComSinal(nps)}</strong>{' '}
-              <span className="text-[1.75rem] text-muted-foreground">em {respostas(s.total)}</span>
+              <span className="text-[1.75rem] text-muted-foreground">em {notas(s.total)}</span>
             </span>
           </li>
         )

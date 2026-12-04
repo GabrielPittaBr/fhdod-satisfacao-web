@@ -54,6 +54,39 @@ describe('respostas na API', () => {
     })
   })
 
+  it('lista só as avaliações que pararam antes da nota de 0 a 10, com a nota vazia', async () => {
+    const parada: RespostaResumo = { ...RESPOSTA, nps: null, concluida: false, pediuRetorno: false }
+    const lista = { data: [parada], meta: { pagina: 1, porPagina: 20, total: 1 } }
+    falsa.rotas.set('GET /api/v1/respostas', () => json(200, lista))
+    await expect(respostas.listarRespostas({ situacao: 'INTERROMPIDA' })).resolves.toEqual(lista)
+    expect(falsa.consultaEnviada()).toEqual({ situacao: 'INTERROMPIDA' })
+  })
+
+  it('busca o detalhe da avaliação interrompida, só com as respostas dadas', async () => {
+    const detalhe: RespostaDetalhe = {
+      ...RESPOSTA,
+      nps: null,
+      concluida: false,
+      temComentario: false,
+      pediuRetorno: false,
+      itens: [
+        {
+          perguntaId: 7,
+          perguntaTexto: 'Como você avalia a recepção?',
+          categoria: 'Recepção',
+          tipo: 'ESCALA_1_5',
+          valorNumero: 2,
+          valorTexto: null,
+          classificacao: 'BAIXA',
+        },
+      ],
+      comentario: null,
+      contato: null,
+    }
+    falsa.rotas.set('GET /api/v1/respostas/845', () => json(200, { data: detalhe }))
+    await expect(respostas.buscarResposta(845)).resolves.toMatchObject({ nps: null, concluida: false })
+  })
+
   it('busca o detalhe pelo ID, com o telefone mascarado', async () => {
     const detalhe: RespostaDetalhe = {
       ...RESPOSTA,

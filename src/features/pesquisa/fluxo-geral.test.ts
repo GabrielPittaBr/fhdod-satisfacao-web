@@ -6,12 +6,14 @@ import {
   alvoPadrao,
   estadoInicialGeral,
   montarEnvioGeral,
+  proximaGravacaoGeral,
   redutorGeral,
   setorDaPergunta,
   type AcaoGeral,
   type EstadoGeral,
   type SetorEscolhido,
 } from './fluxo-geral'
+import type { Gravacao } from './gravacao'
 
 const aplicar = (estado: EstadoGeral, ...acoes: AcaoGeral[]) => acoes.reduce(redutorGeral, estado)
 
@@ -216,10 +218,12 @@ describe('comentário e telefone', () => {
     expect(redutorGeral(e, { tipo: 'ESCOLHER_ALVO', slug: 'raio-x' })).toBe(e)
   })
 
-  it('o reinício apaga tudo, também a escolha e as chaves', () => {
+  it('o reinício apaga tudo, também a escolha e as chaves, e começa com outra chave da pesquisa geral', () => {
     const e = redutorGeral(naNota(), { tipo: 'ENVIADAS', enviadas: [enviada('raio-x', 1, 'BAIXA')] })
 
-    expect(redutorGeral(e, { tipo: 'REINICIAR', chaveIdempotencia: 'nova' })).toEqual(estadoInicialGeral())
+    expect(redutorGeral(e, { tipo: 'REINICIAR', chaveIdempotencia: 'nova' })).toEqual(
+      estadoInicialGeral({}, 'nova'),
+    )
   })
 })
 
@@ -263,5 +267,121 @@ describe('motivo da nota baixa', () => {
       chaveIdempotencia: '',
     })
     expect(e).toEqual(estadoInicialGeral(LIMITES))
+  })
+})
+
+describe('gravação de cada resposta na pesquisa geral', () => {
+  const comeco = () =>
+    aplicar(estadoInicialGeral({}, 'chave-geral'), escolher(RAIO_X, PRONTO), ...ateAsPerguntas)
+  const responder = (perguntaId: number, valorNumero: number): AcaoGeral => ({
+    tipo: 'RESPONDER',
+    item: { perguntaId, valorNumero },
+  })
+  const gravou = (gravacao: Gravacao | null, avaliacao?: { id: number; token: string }): AcaoGeral => ({
+    tipo: 'GRAVADA',
+    gravacao: gravacao!,
+    avaliacao,
+  })
+
+  it('a avaliação de cada setor nasce na primeira resposta dele, com a chave do setor', () => {
+    let e = aplicar(comeco(), responder(21, 4))
+    const raioX = proximaGravacaoGeral(e)
+    expect(raioX).toEqual({
+      tipo: 'criar',
+      slug: 'raio-x',
+      chave: 'chave-raio-x',
+      dataAtendimento: '2026-11-09',
+      turnoId: 2,
+      itens: [{ perguntaId: 21, valorNumero: 4 }],
+    })
+    e = aplicar(e, gravou(raioX, { id: 1, token: 'a' }))
+
+    // o setor sem resposta ainda não tem avaliação
+    e = aplicar(e, { tipo: 'PULAR' })
+    expect(proximaGravacaoGeral(e)).toBeNull()
+
+    e = aplicar(e, responder(11, 2))
+    expect(proximaGravacaoGeral(e)).toMatchObject({
+      tipo: 'criar',
+      slug: 'pronto-atendimento',
+      chave: 'chave-pronto',
+      itens: [{ perguntaId: 11, valorNumero: 2 }],
+    })
+
+    // uma criação com a chave de outro setor não vale
+    const comOutroSetor = { ...(raioX as Extract<Gravacao, { tipo: 'criar' }>), slug: 'pronto-atendimento' }
+    expect(redutorGeral(e, gravou(comOutroSetor, { id: 2, token: 'b' }))).toBe(e)
+  })
+
+  it('a nota vai pelo envio geral, com a chave da pesquisa geral e todas as respostas, também as que não gravaram', () => {
+    let e = aplicar(comeco(), responder(21, 4))
+    e = aplicar(e, gravou(proximaGravacaoGeral(e), { id: 1, token: 'a' }), responder(22, 3), responder(11, 5))
+    e = aplicar(e, { tipo: 'SELECIONAR_NPS', nps: 9 }, { tipo: 'ENVIAR', isca: '' })
+
+    expect(montarEnvioGeral(e, 'WEB')).toEqual({
+      canal: 'WEB',
+      dataAtendimento: '2026-11-09',
+      turnoId: 2,
+      nps: 9,
+      chaveDaPesquisaGeral: 'chave-geral',
+      site: '',
+      setores: [
+        {
+          slug: 'raio-x',
+          chaveIdempotencia: 'chave-raio-x',
+          itens: [
+            { perguntaId: 21, valorNumero: 4 },
+            { perguntaId: 22, valorNumero: 3 },
+          ],
+        },
+        {
+          slug: 'pronto-atendimento',
+          chaveIdempotencia: 'chave-pronto',
+          itens: [{ perguntaId: 11, valorNumero: 5 }],
+        },
+      ],
+    })
+
+    // depois da nota, só sobra a limpeza das avaliações deixadas para trás
+    e = redutorGeral(e, { tipo: 'ENVIADAS', enviadas: [enviada('raio-x', 1, 'NORMAL')] })
+    expect(proximaGravacaoGeral(e)).toBeNull()
+  })
+
+  it('o setor que sai da escolha tem as respostas apagadas da avaliação dele', () => {
+    let e = aplicar(comeco(), responder(21, 4))
+    e = aplicar(e, gravou(proximaGravacaoGeral(e), { id: 1, token: 'a' }))
+
+    // de volta à escolha, a pessoa tira o Raio-X
+    e = aplicar(e, { tipo: 'VOLTAR' }, { tipo: 'VOLTAR' }, { tipo: 'VOLTAR' }, { tipo: 'VOLTAR' })
+    expect(e.base.etapa).toBe('abertura')
+    e = aplicar(e, escolher(PRONTO), ...ateAsPerguntas)
+    expect(e.base.gravados).toEqual({})
+
+    const apagar = proximaGravacaoGeral(e)
+    expect(apagar).toEqual({ tipo: 'apagar', avaliacao: { id: 1, token: 'a' }, perguntaId: 21 })
+    e = aplicar(e, gravou(apagar))
+    expect([proximaGravacaoGeral(e), e.base.descartados]).toEqual([null, []])
+  })
+
+  it('trocar o dia depois das primeiras respostas dá outra chave ao setor', () => {
+    let e = aplicar(comeco(), responder(21, 4))
+    e = aplicar(e, gravou(proximaGravacaoGeral(e), { id: 1, token: 'a' }))
+    e = aplicar(
+      e,
+      { tipo: 'VOLTAR' },
+      { tipo: 'VOLTAR' },
+      { tipo: 'VOLTAR' },
+      { tipo: 'DEFINIR_DATA', dataAtendimento: '2026-11-08' },
+      { tipo: 'DEFINIR_TURNO', turnoId: 2 },
+    )
+    expect(proximaGravacaoGeral(e)).toEqual({ tipo: 'recomecar', slug: 'raio-x' })
+
+    e = aplicar(e, { tipo: 'RECOMECAR_GRAVACAO', slug: 'raio-x', chave: 'chave-raio-x-2' })
+    expect(e.chaves['raio-x']).toBe('chave-raio-x-2')
+    expect(proximaGravacaoGeral(e)).toMatchObject({
+      tipo: 'criar',
+      chave: 'chave-raio-x-2',
+      dataAtendimento: '2026-11-08',
+    })
   })
 })
