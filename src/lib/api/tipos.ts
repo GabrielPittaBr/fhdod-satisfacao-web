@@ -64,7 +64,7 @@ export type RespostaCriada = Contrato['RespostaCriada']
 /** O que a API devolve ao gravar uma resposta ou a nota pelo token: o token continua o mesmo. */
 export type AvaliacaoGravada = Contrato['AvaliacaoGravada']
 export type Complemento = Contrato['Complemento']
-/** As frases prontas do comentário no fim da pesquisa, uma lista para cada tipo, escolhidas para o setor. */
+/** As frases prontas do comentário no fim da pesquisa, uma lista para cada tipo, as mesmas em todos os setores. */
 export type SugestoesDoComentario = Contrato['SugestoesDoComentario']
 
 /** A pesquisa geral (`/avaliar`): os setores ativos, em ordem alfabética, cada um com as suas perguntas. */

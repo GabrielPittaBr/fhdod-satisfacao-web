@@ -1,25 +1,37 @@
-// Perguntas do setor, na API. O Super Admin mexe nas de qualquer setor; o Gestor, só nas dos seus.
+// Perguntas, na API: as de cada setor e as gerais, que valem para todos. O Super Admin mexe em todas; o Gestor, só
+// nas dos seus setores, e lê as gerais.
 import { pedirComToken } from '@/features/auth/api'
 import { api, pedir } from '@/lib/api/cliente'
 import type { CorpoDe } from '@/lib/api/tipos'
+
+/** O setor das perguntas: `null` nas gerais, que a pesquisa de todos os setores mostra depois das do setor. */
+export type SetorDasPerguntas = number | null
 
 /** A pergunta inteira, na criação e na edição, com as sugestões do motivo (só na de rostinhos). */
 export type DadosPergunta = CorpoDe<'/api/v1/setores/{setorId}/perguntas', 'post'>
 
 /** As quatro listas das sugestões do comentário, uma por tipo; a lista vazia tira as sugestões daquele tipo. */
-export type DadosSugestoesDoComentario = CorpoDe<'/api/v1/setores/{setorId}/sugestoes-do-comentario', 'put'>
+export type DadosSugestoesDoComentario = CorpoDe<'/api/v1/sugestoes-do-comentario', 'put'>
 
-/** GET /setores/:setorId/perguntas (ativas e inativas, na ordem da pesquisa) */
-export const listarPerguntas = async (setorId: number) =>
-  (
+/** GET /setores/:setorId/perguntas ou GET /perguntas-gerais (ativas e inativas, na ordem da pesquisa) */
+export async function listarPerguntas(setorId: SetorDasPerguntas) {
+  if (setorId === null) {
+    return (await pedirComToken((headers) => api.GET('/api/v1/perguntas-gerais', { headers }))).data
+  }
+  return (
     await pedirComToken((headers) =>
       api.GET('/api/v1/setores/{setorId}/perguntas', { params: { path: { setorId } }, headers }),
     )
   ).data
+}
 
-/** POST /setores/:setorId/perguntas */
-export const criarPergunta = async (setorId: number, dados: DadosPergunta) =>
-  (
+/** POST /setores/:setorId/perguntas ou POST /perguntas-gerais */
+export async function criarPergunta(setorId: SetorDasPerguntas, dados: DadosPergunta) {
+  if (setorId === null) {
+    return (await pedirComToken((headers) => api.POST('/api/v1/perguntas-gerais', { body: dados, headers })))
+      .data
+  }
+  return (
     await pedirComToken((headers) =>
       api.POST('/api/v1/setores/{setorId}/perguntas', {
         params: { path: { setorId } },
@@ -28,6 +40,7 @@ export const criarPergunta = async (setorId: number, dados: DadosPergunta) =>
       }),
     )
   ).data
+}
 
 /** PATCH /perguntas/:id (com respostas gravadas, o tipo não muda: 409) */
 export const editarPergunta = async (id: number, dados: DadosPergunta) =>
@@ -37,8 +50,15 @@ export const editarPergunta = async (id: number, dados: DadosPergunta) =>
     )
   ).data
 
-/** PUT /setores/:setorId/perguntas/ordem (os IDs de todas as perguntas do setor, na ordem nova) */
-export const salvarOrdem = async (setorId: number, ids: number[]) => {
+/**
+ * PUT /setores/:setorId/perguntas/ordem ou PUT /perguntas-gerais/ordem (os IDs de todas as perguntas da lista, na
+ * ordem nova)
+ */
+export async function salvarOrdem(setorId: SetorDasPerguntas, ids: number[]) {
+  if (setorId === null) {
+    await pedirComToken((headers) => api.PUT('/api/v1/perguntas-gerais/ordem', { body: { ids }, headers }))
+    return
+  }
   await pedirComToken((headers) =>
     api.PUT('/api/v1/setores/{setorId}/perguntas/ordem', {
       params: { path: { setorId } },
@@ -60,28 +80,14 @@ export async function buscarLimiteDoMotivo(): Promise<number | null> {
   return comMotivo?.motivo?.ateNota ?? null
 }
 
-/** GET /setores/:setorId/sugestoes-do-comentario (o setor que nunca as escolheu vem com as quatro listas vazias) */
-export const buscarSugestoesDoComentario = async (setorId: number) =>
-  (
-    await pedirComToken((headers) =>
-      api.GET('/api/v1/setores/{setorId}/sugestoes-do-comentario', {
-        params: { path: { setorId } },
-        headers,
-      }),
-    )
-  ).data
+/** GET /sugestoes-do-comentario (as mesmas em todos os setores; enquanto ninguém as escolhe, as quatro vazias) */
+export const buscarSugestoesDoComentario = async () =>
+  (await pedirComToken((headers) => api.GET('/api/v1/sugestoes-do-comentario', { headers }))).data
 
-/** PUT /setores/:setorId/sugestoes-do-comentario (as quatro listas juntas; devolve como ficaram) */
-export const salvarSugestoesDoComentario = async (setorId: number, dados: DadosSugestoesDoComentario) =>
-  (
-    await pedirComToken((headers) =>
-      api.PUT('/api/v1/setores/{setorId}/sugestoes-do-comentario', {
-        params: { path: { setorId } },
-        body: dados,
-        headers,
-      }),
-    )
-  ).data
+/** PUT /sugestoes-do-comentario (as quatro listas juntas, para todos os setores; devolve como ficaram) */
+export const salvarSugestoesDoComentario = async (dados: DadosSugestoesDoComentario) =>
+  (await pedirComToken((headers) => api.PUT('/api/v1/sugestoes-do-comentario', { body: dados, headers })))
+    .data
 
 /** PATCH /perguntas/:id/status */
 export const alterarStatusPergunta = async (id: number, ativa: boolean) => {

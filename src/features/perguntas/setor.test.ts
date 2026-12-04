@@ -26,6 +26,12 @@ describe('setor da página de perguntas', () => {
     },
   )
 
+  it('as perguntas gerais são o `null`, mesmo sem setor nenhum na lista', () => {
+    expect(setorDaPagina('gerais', setores)).toBeNull()
+    expect(setorDaPagina('gerais', [])).toBeNull()
+    expect(enderecoDasPerguntas(null)).toBe('/painel/perguntas?setor=gerais')
+  })
+
   it('sem setor nenhum na lista, não há o que mostrar, nem com o setor no endereço', () => {
     expect(setorDaPagina(null, [])).toBeUndefined()
     expect(setorDaPagina('2', [])).toBeUndefined()
