@@ -9379,28 +9379,28 @@ export interface components {
              * @description O instante em que os números foram calculados, em UTC.
              */
             geradoEm: string;
-            /** @description O mês corrente, do dia 1 até hoje no horário de Brasília, pela data do atendimento. */
+            /** @description Os últimos 30 dias, contando hoje no horário de Brasília, pela data do atendimento. O nome `mes` ficou do contrato antigo, em que o período era o mês corrente. */
             mes: {
                 /**
                  * @description % de promotores (9 e 10) menos % de detratores (0 a 6), arredondado, de -100 a 100; `null` sem respostas.
                  * @example 42
                  */
                 nps: number | null;
-                /** @description Respostas do mês. */
+                /** @description Respostas dos últimos 30 dias. */
                 total: number;
-                /** @description Respostas do mês com NPS 9 ou 10. */
+                /** @description Respostas do período com NPS 9 ou 10. */
                 promotores: number;
-                /** @description Respostas do mês com NPS 7 ou 8. */
+                /** @description Respostas do período com NPS 7 ou 8. */
                 neutros: number;
-                /** @description Respostas do mês com NPS de 0 a 6. */
+                /** @description Respostas do período com NPS de 0 a 6. */
                 detratores: number;
                 /**
-                 * @description Média das notas de 1 a 5 de todas as perguntas de escala respondidas no mês, com uma casa decimal; `null` sem nenhuma nota.
+                 * @description Média das notas de 1 a 5 de todas as perguntas de escala respondidas no período, com uma casa decimal; `null` sem nenhuma nota.
                  * @example 4.3
                  */
                 mediaEscala: number | null;
             };
-            /** @description O NPS de cada setor com respostas no mês, do maior para o menor; no empate, o de mais respostas e depois a ordem alfabética. */
+            /** @description O NPS de cada setor com respostas nos últimos 30 dias, do maior para o menor; no empate, o de mais respostas e depois a ordem alfabética. */
             npsPorSetor: {
                 /** @description O nome do setor, também se ele estiver desativado. */
                 setor: string;
@@ -9409,7 +9409,7 @@ export interface components {
                  * @example 42
                  */
                 nps: number | null;
-                /** @description Respostas do setor no mês. */
+                /** @description Respostas do setor nos últimos 30 dias. */
                 total: number;
             }[];
             /** @description O NPS de cada semana (de segunda a domingo) nas últimas 12, da mais antiga até a atual, que vai até hoje, pela data do atendimento; as semanas sem resposta vêm com `nps` `null` e `total` 0. */

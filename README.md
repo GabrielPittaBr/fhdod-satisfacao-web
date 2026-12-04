@@ -42,7 +42,7 @@
 
 ## ✨ Sobre
 
-O paciente avalia o atendimento pelo celular, lendo o QR Code do setor, ou pelo totem, sem login. A gestão acompanha os indicadores, as respostas e os pedidos de retorno no painel, e a TV da recepção mostra os números do mês. **Este repositório é o front-end**, um site estático em React; tudo o que ele mostra vem da [API](https://github.com/GabrielPittaBr/fhdod-satisfacao-api/tree/develop).
+O paciente avalia o atendimento pelo celular, lendo o QR Code do setor, ou pelo totem, sem login. A gestão acompanha os indicadores, as respostas e os pedidos de retorno no painel, e a TV da recepção mostra os números dos últimos 30 dias. **Este repositório é o front-end**, um site estático em React; tudo o que ele mostra vem da [API](https://github.com/GabrielPittaBr/fhdod-satisfacao-api/tree/develop).
 
 <table>
   <tr>
@@ -57,7 +57,7 @@ O paciente avalia o atendimento pelo celular, lendo o QR Code do setor, ou pelo 
   </tr>
   <tr>
     <td align="center">
-      <img src="docs/imagens/tv.png" alt="TV Wall: o NPS do mês, a média das notas de 1 a 5 e o QR Code da pesquisa geral" width="500"><br>
+      <img src="docs/imagens/tv.png" alt="TV Wall: o NPS dos últimos 30 dias, a média das notas de 1 a 5 e o QR Code da pesquisa geral" width="500"><br>
       <sub><b>📺 TV Wall</b> da recepção</sub>
     </td>
   </tr>
@@ -67,7 +67,7 @@ O paciente avalia o atendimento pelo celular, lendo o QR Code do setor, ou pelo 
 | :---: | --- | --- | --- |
 | 📱 | **Pesquisa** | O paciente, no celular, no tablet e no totem | Pelo QR Code do setor ou pelo link geral (`/avaliar`), em que a pessoa escolhe os setores. Os rostinhos de 1 a 5, com o motivo da nota ruim opcional, e a nota de 0 a 10, com comentário e telefone para retorno opcionais. No totem, reinicia sozinha para o próximo paciente |
 | 📊 | **Painel** | A gestão, no computador e no celular | Indicadores em seções (visão geral, desempenho, comparação entre setores e comentários), com ajuda em cada um; respostas, pedidos de retorno, cadastros, usuários, escalas (a planilha do hospital e quem estava no plantão de cada avaliação), telas de TV, exportações e o registro de ações (quem fez o quê e quando). O menu de cada perfil fica em grupos (Resultados, Pesquisa e Administração), com a Ajuda no fim |
-| 📺 | **TV Wall** | A recepção, numa TV em tela cheia | Os números do mês em três visões que se leem de longe, sem ninguém tocar na tela, renovados a cada 30 segundos e sem nenhum dado pessoal. Ao lado delas, parado, o QR Code da pesquisa geral, para quem espera avaliar o atendimento pelo celular |
+| 📺 | **TV Wall** | A recepção, numa TV em tela cheia | Os números dos últimos 30 dias em três visões que se leem de longe, sem ninguém tocar na tela, renovados a cada 30 segundos e sem nenhum dado pessoal. Ao lado delas, parado, o QR Code da pesquisa geral, para quem espera avaliar o atendimento pelo celular |
 | ♿ | **Acessibilidade** | Quem usa a pesquisa, o login e o painel | O menu "Acessibilidade" no topo, com o tamanho do texto em três níveis e a tradução para Libras pelo VLibras, do governo federal |
 
 ## 🧭 Como funciona

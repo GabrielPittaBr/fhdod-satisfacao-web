@@ -8,11 +8,7 @@ describe('visões da TV', () => {
       { tipo: 'setores', parte: 0, partes: 1 },
       { tipo: 'destaques' },
     ])
-    expect(visoesDaTv(5).map(tituloDaVisao)).toEqual([
-      'Visão geral do mês',
-      'NPS por setor',
-      'Destaques positivos',
-    ])
+    expect(visoesDaTv(5).map(tituloDaVisao)).toEqual(['Visão geral', 'NPS por setor', 'Destaques positivos'])
   })
 
   it('sem setores com respostas, mantém a visão do NPS por setor, que avisa que ainda não há respostas', () => {
@@ -28,7 +24,7 @@ describe('visões da TV', () => {
       { tipo: 'destaques' },
     ])
     expect(visoes.map(tituloDaVisao)).toEqual([
-      'Visão geral do mês',
+      'Visão geral',
       'NPS por setor (1 de 2)',
       'NPS por setor (2 de 2)',
       'Destaques positivos',

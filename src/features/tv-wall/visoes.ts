@@ -22,7 +22,7 @@ export const setoresDaParte = <T>(setores: readonly T[], parte: number) =>
   setores.slice(parte * SETORES_POR_TELA, (parte + 1) * SETORES_POR_TELA)
 
 export function tituloDaVisao(visao: Visao) {
-  if (visao.tipo === 'geral') return 'Visão geral do mês'
+  if (visao.tipo === 'geral') return 'Visão geral'
   if (visao.tipo === 'destaques') return 'Destaques positivos'
   return visao.partes > 1 ? `NPS por setor (${visao.parte + 1} de ${visao.partes})` : 'NPS por setor'
 }

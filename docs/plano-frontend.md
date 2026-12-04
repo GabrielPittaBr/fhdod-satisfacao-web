@@ -292,7 +292,7 @@ Tela pública, em corredores e recepções.
 
 - Token lido da parte da URL depois do `#`. Token inválido ou tela desativada ou excluída mostra uma mensagem simples, sem detalhe técnico.
 - Tela cheia, tema escuro, números grandes, legíveis a alguns metros.
-- Alterna a cada 15 s entre: visão geral (NPS e total do mês), NPS por setor, evolução e destaques positivos. Algum indicador discreto de qual visão está na tela e quanto falta para a próxima.
+- Alterna a cada 15 s entre: visão geral (NPS e total dos últimos 30 dias, e não do mês corrente, para a TV não ficar vazia no começo de cada mês), NPS por setor, evolução e destaques positivos. Algum indicador discreto de qual visão está na tela e quanto falta para a próxima.
 - Atualiza os dados a cada 30 s. Se a rede cair, mantém os últimos números e mostra o horário da última atualização.
 - **Nunca mostra comentários, reclamações, telefones ou qualquer dado pessoal.** O mock da TV nem devolve esses campos.
 - Precisa ficar bem em TV Full HD e 4K, deitada.
