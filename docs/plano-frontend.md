@@ -183,11 +183,12 @@ O build é uma SPA estática: links diretos como `/s/pronto-atendimento` (que v�
 
 1. **Abertura (P00).** Logo, nome do setor vindo da URL, aviso de que é anônimo e rápido, botão para começar. Sem cadastro, sem senha. Setor inexistente ou inativo mostra uma mensagem amigável, nunca uma tela de erro técnica.
 2. **Data e turno (D02).** Botões "Hoje", "Ontem" e "Outra data" (data futura não é permitida), depois os turnos em botões. A data é a do **atendimento**, não a do envio (dor da Camila).
-3. **Perguntas do setor (D03).** Uma por tela, na ordem que vem do mock. "Pular" sempre visível. Escala e sim/não avançam com um toque, depois de mostrar por um instante o que foi escolhido. Texto livre tem botão para continuar e contador de 500 caracteres. Deve existir um jeito de voltar à pergunta anterior. Na escala, a nota até o limite que a API manda (no padrão, 1 ou 2) abre "Quer contar o que não foi bom?", com uma caixa de texto opcional, antes da próxima pergunta (ticket 18).
+3. **Perguntas do setor (D03).** Uma por tela, na ordem que vem do mock. "Pular" sempre visível. Escala e sim/não avançam com um toque, depois de mostrar por um instante o que foi escolhido. Texto livre tem botão para continuar e contador de 500 caracteres. Deve existir um jeito de voltar à pergunta anterior. Na escala, a nota até o limite que a API manda (no padrão, 1 ou 2) abre "Quer contar o que não foi bom?", com uma caixa de texto opcional, antes da próxima pergunta (ticket 18). Acima da caixa, as frases prontas que quem cadastrou a pergunta escolheu: tocar numa põe a frase na caixa, onde dá para mudar (ticket 19).
 4. **NPS de 0 a 10 (D05).** Obrigatório, sem "Pular", texto vindo do mock. Botões grandes, em duas linhas no celular, com legenda nas pontas ("Nada provável" e "Muito provável"). O toque **seleciona** e um botão "Enviar avaliação" **confirma**: protege a Sônia de um toque acidental. É nesse momento que a resposta é gravada.
 5. **Complemento.** Depende da classificação devolvida pelo mock:
    - **Baixa ou baixíssima (D07):** "Quer contar o que aconteceu?" (comentário com tipo: elogio, reclamação, sugestão ou outro) e "Quer que o hospital entre em contato?" (telefone com máscara brasileira e consentimento explícito, nunca marcado de antemão, dizendo quem verá o número).
    - **Normal (D08):** "Quer deixar um elogio ou uma sugestão?". Elogio tem o mesmo destaque que reclamação.
+   - Acima da caixa do comentário, as frases prontas do tipo escolhido, escolhidas para o setor; na pesquisa geral, as do setor de "Sobre qual setor?" (ticket 19).
    - Tudo opcional. Se a pessoa sair aqui, a avaliação já está salva.
 6. **Agradecimento.** Mensagem curta que deixe claro que **a avaliação foi enviada** (objetivo da Sônia: ter certeza de que terminou).
 
@@ -275,6 +276,7 @@ Atende principalmente a Renata (Ouvidoria): ela domina planilhas e filtros, mas 
 
 - Lista ordenável por arrastar, **e também** por botões ou teclado (arrastar sozinho não é acessível).
 - Criar e editar: texto, categoria, tipo e opções (quando for múltipla escolha). Ativar e desativar; nada é apagado.
+- Na pergunta de rostinhos, "Sugerir motivos para a nota ruim": até 5 frases prontas, do catálogo do front ou escritas na hora, para a etapa do motivo. Embaixo das perguntas, o bloco "Comentário no fim da pesquisa" escolhe do mesmo jeito as frases de cada tipo de comentário do setor (ticket 19).
 - Mudar o tipo de uma pergunta que já tem respostas é bloqueado, com explicação: cria-se outra pergunta.
 - Aviso, sem bloquear, quando passar de 8 perguntas ativas.
 - **Prévia no formato do celular,** reaproveitando os mesmos componentes da pesquisa.
