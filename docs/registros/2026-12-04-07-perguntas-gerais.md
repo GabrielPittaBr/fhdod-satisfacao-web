@@ -13,6 +13,7 @@
 - **API** (`src/features/perguntas/api.ts`): `listarPerguntas`, `criarPergunta` e `salvarOrdem` recebem o setor ou `null` (as gerais, em `/perguntas-gerais`); as sugestões do comentário não têm mais setor. Os tipos foram gerados de novo (`pnpm api:tipos`).
 - **Textos:** a Ajuda (as frases prontas e as perguntas gerais) e o nome da ação no registro ("Mudou as sugestões do comentário").
 - **Testes:** `api.test.ts` (as gerais e as sugestões novas) e `setor.test.ts` (o `?setor=gerais`).
+- **`AGENTS.md`:** a escolha do setor, que agora aparece sempre, e as sugestões do comentário, as mesmas em todos os setores.
 
 ## Como foi verificado
 
