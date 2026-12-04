@@ -21,15 +21,19 @@ const DIAS: Partial<Record<Periodo, number>> = { hoje: 0, '7d': 6, '30d': 29, '9
 // cortado à mão cai no padrão, em vez de deixar o painel inteiro com erro.
 const ehData = (valor: string | null): valor is string =>
   !!valor && /^\d{4}-\d{2}-\d{2}$/.test(valor) && isValid(parseISO(valor))
-const lerId = (valor: string | null) => {
+
+/** O ID de um filtro da URL, ou `undefined` se não for um inteiro positivo. */
+export const lerId = (valor: string | null) => {
   const id = Number(valor)
   return Number.isSafeInteger(id) && id > 0 ? id : undefined
 }
 
-export function lerFiltros(params: URLSearchParams): { periodo: Periodo; filtros: FiltrosDashboard } {
+/**
+ * O primeiro e o último dia do período, em "AAAA-MM-DD". Em "Escolher datas", os da URL, em ordem; sem eles,
+ * os últimos 30 dias. Usado também pelo registro de ações.
+ */
+export function datasDoPeriodo(periodo: Periodo, params: URLSearchParams) {
   const hoje = new Date()
-  const pedido = params.get('periodo') ?? '30d'
-  const periodo: Periodo = pedido in PERIODOS ? (pedido as Periodo) : '30d'
   let inicio = isoDoDia(periodo === 'mes' ? startOfMonth(hoje) : subDays(hoje, DIAS[periodo] ?? 29))
   let fim = isoDoDia(hoje)
   if (periodo === 'datas') {
@@ -38,12 +42,17 @@ export function lerFiltros(params: URLSearchParams): { periodo: Periodo; filtros
     if (ehData(ate)) fim = ate
     if (inicio > fim) [inicio, fim] = [fim, inicio]
   }
+  return { inicio, fim }
+}
+
+export function lerFiltros(params: URLSearchParams): { periodo: Periodo; filtros: FiltrosDashboard } {
+  const pedido = params.get('periodo') ?? '30d'
+  const periodo: Periodo = pedido in PERIODOS ? (pedido as Periodo) : '30d'
   const canal = params.get('canal')
   return {
     periodo,
     filtros: {
-      inicio,
-      fim,
+      ...datasDoPeriodo(periodo, params),
       base: params.get('base') === 'envio' ? 'ENVIO' : 'ATENDIMENTO',
       setorId: lerId(params.get('setor')),
       turnoId: lerId(params.get('turno')),
@@ -52,12 +61,10 @@ export function lerFiltros(params: URLSearchParams): { periodo: Periodo; filtros
   }
 }
 
-export function useFiltros() {
+/** Os parâmetros da URL e o `alterar`, que troca só os que mudaram: null ou '' tira o filtro da URL. */
+export function useParametros() {
   const [params, setParams] = useSearchParams()
-  const texto = params.toString()
-  const lidos = useMemo(() => lerFiltros(new URLSearchParams(texto)), [texto])
 
-  /** null ou '' remove o filtro da URL. */
   function alterar(mudancas: Record<string, string | null>) {
     setParams(
       (atuais) => {
@@ -72,5 +79,12 @@ export function useFiltros() {
     )
   }
 
+  return { params, alterar }
+}
+
+export function useFiltros() {
+  const { params, alterar } = useParametros()
+  const texto = params.toString()
+  const lidos = useMemo(() => lerFiltros(new URLSearchParams(texto)), [texto])
   return { ...lidos, params, alterar }
 }

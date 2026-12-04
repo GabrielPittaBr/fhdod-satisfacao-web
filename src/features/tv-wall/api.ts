@@ -5,7 +5,8 @@ import { api, pedir } from '@/lib/api/cliente'
 
 /**
  * GET /tv/indicadores, com o token da tela (o que vem depois do # no link) no cabeçalho X-Tv-Token. Vai pelo
- * `pedir`, sem a sessão do painel: o 401 aqui quer dizer que a tela não está ativa, não que a sessão acabou.
+ * `pedir`, sem a sessão do painel: o 401 aqui quer dizer que a tela foi desativada ou
+ * excluída, não que a sessão acabou.
  */
 export const buscarIndicadoresTv = async (tokenDaTela: string) =>
   (await pedir(api.GET('/api/v1/tv/indicadores', { headers: { 'X-Tv-Token': tokenDaTela } }))).data
@@ -23,4 +24,12 @@ export const alterarStatusTela = async (id: number, ativa: boolean) => {
   await pedirComToken((headers) =>
     api.PATCH('/api/v1/tv-telas/{id}/status', { params: { path: { id } }, body: { ativa }, headers }),
   )
+}
+
+/**
+ * DELETE /tv-telas/:id: apaga a tela, ativa ou desativada, e ela sai da lista. O link para na consulta seguinte
+ * da TV e nunca mais abre; a exclusão não se desfaz.
+ */
+export const excluirTela = async (id: number) => {
+  await pedirComToken((headers) => api.DELETE('/api/v1/tv-telas/{id}', { params: { path: { id } }, headers }))
 }

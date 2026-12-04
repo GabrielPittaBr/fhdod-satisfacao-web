@@ -20,7 +20,7 @@ import { listarSetores } from '@/features/setores/api'
 import { mensagemDeErro } from '@/lib/api/erro'
 import type { Perfil, Usuario } from '@/lib/api/tipos'
 import { dataHora } from '@/lib/format'
-import { ROTULO_PERFIL } from '@/lib/rotulos'
+import { O_QUE_O_PERFIL_FAZ, ROTULO_PERFIL } from '@/lib/rotulos'
 import { aplicarErroDaApi, useSalvar } from '@/lib/salvar'
 import { cn } from '@/lib/utils'
 import { useSessao } from '@/stores/sessao'
@@ -36,12 +36,6 @@ import {
 const PERFIS = Object.keys(ROTULO_PERFIL) as Perfil[]
 /** Estes perfis enxergam só os setores vinculados; os outros veem todos. */
 const PERFIS_POR_SETOR: Perfil[] = ['GESTOR', 'VISUALIZADOR']
-const O_QUE_FAZ: Record<Perfil, string> = {
-  SUPER_ADMIN: 'Vê e gerencia tudo, inclusive usuários e telefones.',
-  GESTOR: 'Vê indicadores e respostas dos seus setores e edita as perguntas deles.',
-  OUVIDORIA: 'Vê todos os setores, as respostas e os telefones de retorno.',
-  VISUALIZADOR: 'Vê só os indicadores dos seus setores, sem comentários.',
-}
 
 const esquema = z.object({
   nome: z.string().trim().min(3, 'Informe o nome completo'),
@@ -144,7 +138,11 @@ function Formulario({
       <CampoSelecao
         rotulo="Perfil"
         disabled={propriaConta}
-        dica={propriaConta ? `${O_QUE_FAZ[perfil]} Você não pode mudar o próprio perfil.` : O_QUE_FAZ[perfil]}
+        dica={
+          propriaConta
+            ? `${O_QUE_O_PERFIL_FAZ[perfil]} Você não pode mudar o próprio perfil.`
+            : O_QUE_O_PERFIL_FAZ[perfil]
+        }
         erro={erros.perfil?.message}
         {...form.register('perfil')}
       >

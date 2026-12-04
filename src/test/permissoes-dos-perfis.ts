@@ -28,6 +28,7 @@ export const PERMISSOES_DOS_PERFIS: Record<
     'escalas:gerenciar',
   ],
   GESTOR: [
+    'auditoria:ver',
     'perguntas:gerenciar',
     'dashboard:ver',
     'respostas:ver',

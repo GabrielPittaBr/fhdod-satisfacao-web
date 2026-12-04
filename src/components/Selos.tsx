@@ -1,6 +1,7 @@
 // Selos do painel. Cada um tem ícone + texto: a informação nunca depende só da cor.
 import {
   CircleAlert,
+  CircleDashed,
   Lightbulb,
   MessageCircle,
   MessageSquareWarning,
@@ -28,6 +29,19 @@ export function SeloClassificacao({ valor }: { valor: Classificacao }) {
     <span className={cn(base, classe)}>
       {Icone && <Icone aria-hidden className="size-3.5" />}
       {ROTULO_CLASSIFICACAO[valor]}
+    </span>
+  )
+}
+
+/**
+ * A avaliação em que a pessoa parou antes da nota de 0 a 10: as respostas dela contam nas médias e nas notas
+ * baixas, e não no NPS. A borda tracejada lembra o que ficou incompleto, sem cor de alerta: parar não é reclamar.
+ */
+export function SeloInterrompida() {
+  return (
+    <span className={cn(base, 'border-dashed border-input bg-card text-foreground')}>
+      <CircleDashed aria-hidden className="size-3.5" />
+      Parou antes da nota de 0 a 10
     </span>
   )
 }

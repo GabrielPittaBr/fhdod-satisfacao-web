@@ -167,6 +167,7 @@ Nenhum dado real: nomes, telefones e comentários são inventados.
 | `/painel/cadastros` | Categorias e turnos | Super Admin |
 | `/painel/usuarios` | Usuários e seus setores | Super Admin |
 | `/painel/tv` | Telas de TV Wall | Super Admin |
+| `/painel/escalas` | Escalas: importar a planilha e ver as importadas (ticket 23) | Super Admin e Gestor, nos seus setores |
 
 Também precisam existir: troca de senha (tela ou modal, obrigatória no primeiro acesso), página 404, página de acesso negado e a tela de setor inexistente ou inativo na pesquisa.
 
@@ -182,11 +183,12 @@ O build é uma SPA estática: links diretos como `/s/pronto-atendimento` (que v�
 
 1. **Abertura (P00).** Logo, nome do setor vindo da URL, aviso de que é anônimo e rápido, botão para começar. Sem cadastro, sem senha. Setor inexistente ou inativo mostra uma mensagem amigável, nunca uma tela de erro técnica.
 2. **Data e turno (D02).** Botões "Hoje", "Ontem" e "Outra data" (data futura não é permitida), depois os turnos em botões. A data é a do **atendimento**, não a do envio (dor da Camila).
-3. **Perguntas do setor (D03).** Uma por tela, na ordem que vem do mock. "Pular" sempre visível. Escala e sim/não avançam com um toque, depois de mostrar por um instante o que foi escolhido. Texto livre tem botão para continuar e contador de 500 caracteres. Deve existir um jeito de voltar à pergunta anterior.
-4. **NPS de 0 a 10 (D05).** Obrigatório, sem "Pular", texto vindo do mock. Botões grandes, em duas linhas no celular, com legenda nas pontas ("Nada provável" e "Muito provável"). O toque **seleciona** e um botão "Enviar avaliação" **confirma**: protege a Sônia de um toque acidental. É nesse momento que a resposta é gravada.
+3. **Perguntas do setor (D03).** Uma por tela, na ordem que vem do mock. "Pular" sempre visível. Escala e sim/não avançam com um toque, depois de mostrar por um instante o que foi escolhido. Texto livre tem botão para continuar e contador de 500 caracteres. Deve existir um jeito de voltar à pergunta anterior. Na escala, a nota até o limite que a API manda (no padrão, 1 ou 2) abre "Quer contar o que não foi bom?", com uma caixa de texto opcional, antes da próxima pergunta (ticket 18). Acima da caixa, as frases prontas que quem cadastrou a pergunta escolheu: tocar numa põe a frase na caixa, onde dá para mudar (ticket 19).
+4. **NPS de 0 a 10 (D05).** Obrigatório, sem "Pular", texto vindo do mock. Botões grandes, em duas linhas no celular, com legenda nas pontas ("Nada provável" e "Muito provável"). O toque **seleciona** e um botão "Enviar avaliação" **confirma**: protege a Sônia de um toque acidental. Até o ticket 23, era nesse momento que a resposta era gravada; desde o ticket 24, cada resposta é gravada no toque, em segundo plano, e a confirmação da nota conclui a avaliação. Quem para antes deixa as respostas que deu, que contam nas médias e nas notas baixas, e não no NPS.
 5. **Complemento.** Depende da classificação devolvida pelo mock:
    - **Baixa ou baixíssima (D07):** "Quer contar o que aconteceu?" (comentário com tipo: elogio, reclamação, sugestão ou outro) e "Quer que o hospital entre em contato?" (telefone com máscara brasileira e consentimento explícito, nunca marcado de antemão, dizendo quem verá o número).
    - **Normal (D08):** "Quer deixar um elogio ou uma sugestão?". Elogio tem o mesmo destaque que reclamação.
+   - Acima da caixa do comentário, as frases prontas do tipo escolhido, escolhidas para o setor; na pesquisa geral, as do setor de "Sobre qual setor?" (ticket 19).
    - Tudo opcional. Se a pessoa sair aqui, a avaliação já está salva.
 6. **Agradecimento.** Mensagem curta que deixe claro que **a avaliação foi enviada** (objetivo da Sônia: ter certeza de que terminou).
 
@@ -256,8 +258,8 @@ Atende principalmente a Renata (Ouvidoria): ela domina planilhas e filtros, mas 
 
 ### Respostas (`/painel/respostas`)
 
-- Tabela com filtros, ordenação e paginação: data do atendimento, setor, turno, canal, NPS, classificação, se tem comentário e se pediu retorno.
-- Detalhe de cada resposta (página, painel lateral ou modal): perguntas e notas como o paciente viu, comentário e telefone mascarado.
+- Lista em cartões (ticket 22), com filtros, "Ordenar por" e paginação: setor, data do atendimento e turno, NPS em destaque, classificação, canal, se tem comentário e se pediu retorno. O cartão inteiro abre o detalhe, e a grade se arruma pela largura da lista (`@container`), também com o texto aumentado.
+- Detalhe de cada resposta (página, painel lateral ou modal): perguntas e notas como o paciente viu, comentário, telefone mascarado e quem estava no plantão, pela escala importada (ticket 23).
 
 ### Pedidos de retorno (`/painel/contatos`)
 
@@ -274,6 +276,7 @@ Atende principalmente a Renata (Ouvidoria): ela domina planilhas e filtros, mas 
 
 - Lista ordenável por arrastar, **e também** por botões ou teclado (arrastar sozinho não é acessível).
 - Criar e editar: texto, categoria, tipo e opções (quando for múltipla escolha). Ativar e desativar; nada é apagado.
+- Na pergunta de rostinhos, "Sugerir motivos para a nota ruim": até 5 frases prontas, do catálogo do front ou escritas na hora, para a etapa do motivo. Embaixo das perguntas, o bloco "Comentário no fim da pesquisa" escolhe do mesmo jeito as frases de cada tipo de comentário do setor (ticket 19).
 - Mudar o tipo de uma pergunta que já tem respostas é bloqueado, com explicação: cria-se outra pergunta.
 - Aviso, sem bloquear, quando passar de 8 perguntas ativas.
 - **Prévia no formato do celular,** reaproveitando os mesmos componentes da pesquisa.
@@ -282,15 +285,16 @@ Atende principalmente a Renata (Ouvidoria): ela domina planilhas e filtros, mas 
 
 - **Categorias e turnos** (`/painel/cadastros`): listar, criar, editar e desativar.
 - **Usuários** (`/painel/usuarios`): criar com senha provisória (mostrada uma vez), editar nome e perfil, escolher setores, ativar e desativar, redefinir senha.
-- **Telas de TV** (`/painel/tv`): criar uma tela mostra o link com o token **uma única vez**, com botão de copiar; desativar faz o link parar de funcionar.
+- **Telas de TV** (`/painel/tv`): criar uma tela mostra o link com o token **uma única vez**, com botão de copiar; desativar faz o link parar de funcionar até a tela ser ativada de novo, e excluir tira a tela da lista e faz o link nunca mais abrir (ticket 17).
+- **Escalas** (`/painel/escalas`): enviar a planilha de escala do hospital, conferir a prévia (plantões por setor e turno, profissionais, linhas com problema e as mudanças propostas nos turnos e nos setores), escolher o que aplicar e confirmar; baixar o modelo da planilha; ver as escalas importadas. A avaliação fica ligada à equipe do plantão, nunca a um profissional sozinho (ticket 23).
 
 ## 10. TV Wall (`/tv#<token>`)
 
 Tela pública, em corredores e recepções.
 
-- Token lido da parte da URL depois do `#`. Token inválido ou tela desativada mostra uma mensagem simples, sem detalhe técnico.
+- Token lido da parte da URL depois do `#`. Token inválido ou tela desativada ou excluída mostra uma mensagem simples, sem detalhe técnico.
 - Tela cheia, tema escuro, números grandes, legíveis a alguns metros.
-- Alterna a cada 15 s entre: visão geral (NPS e total do mês), NPS por setor, evolução e destaques positivos. Algum indicador discreto de qual visão está na tela e quanto falta para a próxima.
+- Alterna a cada 15 s entre: visão geral (NPS e total dos últimos 30 dias, e não do mês corrente, para a TV não ficar vazia no começo de cada mês), NPS por setor, evolução e destaques positivos. Algum indicador discreto de qual visão está na tela e quanto falta para a próxima.
 - Atualiza os dados a cada 30 s. Se a rede cair, mantém os últimos números e mostra o horário da última atualização.
 - **Nunca mostra comentários, reclamações, telefones ou qualquer dado pessoal.** O mock da TV nem devolve esses campos.
 - Precisa ficar bem em TV Full HD e 4K, deitada.

@@ -31,24 +31,36 @@ function TopicoDosIndicadores({ assunto }: { assunto: AssuntoDaAjuda }) {
   )
 }
 
+/** Os itens do menu de quem lê, nos mesmos grupos e com os mesmos títulos do menu. */
 function SecaoMenu() {
   const permissoes = useSessao((s) => s.sessao?.permissoes ?? SEM_PERMISSOES)
   return (
-    <ul className="grid gap-3">
-      {gruposDoMenu(permissoes)
-        .flat()
-        .map(({ para, rotulo, descricao, icone: Icone }) => (
-          <li key={para} className="flex max-w-[70ch] gap-3">
-            <Icone aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
-            <p className="text-muted-foreground">
-              <Link to={para} className={classeDoLink}>
-                {rotulo}
-              </Link>
-              : {descricao}
-            </p>
-          </li>
-        ))}
-    </ul>
+    <div className="grid gap-5">
+      <Topico>
+        <p>
+          No computador, o menu fica à esquerda; no celular, no botão de menu, no alto da tela. Ele mostra só
+          o que o seu perfil pode abrir, em grupos:
+        </p>
+      </Topico>
+      {gruposDoMenu(permissoes).map(({ titulo, itens }) => (
+        <div key={titulo ?? 'fim'} className="grid gap-2">
+          {titulo && <h3 className="font-semibold">{titulo}</h3>}
+          <ul className="grid gap-3">
+            {itens.map(({ para, rotulo, descricao, icone: Icone }) => (
+              <li key={para} className="flex max-w-[70ch] gap-3">
+                <Icone aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
+                <p className="text-muted-foreground">
+                  <Link to={para} className={classeDoLink}>
+                    {rotulo}
+                  </Link>
+                  : {descricao}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -57,8 +69,17 @@ function SecaoIndicadores() {
     <div className="grid gap-5">
       <Topico>
         <p>
-          No painel, o NPS aparece sempre com o número de respostas ao lado: com poucas respostas, ele muda
+          No painel, o NPS aparece sempre com o número de notas de 0 a 10 ao lado: com poucas notas, ele muda
           muito a cada avaliação. O sistema faz todas as contas; o painel só mostra o resultado.
+        </p>
+        <p>
+          Cada resposta da pesquisa é gravada na hora. Quem para no meio deixa as notas de 1 a 5 que deu, e
+          elas contam nas médias e nas notas baixas, mesmo sem a nota de 0 a 10. O NPS conta só quem deu essa
+          nota. Em{' '}
+          <Link to="/painel/respostas" className={classeDoLink}>
+            Respostas
+          </Link>
+          , essas avaliações têm o selo &quot;Parou antes da nota de 0 a 10&quot; e o filtro Situação.
         </p>
       </Topico>
       <TopicoDosIndicadores assunto="nps" />
@@ -79,6 +100,18 @@ function SecaoIndicadores() {
 }
 
 function SecaoPesquisa() {
+  const podeSetores = usePode('setores:gerenciar')
+  const podePerguntas = usePode('perguntas:gerenciar')
+  const linkSetores = (
+    <Link to="/painel/setores" className={classeDoLink}>
+      Setores
+    </Link>
+  )
+  const linkPerguntas = (
+    <Link to="/painel/perguntas" className={classeDoLink}>
+      Perguntas
+    </Link>
+  )
   return (
     <div className="grid gap-5">
       <Topico>
@@ -89,19 +122,22 @@ function SecaoPesquisa() {
       </Topico>
       <Topico titulo="O QR Code de cada setor">
         <p>
-          Cada setor tem o próprio link (/s/ e o nome do setor) e um QR Code para imprimir, em{' '}
-          <Link to="/painel/setores" className={classeDoLink}>
-            Setores e perguntas
-          </Link>
-          , no botão &quot;Links e QR Code&quot; do setor. O paciente aponta a câmera do celular e responde as
-          perguntas daquele setor.
+          Cada setor tem o próprio link (/s/ e o nome do setor) e um QR Code para imprimir, no botão
+          &quot;Links e QR Code&quot;. O paciente aponta a câmera do celular e responde as perguntas daquele
+          setor.
         </p>
+        {podePerguntas && <p>Em {linkPerguntas}, o botão fica no topo, para o setor escolhido.</p>}
+        {podeSetores && <p>Em {linkSetores}, ele aparece em cada setor da lista.</p>}
       </Topico>
       <Topico titulo="O link geral (/avaliar)">
         <p>
           A pessoa marca os setores por onde passou e responde só as perguntas deles. Serve para o WhatsApp, o
-          site e cartazes fora dos setores. O link e o QR Code dele ficam no topo de Setores e perguntas, para
-          quem cadastra os setores.
+          site e cartazes fora dos setores.{' '}
+          {podeSetores ? (
+            <>O link e o QR Code dele ficam no topo de {linkSetores}.</>
+          ) : (
+            <>O link e o QR Code dele ficam com o Super Admin, em Setores.</>
+          )}
         </p>
       </Topico>
       <Topico titulo="O totem">
@@ -113,9 +149,52 @@ function SecaoPesquisa() {
       </Topico>
       <Topico>
         <p>
+          Nas perguntas de rostinhos, a nota 1 (Muito ruim) ou 2 (Ruim) abre a pergunta &quot;Quer contar o
+          que não foi bom?&quot;, com uma caixa de texto. Escrever é opcional, e a pessoa pode pular. O que
+          ela escreve aparece em Respostas, no detalhe da avaliação, abaixo da nota da pergunta. Até qual nota
+          a pesquisa pergunta é uma configuração do sistema.
+        </p>
+        <p>
           No fim, o paciente pode deixar um comentário e um telefone para o hospital retornar. No totem, o
           telefone só é oferecido quando a avaliação é baixa.
         </p>
+        <p>
+          Cada resposta é gravada no momento em que o paciente toca, sem ele esperar: se ele parar no meio, as
+          respostas que deu já contam. A pesquisa termina com a nota de 0 a 10; depois dela, as respostas não
+          mudam mais.
+        </p>
+      </Topico>
+      <Topico titulo="As frases prontas">
+        <p>
+          Para a pessoa não precisar escrever, a pesquisa pode mostrar frases prontas acima da caixa do motivo
+          e da caixa do comentário, como &quot;Esperei muito tempo&quot;. Ela toca numa, e a frase vai para a
+          caixa de texto, onde dá para mudar antes de enviar. Sem frases escolhidas, aparece só a caixa.
+        </p>
+        {podePerguntas ? (
+          <p>
+            As frases se escolhem em {linkPerguntas}, até 5 em cada lista: as do motivo, em cada pergunta de
+            rostinhos, na opção &quot;Sugerir motivos para a nota ruim&quot;; as do comentário, para cada tipo
+            (elogio, reclamação, sugestão e outro), no bloco &quot;Comentário no fim da pesquisa&quot;,
+            embaixo das perguntas do setor.
+          </p>
+        ) : (
+          <p>Quem cuida das perguntas de cada setor escolhe as frases, em Perguntas.</p>
+        )}
+      </Topico>
+      <Topico titulo="Os setores e as perguntas">
+        {podeSetores && (
+          <p>
+            Em {linkSetores} ficam os setores avaliados: o nome, o endereço da pesquisa e se ela está aberta.
+            Setor inativo não recebe respostas, mas o histórico continua nos indicadores.
+          </p>
+        )}
+        {podePerguntas && (
+          <p>
+            Em {linkPerguntas} ficam as perguntas de cada setor: a ordem, quais estão ativas e a prévia de
+            como o paciente vê cada uma no celular. Com mais de um setor, escolha o setor no topo da página
+            {podeSetores ? '.' : '; aparecem só os setores ligados a você.'}
+          </p>
+        )}
       </Topico>
     </div>
   )
@@ -169,7 +248,8 @@ function SecaoExportacoes() {
         <Topico titulo="Todas as respostas, em Excel">
           <p>
             As respostas (uma linha por avaliação), os itens (uma linha por pergunta respondida) e os
-            comentários, em abas ligadas pelo código da resposta.
+            comentários, em abas ligadas pelo código da resposta. As avaliações que pararam antes da nota de 0
+            a 10 também vão, com a nota vazia e a coluna &quot;Concluída&quot;.
           </p>
         </Topico>
       )}
@@ -187,10 +267,22 @@ function SecaoSenha() {
   const gerenciaUsuarios = usePode('usuarios:gerenciar')
   return (
     <div className="grid gap-5">
+      <Topico titulo="Primeiro acesso">
+        <p>
+          Na primeira vez, e depois que a sua senha for redefinida, você entra com a senha provisória e o
+          painel pede para criar a sua. Basta digitar a senha nova duas vezes: a provisória você já digitou ao
+          entrar.
+        </p>
+        <p>
+          Crie a senha logo: a entrada com a senha provisória vale por 30 minutos. Depois disso, o painel
+          volta para a tela de entrada, e você entra de novo com a provisória.
+        </p>
+      </Topico>
       <Topico titulo="Trocar a senha">
         <p>
-          Toque no seu nome, no alto da tela, e em &quot;Trocar senha&quot;. A nova senha precisa de pelo
-          menos 10 caracteres, com letras e números.
+          Toque no seu nome, no alto da tela, e em &quot;Trocar senha&quot;. Ali o painel pede também a senha
+          atual, para ninguém trocar a sua num computador que ficou aberto. A nova senha precisa de pelo menos
+          10 caracteres, com letras e números.
         </p>
       </Topico>
       <Topico titulo="Esqueceu a senha?">
@@ -207,6 +299,96 @@ function SecaoSenha() {
             que você cria a senha provisória da pessoa.
           </p>
         )}
+      </Topico>
+    </div>
+  )
+}
+
+function SecaoEscalas() {
+  const ajustaCadastros = usePode('setores:gerenciar', 'turnos:gerenciar')
+  const todosSetores = useSessao((s) => s.sessao?.todosSetores ?? false)
+  const linkEscalas = (
+    <Link to="/painel/escalas" className={classeDoLink}>
+      Escalas
+    </Link>
+  )
+  return (
+    <div className="grid gap-5">
+      <Topico>
+        <p>
+          A escala diz quem trabalha em cada setor, dia e turno. Com ela no sistema, o detalhe de cada
+          avaliação, em{' '}
+          <Link to="/painel/respostas" className={classeDoLink}>
+            Respostas
+          </Link>
+          , mostra quem estava no plantão do setor, no dia e no turno do atendimento.
+        </p>
+      </Topico>
+      <Topico titulo="Como importar">
+        <ol className="grid list-decimal gap-2 pl-5 marker:font-semibold marker:text-foreground">
+          <li>
+            Em {linkEscalas}, escolha a planilha de escala (.xlsx) e toque em &quot;Ler a planilha&quot;. Vale
+            a planilha como o hospital a mantém, com todos os setores numa só.
+          </li>
+          <li>
+            Confira a prévia: os plantões de cada setor e turno, os profissionais novos e as linhas com
+            problema, cada uma com o número dela na planilha e o que corrigir. Nada muda antes de confirmar.
+          </li>
+          <li>
+            Na escala semanal, escolha a partir de que dia ela vale: a semana da planilha se repete a partir
+            dali. A escala com datas vale só nos dias dela.
+          </li>
+          <li>
+            Toque em &quot;Confirmar a escala&quot;. As linhas com problema ficam de fora, e o resto é
+            gravado: um erro de digitação não trava a escala inteira. Corrija a planilha e importe de novo
+            quando quiser.
+          </li>
+        </ol>
+      </Topico>
+      <Topico titulo="A planilha">
+        <p>
+          A importação acha as colunas pelo nome da primeira linha, em qualquer ordem: Dia da semana (ou
+          Data), Turno, Início, Término, Setor e Profissional (ou Médico responsável), mais a Função e o
+          Registro no conselho, se houver. Quem não tem planilha começa pelo modelo, no botão &quot;Baixar o
+          modelo&quot;, com as colunas e as listas dos dias e dos turnos.
+        </p>
+        <p>
+          O plantão de 12 horas, das 7h às 19h, vale para a manhã e para a tarde. O arquivo enviado não fica
+          guardado: o sistema grava só o que a escala precisa.
+        </p>
+      </Topico>
+      <Topico titulo="Turnos e setores">
+        {ajustaCadastros ? (
+          <p>
+            Os turnos e os setores do sistema acompanham a planilha. A prévia propõe ajustar o horário de um
+            turno ou criar um turno, criar um setor (desativado) ou juntar as linhas dele a um setor que já
+            existe, e desativar um setor que não aparece na planilha. Você escolhe o que aplicar, e cada
+            mudança fica no registro de ações.
+          </p>
+        ) : (
+          <p>
+            Os turnos e os setores são do Super Admin: a sua prévia não propõe mudanças neles.
+            {!todosSetores &&
+              ' Você importa só as linhas dos seus setores, e as outras ficam de fora, com um aviso.'}
+          </p>
+        )}
+      </Topico>
+      <Topico titulo="A avaliação é da equipe, não de um profissional">
+        <p>
+          A pesquisa é anônima e não pergunta quem atendeu. Por isso a avaliação fica ligada à equipe que
+          estava escalada no plantão, e nunca a um profissional sozinho. Na avaliação da noite aparece também
+          quem estava na noite anterior, porque o paciente pode ter sido atendido de madrugada.
+        </p>
+        <p>
+          A escala diz quem estava escalado, e não quem veio trabalhar: trocas, folgas e faltas não estão na
+          planilha.
+        </p>
+      </Topico>
+      <Topico titulo="Importar de novo">
+        <p>
+          Cada importação cria outra escala, sem apagar a anterior. Para cada setor e dia, vale a escala
+          confirmada mais recente; as avaliações de antes da data de início continuam com a escala da época.
+        </p>
       </Topico>
     </div>
   )
@@ -229,10 +411,15 @@ const PASSOS_DA_TV = [
     Confira em Telas de TV o &quot;Último acesso&quot; da tela: ele aparece em instantes, sem recarregar, e
     mostra que a TV abriu.
   </>,
-  <>Se o link se perder ou vazar, toque em &quot;Desativar&quot; e crie outra tela, com um link novo.</>,
+  <>
+    Para tirar a TV do ar por um tempo, toque em &quot;Desativar&quot;: o mesmo link volta a abrir quando você
+    toca em &quot;Ativar de novo&quot;. Se o link se perder ou vazar, toque em &quot;Excluir&quot; e crie
+    outra tela, com um link novo: o link da tela excluída nunca mais abre, e a exclusão não se desfaz.
+  </>,
 ]
 
 function SecaoTv() {
+  const podeSetores = usePode('setores:gerenciar')
   return (
     <div className="grid gap-5">
       <Topico titulo="Passo a passo">
@@ -241,6 +428,24 @@ function SecaoTv() {
             <li key={i}>{passo}</li>
           ))}
         </ol>
+      </Topico>
+      <Topico titulo="O QR Code da pesquisa">
+        <p>
+          Ao lado dos números, a TV mostra o QR Code da pesquisa geral, o mesmo link geral de{' '}
+          {podeSetores ? (
+            <Link to="/painel/setores" className={classeDoLink}>
+              Setores
+            </Link>
+          ) : (
+            'Setores'
+          )}
+          : quem espera na recepção aponta a câmera do celular, escolhe os setores por onde passou e avalia o
+          atendimento. Embaixo do código vai o endereço escrito, para quem preferir digitar.
+        </p>
+        <p>
+          O código usa o endereço pelo qual a TV abriu o sistema. Por isso, abra a TV pelo mesmo endereço que
+          o paciente usa no celular: com um endereço interno da rede, o QR Code não abriria no celular.
+        </p>
       </Topico>
       <Topico titulo="Dicas">
         <ul className="grid list-disc gap-2 pl-5">
@@ -258,9 +463,43 @@ function SecaoTv() {
           </li>
           <li>
             Se a TV mostrar &quot;Esta tela não está ativa&quot;, o link está incompleto ou a tela foi
-            desativada.
+            desativada ou excluída.
           </li>
         </ul>
+      </Topico>
+    </div>
+  )
+}
+
+function SecaoRegistro() {
+  return (
+    <div className="grid gap-5">
+      <Topico titulo="O que fica registrado">
+        <p>
+          Em{' '}
+          <Link to="/painel/auditoria" className={classeDoLink}>
+            Registro de ações
+          </Link>{' '}
+          fica quem fez o quê no painel e quando, no horário de Brasília: as entradas no painel e as trocas de
+          senha, as mudanças nas perguntas, nos usuários, nos setores, nas categorias, nos turnos e nas telas
+          de TV, as escalas enviadas e confirmadas, as exportações e cada vez que alguém revelou um telefone.
+        </p>
+        <p>
+          Nas mudanças, &quot;O que mudou&quot; mostra o antes e o depois de cada campo; nas criações, o que
+          foi criado. As exportações mostram os filtros usados e se o arquivo levou os telefones completos. O
+          registro nunca guarda senhas, telefones nem o que o paciente escreveu.
+        </p>
+      </Topico>
+      <Topico titulo="Quem vê o quê">
+        <p>
+          O Super Admin vê todas as ações, com o IP de quem fez. O Gestor de setor vê as ações das pessoas
+          ligadas aos seus setores, as dele também, desde que a ação não envolva outro setor, e sem o IP: as
+          ações do Super Admin e da Ouvidoria não aparecem para ele.
+        </p>
+        <p>
+          Os filtros (o período, quem fez, a ação e o setor) ficam no endereço da página: o link leva a mesma
+          busca para outra pessoa com acesso ao registro.
+        </p>
       </Topico>
     </div>
   )
@@ -297,7 +536,9 @@ const CONTEUDO: Record<IdDaSecao, () => ReactNode> = {
   retornos: SecaoRetornos,
   exportacoes: SecaoExportacoes,
   senha: SecaoSenha,
+  escalas: SecaoEscalas,
   tv: SecaoTv,
+  registro: SecaoRegistro,
   contato: SecaoContato,
 }
 

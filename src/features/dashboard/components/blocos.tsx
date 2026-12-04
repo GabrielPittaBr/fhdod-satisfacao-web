@@ -43,7 +43,10 @@ const leitura = {
 /** Abaixo disso a nota oscila demais para tirar conclusão. Regra de exibição, a confirmar com o hospital. */
 const AMOSTRA_PEQUENA = 30
 
-const respostas = (total: number) => `${numero(total)} ${total === 1 ? 'resposta' : 'respostas'}`
+/** O número que acompanha o NPS: quem deu a nota de 0 a 10. As avaliações que pararam antes não entram nele. */
+const notas = (total: number) => `${numero(total)} ${total === 1 ? 'nota' : 'notas'} de 0 a 10`
+/** O mesmo, curto, nas linhas da lista por setor: no celular, a frase inteira apertaria o nome do setor. */
+const notasCurtas = (total: number) => `${numero(total)} ${total === 1 ? 'nota' : 'notas'}`
 const percentual = (parte: number, total: number) => (total ? Math.round((parte / total) * 100) : 0)
 const classeDoLink = 'font-semibold text-primary underline underline-offset-4 hover:no-underline'
 
@@ -145,30 +148,61 @@ function Composicao({ resumo }: { resumo: Resumo }) {
   )
 }
 
-function CartaoNps({ resumo }: { resumo: Resumo }) {
+/** Todas as avaliações do período, concluídas ou não; sem o campo (API antiga), as que chegaram à nota. */
+const avaliacoes = (resumo: Resumo) => resumo.avaliacoes ?? resumo.total
+
+/** As avaliações que pararam antes da nota de 0 a 10: contam na média e nas notas baixas, e não no NPS. */
+function Interrompidas({ resumo, params }: { resumo: Resumo; params: URLSearchParams }) {
+  const veRespostas = usePode('respostas:ver')
+  const paradas = avaliacoes(resumo) - resumo.total
+  if (paradas <= 0) return null
+  return (
+    <p className="mt-4 text-sm text-muted-foreground">
+      {resumo.total > 0 ? 'Outras ' : ''}
+      <strong className="numeros text-foreground">{numero(paradas)}</strong>{' '}
+      {paradas === 1 ? 'avaliação parou' : 'avaliações pararam'} antes da nota de 0 a 10 e não{' '}
+      {paradas === 1 ? 'entra' : 'entram'} no NPS. As notas de 1 a 5 delas contam na média e nas notas baixas.
+      {veRespostas && (
+        <>
+          {' '}
+          <Link to={linkDasRespostas(params, { situacao: 'interrompidas' })} className={classeDoLink}>
+            Ver as interrompidas
+          </Link>
+        </>
+      )}
+    </p>
+  )
+}
+
+function CartaoNps({ resumo, params }: { resumo: Resumo; params: URLSearchParams }) {
   return (
     // o cartão tem a altura dos dois ao lado: o conteúdo fica no meio dele, sem um vazio embaixo
     <Bloco titulo="NPS do período" nivel={3} ajuda={ajuda('nps')} className="flex flex-col">
       <div className="@container flex flex-1 flex-col justify-center">
-        <div className="grid gap-x-8 gap-y-5 @xl:grid-cols-[auto_minmax(0,1fr)] @xl:items-center">
-          <div>
-            {/* a nota aparece sempre ao lado do tamanho da amostra */}
-            <p className="flex flex-wrap items-baseline gap-x-3">
-              <span className="numeros text-6xl font-bold tracking-tight">
-                {npsComSinal(resumo.nps ?? 0)}
-              </span>
-              <span className="text-lg text-muted-foreground">em {respostas(resumo.total)}</span>
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">De −100 a +100</p>
+        {resumo.total === 0 ? (
+          <p className="text-lg text-muted-foreground">Ninguém chegou à nota de 0 a 10 neste período.</p>
+        ) : (
+          <div className="grid gap-x-8 gap-y-5 @xl:grid-cols-[auto_minmax(0,1fr)] @xl:items-center">
+            <div>
+              {/* a nota aparece sempre ao lado do tamanho da amostra: quem deu a nota de 0 a 10 */}
+              <p className="flex flex-wrap items-baseline gap-x-3">
+                <span className="numeros text-6xl font-bold tracking-tight">
+                  {npsComSinal(resumo.nps ?? 0)}
+                </span>
+                <span className="text-lg text-muted-foreground">em {notas(resumo.total)}</span>
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">De −100 a +100</p>
+            </div>
+            <Composicao resumo={resumo} />
           </div>
-          <Composicao resumo={resumo} />
-        </div>
-        {resumo.total < AMOSTRA_PEQUENA && (
+        )}
+        {resumo.total > 0 && resumo.total < AMOSTRA_PEQUENA && (
           <p className="mt-4 flex items-start gap-1.5 rounded-md border border-aviso-borda bg-aviso-fundo px-2.5 py-1.5 text-sm text-aviso">
             <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
-            Poucas respostas: com menos de {AMOSTRA_PEQUENA}, a nota muda muito a cada avaliação.
+            Poucas notas de 0 a 10: com menos de {AMOSTRA_PEQUENA}, o NPS muda muito a cada avaliação.
           </p>
         )}
+        <Interrompidas resumo={resumo} params={params} />
       </div>
     </Bloco>
   )
@@ -191,10 +225,13 @@ function CartaoMedia({ resumo }: { resumo: Resumo }) {
   )
 }
 
-/** Leva à lista de respostas com os mesmos filtros da tela e só a classificação pedida. */
-function linkDasRespostas(params: URLSearchParams, classificacao: Classificacao) {
+/** Leva à lista de respostas com os mesmos filtros da tela e só a classificação ou a situação pedida. */
+function linkDasRespostas(
+  params: URLSearchParams,
+  pedido: { classificacao: Classificacao } | { situacao: 'interrompidas' },
+) {
   const filtros = new URLSearchParams(params)
-  filtros.set('classificacao', classificacao)
+  for (const [chave, valor] of Object.entries(pedido)) filtros.set(chave, valor)
   return `/painel/respostas?${filtros}`
 }
 
@@ -205,7 +242,7 @@ function CartaoNotasBaixas({ resumo, params }: { resumo: Resumo; params: URLSear
       <p className="flex flex-wrap items-baseline gap-x-2">
         <span className="numeros text-4xl font-bold">{numero(resumo.notasBaixas)}</span>
         <span className="text-muted-foreground">
-          {percentual(resumo.notasBaixas, resumo.total)}% das respostas
+          {percentual(resumo.notasBaixas, avaliacoes(resumo))}% das avaliações
         </span>
       </p>
       <p className="mt-1 text-sm">
@@ -214,11 +251,11 @@ function CartaoNotasBaixas({ resumo, params }: { resumo: Resumo; params: URLSear
       </p>
       {veRespostas && resumo.notasBaixas > 0 && (
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <Link to={linkDasRespostas(params, 'BAIXA')} className={classeDoLink}>
+          <Link to={linkDasRespostas(params, { classificacao: 'BAIXA' })} className={classeDoLink}>
             Ver as baixas
           </Link>
           {resumo.baixissimas > 0 && (
-            <Link to={linkDasRespostas(params, 'BAIXISSIMA')} className={classeDoLink}>
+            <Link to={linkDasRespostas(params, { classificacao: 'BAIXISSIMA' })} className={classeDoLink}>
               Ver as baixíssimas
             </Link>
           )}
@@ -230,7 +267,8 @@ function CartaoNotasBaixas({ resumo, params }: { resumo: Resumo; params: URLSear
 
 /**
  * Os números principais do período, com o NPS em destaque e, ao lado, a média da escala e as notas baixas. Os
- * três vêm da mesma leitura (o resumo).
+ * três vêm da mesma leitura (o resumo). O NPS conta só quem chegou à nota de 0 a 10; a média e as notas baixas,
+ * todas as avaliações, também as que pararam antes.
  */
 export function VisaoGeral({ filtros, params }: { filtros: FiltrosDashboard; params: URLSearchParams }) {
   const consulta = useQuery({
@@ -239,7 +277,7 @@ export function VisaoGeral({ filtros, params }: { filtros: FiltrosDashboard; par
     ...leitura,
   })
   const resumo = consulta.data
-  if (!resumo || resumo.total === 0) {
+  if (!resumo || avaliacoes(resumo) === 0) {
     return (
       <Bloco>
         <Consulta consulta={consulta} altura="h-52">
@@ -259,7 +297,7 @@ export function VisaoGeral({ filtros, params }: { filtros: FiltrosDashboard; par
         consulta.isPlaceholderData && 'opacity-60',
       )}
     >
-      <CartaoNps resumo={resumo} />
+      <CartaoNps resumo={resumo} params={params} />
       <div className="grid gap-5 @2xl:grid-cols-2 @4xl:grid-cols-1">
         <CartaoMedia resumo={resumo} />
         <CartaoNotasBaixas resumo={resumo} params={params} />
@@ -303,7 +341,7 @@ export function NpsPorSetor({
       <Consulta
         consulta={consulta}
         vazio={(dados) => dados.length === 0}
-        textoVazio="Nenhum setor recebeu respostas neste período."
+        textoVazio="Nenhum setor recebeu notas de 0 a 10 neste período."
       >
         {(setores) => {
           const minimo = setores.some((s) => (s.nps ?? 0) < 0) ? -100 : 0
@@ -323,7 +361,7 @@ export function NpsPorSetor({
                     </span>
                     <span className="numeros text-right whitespace-nowrap">
                       <strong className="text-base">{s.nps === null ? '–' : npsComSinal(s.nps)}</strong>{' '}
-                      <span className="text-sm text-muted-foreground">em {respostas(s.total)}</span>
+                      <span className="text-sm text-muted-foreground">em {notasCurtas(s.total)}</span>
                     </span>
                   </button>
                 </li>
@@ -361,7 +399,7 @@ export function Evolucao({ filtros }: { filtros: FiltrosDashboard }) {
       titulo="Evolução do NPS"
       nivel={3}
       ajuda={ajuda('evolucao')}
-      descricao="A linha mostra a nota; as colunas, quantas respostas cada período teve."
+      descricao="A linha mostra o NPS; as colunas, quantas notas de 0 a 10 cada período teve."
       lateral={
         <Chips
           rotulo="Agrupar a evolução"
@@ -375,7 +413,7 @@ export function Evolucao({ filtros }: { filtros: FiltrosDashboard }) {
         consulta={consulta}
         altura="h-72"
         vazio={(dados) => dados.every((p) => p.total === 0)}
-        textoVazio="Nenhuma resposta neste período."
+        textoVazio="Ninguém deu a nota de 0 a 10 neste período."
       >
         {(pontos) => (
           <>
@@ -395,7 +433,7 @@ export function Evolucao({ filtros }: { filtros: FiltrosDashboard }) {
                     <tr>
                       <th className="py-1 pr-4 font-medium">Período</th>
                       <th className="py-1 pr-4 font-medium">NPS</th>
-                      <th className="py-1 font-medium">Respostas</th>
+                      <th className="py-1 font-medium">Notas de 0 a 10</th>
                     </tr>
                   </thead>
                   <tbody>

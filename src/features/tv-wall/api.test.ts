@@ -81,4 +81,21 @@ describe('gestão das telas na API', () => {
     await expect(tv.alterarStatusTela(3, false)).resolves.toBeUndefined()
     await falsa.conferirChamada('PATCH /api/v1/tv-telas/3/status', { ativa: false })
   })
+
+  it('exclui a tela pelo ID, com o 204 da API e sem corpo', async () => {
+    falsa.rotas.set('DELETE /api/v1/tv-telas/3', semConteudo)
+    await expect(tv.excluirTela(3)).resolves.toBeUndefined()
+    await falsa.conferirChamada('DELETE /api/v1/tv-telas/3')
+  })
+
+  it('a tela que já foi excluída chega com o 404 e a mensagem da API', async () => {
+    falsa.rotas.set('DELETE /api/v1/tv-telas/3', () =>
+      erroDaApi(404, 'NAO_ENCONTRADO', 'Tela não encontrada.'),
+    )
+    await expect(tv.excluirTela(3)).rejects.toMatchObject({
+      status: 404,
+      codigo: 'NAO_ENCONTRADO',
+      message: 'Tela não encontrada.',
+    })
+  })
 })

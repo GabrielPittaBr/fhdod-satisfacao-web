@@ -3,7 +3,7 @@
 // e que o navegador manda sozinho às rotas de /api/v1/auth.
 import { api, pedir, pedirArquivo, type Resultado } from '@/lib/api/cliente'
 import { ErroApi } from '@/lib/api/erro'
-import type { Sessao } from '@/lib/api/tipos'
+import type { ContaDeDemonstracao, CorpoDe, Perfil, Sessao } from '@/lib/api/tipos'
 import { queryClient } from '@/lib/query-client'
 import { useSessao } from '@/stores/sessao'
 
@@ -82,6 +82,28 @@ export async function entrar(email: string, senha: string): Promise<Sessao> {
   return sessao
 }
 
+/**
+ * GET /auth/demonstracao: as contas em que se entra sem a senha, uma por perfil. Só a demonstração pública tem a
+ * entrada ligada; nos outros servidores a API responde 404, e aqui isso vira `null`: o login fica só com o
+ * formulário.
+ */
+export async function buscarContasDeDemonstracao(): Promise<ContaDeDemonstracao[] | null> {
+  try {
+    return (await pedir(api.GET('/api/v1/auth/demonstracao'))).data
+  } catch (erro) {
+    if (erro instanceof ErroApi && erro.status === 404) return null
+    throw erro
+  }
+}
+
+/** POST /auth/demonstracao + GET /auth/me: entra na conta de demonstração do perfil, sem a senha. */
+export async function entrarNaDemonstracao(perfil: Perfil): Promise<Sessao> {
+  const { data } = await pedir(api.POST('/api/v1/auth/demonstracao', { body: { perfil } }))
+  const sessao = await buscarSessao(data.tokenAcesso)
+  useSessao.getState().definir(data.tokenAcesso, sessao)
+  return sessao
+}
+
 /** Ao recarregar a página: POST /auth/refresh + GET /auth/me. Devolve null se não há sessão. */
 export async function recuperarSessao(): Promise<Sessao | null> {
   try {
@@ -95,7 +117,10 @@ export async function recuperarSessao(): Promise<Sessao | null> {
   }
 }
 
-/** POST /auth/logout: encerra todas as sessões da pessoa e apaga o cookie. Sair nunca falha para quem clicou. */
+/**
+ * POST /auth/logout: encerra todas as sessões da pessoa e apaga o cookie (na demonstração pública, a API encerra
+ * só a desta aba, porque a conta é de todos que testam). Sair nunca falha para quem clicou.
+ */
 export async function sair() {
   const { token } = useSessao.getState()
   try {
@@ -107,8 +132,11 @@ export async function sair() {
   }
 }
 
-/** PATCH /auth/senha e, depois, o /auth/me de novo: o `trocarSenha` volta falso. */
-export async function trocarSenha(corpo: { senhaAtual: string; novaSenha: string }) {
+/**
+ * PATCH /auth/senha e, depois, o /auth/me de novo: o `trocarSenha` volta falso. No primeiro acesso, o corpo vai
+ * sem `senhaAtual`: a API aceita enquanto a conta está com a senha provisória.
+ */
+export async function trocarSenha(corpo: CorpoDe<'/api/v1/auth/senha', 'patch'>) {
   await pedirComToken((headers) => api.PATCH('/api/v1/auth/senha', { headers, body: corpo }))
   const sessao = await comToken(buscarSessao)
   useSessao.getState().definir(useSessao.getState().token ?? '', sessao)

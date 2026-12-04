@@ -49,6 +49,8 @@ export type Usuario = Contrato['Usuario']
 
 /** Quem está logado, o que o perfil permite e quais setores enxerga (`setores` vazio com `todosSetores`). */
 export type Sessao = Contrato['Sessao']
+/** Uma conta da entrada de demonstração, em que se entra sem a senha (só na demonstração pública). */
+export type ContaDeDemonstracao = Contrato['ContaDeDemonstracao']
 
 // ---------- Pesquisa pública: do contrato gerado ----------
 
@@ -57,8 +59,13 @@ export type PesquisaPublica = Contrato['PesquisaPublica']
 export type ItemEnvio = Contrato['ItemEnvio']
 /** `site` é o campo isca: invisível para pessoas e sempre vazio quando quem envia é uma delas. */
 export type EnvioResposta = Contrato['EnvioResposta']
+/** A avaliação criada (na primeira resposta ou com a nota), com o token que grava as próximas respostas. */
 export type RespostaCriada = Contrato['RespostaCriada']
+/** O que a API devolve ao gravar uma resposta ou a nota pelo token: o token continua o mesmo. */
+export type AvaliacaoGravada = Contrato['AvaliacaoGravada']
 export type Complemento = Contrato['Complemento']
+/** As frases prontas do comentário no fim da pesquisa, uma lista para cada tipo, escolhidas para o setor. */
+export type SugestoesDoComentario = Contrato['SugestoesDoComentario']
 
 /** A pesquisa geral (`/avaliar`): os setores ativos, em ordem alfabética, cada um com as suas perguntas. */
 export type PesquisaGeral = Contrato['PesquisaGeral']
@@ -89,9 +96,56 @@ export type FiltrosRespostas = ConsultaDe<'/api/v1/respostas'>
 export type RespostaResumo = Contrato['RespostaResumo']
 /** A `classificacao` vem pronta da API, só nas notas de 1 a 5. */
 export type ItemResposta = Contrato['ItemResposta']
-/** O telefone do `contato` vem mascarado; o número completo, só no "Revelar telefone". */
+/**
+ * O telefone do `contato` vem mascarado; o número completo, só no "Revelar telefone". A `equipe` diz quem estava
+ * no plantão do atendimento, pela escala importada.
+ */
 export type RespostaDetalhe = Contrato['RespostaDetalhe']
 export type PedidoRetorno = Contrato['PedidoRetorno']
+
+// ---------- Escalas: do contrato gerado ----------
+
+/**
+ * Uma importação da planilha de escala: semanal, que se repete a partir de `vigenteDesde`, ou com datas, que vale
+ * só nos dias dela. O rascunho é a prévia que ainda não foi confirmada e não vale para nada.
+ */
+export type Escala = Contrato['Escala']
+export type TipoEscala = Contrato['TipoEscala']
+export type StatusEscala = Contrato['StatusEscala']
+/** O que a planilha vai mudar, antes de mudar: os plantões, as propostas, os profissionais e os problemas. */
+export type PreviaDaEscala = Contrato['PreviaDaEscala']
+/** Ajustar o horário de um turno ou criar um turno; aplicada se a confirmação não disser o contrário. */
+export type PropostaDeTurno = Contrato['PropostaDeTurno']
+/** Um setor da planilha que o sistema não tem: criar, juntar a um setor que existe ou deixar de fora. */
+export type PropostaDeSetor = Contrato['PropostaDeSetor']
+/** Um setor ativo que não aparece na planilha: pode ser desativado, e o padrão é manter. */
+export type SetorForaDaPlanilha = Contrato['SetorForaDaPlanilha']
+/** Uma linha que fica de fora, com o que corrigir na planilha. */
+export type ProblemaDaLinha = Contrato['ProblemaDaLinha']
+/** Um aviso que não deixa nada de fora; `linha` é `null` no aviso geral. */
+export type AvisoDaEscala = Contrato['AvisoDaEscala']
+/** As escolhas da prévia, pela chave de cada proposta, e a data de início da escala semanal. */
+export type ConfirmacaoDaEscala = CorpoDe<'/api/v1/escalas/{id}/confirmar', 'post'>
+/** A escala gravada, com as linhas que ficaram de fora e quantas avaliações ela ligou. */
+export type EscalaConfirmada = Contrato['EscalaConfirmada']
+/** Quem estava no plantão do atendimento: a equipe, nunca um profissional sozinho. `null` sem escala no dia. */
+export type EquipeDoPlantao = Contrato['EquipeDoPlantao']
+
+// ---------- Registro de ações: do contrato gerado ----------
+
+/** O que aconteceu. Cada ação tem o seu nome em `ROTULO_ACAO`, de `src/lib/rotulos.ts`. */
+export type AcaoDaAuditoria = Contrato['AcaoDaAuditoria']
+/** O campo que uma ação mudou. Cada campo tem o seu nome em `ROTULO_CAMPO`, de `src/lib/rotulos.ts`. */
+export type CampoDaMudanca = Contrato['CampoDaMudanca']
+/** Uma linha do registro: quem fez, o quê, sobre o quê, o que mudou e quando. O `ip` só vem para o Super Admin. */
+export type AcaoRegistrada = Contrato['AcaoRegistrada']
+/** Um campo com o antes e o depois; numa criação, o `antes` é `null`. */
+export type MudancaDaAcao = Contrato['MudancaDaAcao']
+export type ValorDaMudanca = Contrato['ValorDaMudanca']
+/** Quem aparece no registro, para o filtro "Quem fez". */
+export type PessoaDaAuditoria = Contrato['PessoaDaAuditoria']
+/** O período (dias de Brasília), quem fez, a ação, o setor e a página. */
+export type FiltrosAuditoria = ConsultaDe<'/api/v1/auditoria'>
 
 // ---------- TV Wall: do contrato gerado ----------
 

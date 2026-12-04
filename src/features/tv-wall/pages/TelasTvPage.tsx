@@ -1,11 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
-import { CircleQuestionMark, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { CircleQuestionMark, Plus, Trash2 } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { z } from 'zod'
-import { CampoCopiavel, DialogoFormulario } from '@/components/crud'
+import { CampoCopiavel, Confirmacao, DialogoFormulario } from '@/components/crud'
 import { CampoTexto, ErroDoFormulario } from '@/components/formulario'
 import { Bloco, Consulta, Pagina } from '@/components/layout/Pagina'
 import { Button } from '@/components/ui/button'
@@ -20,7 +20,9 @@ import {
 import { dataHora } from '@/lib/format'
 import { aplicarErroDaApi, useSalvar } from '@/lib/salvar'
 import { cn } from '@/lib/utils'
-import { alterarStatusTela, criarTela, listarTelas } from '../api'
+import type { TelaTv } from '@/lib/api/tipos'
+import { alterarStatusTela, criarTela, excluirTela, listarTelas } from '../api'
+import { avisoDaExclusao } from '../exclusao'
 
 const esquema = z.object({ nome: z.string().trim().min(2, 'Informe onde a tela fica') })
 type Dados = z.infer<typeof esquema>
@@ -73,11 +75,19 @@ export default function TelasTvPage() {
     recarregar: ['tv-telas'],
     sucesso: 'Situação da tela atualizada',
   })
+  const [excluindo, setExcluindo] = useState<TelaTv | null>(null)
+  // o "Excluir" que abriu a confirmação some junto com a tela: o foco vai para o "Nova tela", e não se perde
+  const novaTela = useRef<HTMLButtonElement>(null)
+  const exclusao = useSalvar((tela: TelaTv) => excluirTela(tela.id), {
+    recarregar: ['tv-telas'],
+    sucesso: 'Tela excluída',
+  })
+  const aviso = excluindo ? avisoDaExclusao(excluindo) : null
 
   return (
     <Pagina
       titulo="Telas de TV"
-      descricao="A TV mostra só números gerais: nunca comentários, reclamações ou telefones. Quem tem o link abre a tela sem senha, então desative a tela se o link vazar."
+      descricao="A TV mostra só números gerais: nunca comentários, reclamações ou telefones. Quem tem o link abre a tela sem senha: se o link vazar, exclua a tela. Desativar só pausa a tela, e o mesmo link volta a abrir quando ela é ativada de novo."
       acoes={
         <>
           {/* à vista para quem já fechou a janela do link: o passo a passo fica na Ajuda */}
@@ -87,7 +97,7 @@ export default function TelasTvPage() {
               Como colocar na TV
             </Link>
           </Button>
-          <Button onClick={() => setCriando(true)}>
+          <Button ref={novaTela} onClick={() => setCriando(true)}>
             <Plus aria-hidden />
             Nova tela
           </Button>
@@ -129,19 +139,41 @@ export default function TelasTvPage() {
                         : 'Ainda não foi aberta em nenhuma TV.'}
                     </p>
                   </div>
-                  <Button
-                    variant="outline"
-                    disabled={status.isPending}
-                    onClick={() => status.mutate({ id: tela.id, ativa: !tela.ativa })}
-                  >
-                    {tela.ativa ? 'Desativar' : 'Ativar de novo'}
-                  </Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      disabled={status.isPending || exclusao.isPending}
+                      onClick={() => status.mutate({ id: tela.id, ativa: !tela.ativa })}
+                    >
+                      {tela.ativa ? 'Desativar' : 'Ativar de novo'}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      disabled={exclusao.isPending}
+                      aria-label={`Excluir a tela ${tela.nome}`}
+                      onClick={() => setExcluindo(tela)}
+                    >
+                      <Trash2 aria-hidden />
+                      Excluir
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>
           )}
         </Consulta>
       </Bloco>
+
+      <Confirmacao
+        aberta={excluindo !== null}
+        aoFechar={() => setExcluindo(null)}
+        titulo={aviso?.titulo ?? 'Excluir a tela?'}
+        descricao={aviso?.descricao ?? ''}
+        rotuloConfirmar="Excluir tela"
+        perigosa
+        focoAoConfirmar={novaTela}
+        aoConfirmar={() => excluindo && exclusao.mutate(excluindo)}
+      />
 
       {criando && <Formulario aoFechar={() => setCriando(false)} aoCriar={setCriada} />}
 
@@ -150,7 +182,8 @@ export default function TelasTvPage() {
           <DialogHeader>
             <DialogTitle>Link da tela {criada?.nome}</DialogTitle>
             <DialogDescription>
-              Copie agora: este link não aparece de novo. Se perder, desative esta tela e crie outra.
+              Copie agora: este link não aparece de novo. Se perder, exclua esta tela e crie outra. Desativar
+              só pausa a tela: o mesmo link volta a abrir quando ela é ativada de novo.
             </DialogDescription>
           </DialogHeader>
           {criada && <CampoCopiavel rotulo="Link da TV" valor={criada.link} />}

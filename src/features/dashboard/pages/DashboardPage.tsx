@@ -12,9 +12,9 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import type { Arquivo } from '@/lib/api/cliente'
 import { mensagemGeral } from '@/lib/api/erro'
 import type { FiltrosDashboard } from '@/lib/api/tipos'
+import { baixar } from '@/lib/baixar'
 import { dataCurta } from '@/lib/format'
 import { usePode } from '@/stores/sessao'
 import { AJUDA } from '../ajuda'
@@ -34,16 +34,6 @@ const EXPORTACOES = {
   },
 } as const
 type Exportacao = keyof typeof EXPORTACOES
-
-function baixar({ nome, conteudo }: Arquivo) {
-  const url = URL.createObjectURL(conteudo)
-  const link = Object.assign(document.createElement('a'), { href: url, download: nome })
-  document.body.append(link)
-  link.click()
-  link.remove()
-  // o navegador lê o arquivo depois do clique: liberado na hora, o download pode não sair em alguns navegadores
-  setTimeout(() => URL.revokeObjectURL(url), 40_000)
-}
 
 /**
  * A exportação usa os mesmos filtros da tela e só traz o que o usuário pode ver: a API gera o arquivo com o

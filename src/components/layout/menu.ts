@@ -1,8 +1,13 @@
-// O menu do painel: os itens, para que serve cada um (o texto que a Ajuda mostra) e quem vê cada item.
+// O menu do painel: os grupos, os itens de cada um, para que serve cada item (o texto que a Ajuda mostra) e quem
+// vê cada item.
 import {
   Building2,
+  CalendarDays,
   ChartColumn,
   CircleQuestionMark,
+  Clock,
+  History,
+  ListChecks,
   MessagesSquare,
   PhoneCall,
   Tags,
@@ -22,82 +27,140 @@ export interface ItemDoMenu {
   permissoes?: Permissao[]
 }
 
-// Três grupos: acompanhar os resultados, configurar a pesquisa e a ajuda, que vale para todos.
-export const MENU: ItemDoMenu[][] = [
-  [
-    {
-      para: '/painel',
-      rotulo: 'Indicadores',
-      icone: ChartColumn,
-      descricao:
-        'Os números da satisfação: o NPS, as notas por categoria e a comparação entre os setores, com filtros de período, setor, turno e canal, e a exportação.',
-      permissoes: ['dashboard:ver'],
-    },
-    {
-      para: '/painel/respostas',
-      rotulo: 'Respostas',
-      icone: MessagesSquare,
-      descricao:
-        'Cada avaliação enviada, uma por linha. Toque numa linha para ver as perguntas, as notas e o comentário.',
-      permissoes: ['respostas:ver'],
-    },
-    {
-      para: '/painel/contatos',
-      rotulo: 'Pedidos de retorno',
-      icone: PhoneCall,
-      descricao: 'As pessoas que deixaram o telefone e autorizaram o hospital a ligar.',
-      permissoes: ['contatos:ver'],
-    },
-  ],
-  [
-    {
-      para: '/painel/setores',
-      rotulo: 'Setores e perguntas',
-      icone: Building2,
-      descricao:
-        'Os setores avaliados, as perguntas da pesquisa de cada um e os links e QR Codes para imprimir.',
-      permissoes: ['setores:gerenciar', 'perguntas:gerenciar'],
-    },
-    {
-      para: '/painel/cadastros',
-      rotulo: 'Categorias e turnos',
-      icone: Tags,
-      descricao:
-        'As etapas do atendimento (como Recepção e Enfermagem), que comparam os setores, e os turnos que o paciente escolhe na pesquisa.',
-      permissoes: ['categorias:gerenciar', 'turnos:gerenciar'],
-    },
-    {
-      para: '/painel/usuarios',
-      rotulo: 'Usuários',
-      icone: Users,
-      descricao:
-        'Quem entra no painel, com o perfil e os setores de cada pessoa. Aqui também se redefine a senha.',
-      permissoes: ['usuarios:gerenciar'],
-    },
-    {
-      para: '/painel/tv',
-      rotulo: 'Telas de TV',
-      icone: Tv,
-      descricao: 'As TVs da recepção e dos corredores: o link de cada uma e o último acesso.',
-      permissoes: ['tvwall:gerenciar'],
-    },
-  ],
-  [
-    {
-      para: '/painel/ajuda',
-      rotulo: 'Ajuda',
-      icone: CircleQuestionMark,
-      descricao: 'Esta página: como usar o painel, o que significa cada número e com quem falar.',
-    },
-  ],
+export interface GrupoDoMenu {
+  /** o que os itens têm em comum; sem título, só a Ajuda, que fica no fim e vale para todos */
+  titulo?: string
+  itens: ItemDoMenu[]
+}
+
+/**
+ * Os grupos, na ordem do menu: acompanhar os resultados, configurar a pesquisa, administrar o sistema e a Ajuda.
+ * Item novo entra no grupo do assunto dele, com a `descricao` que a Ajuda mostra.
+ */
+export const MENU: GrupoDoMenu[] = [
+  {
+    titulo: 'Resultados',
+    itens: [
+      {
+        para: '/painel',
+        rotulo: 'Indicadores',
+        icone: ChartColumn,
+        descricao:
+          'Os números da satisfação: o NPS, as notas por categoria e a comparação entre os setores, com filtros de período, setor, turno e canal, e a exportação.',
+        permissoes: ['dashboard:ver'],
+      },
+      {
+        para: '/painel/respostas',
+        rotulo: 'Respostas',
+        icone: MessagesSquare,
+        descricao:
+          'Cada avaliação enviada, num cartão. Toque num cartão para ver as perguntas, as notas e o comentário.',
+        permissoes: ['respostas:ver'],
+      },
+      {
+        para: '/painel/contatos',
+        rotulo: 'Pedidos de retorno',
+        icone: PhoneCall,
+        descricao: 'As pessoas que deixaram o telefone e autorizaram o hospital a ligar.',
+        permissoes: ['contatos:ver'],
+      },
+    ],
+  },
+  {
+    titulo: 'Pesquisa',
+    itens: [
+      {
+        para: '/painel/setores',
+        rotulo: 'Setores',
+        icone: Building2,
+        descricao:
+          'Os setores avaliados, com o endereço da pesquisa de cada um, os links e QR Codes para imprimir e o link geral, em que a pessoa escolhe os setores.',
+        permissoes: ['setores:gerenciar'],
+      },
+      {
+        para: '/painel/perguntas',
+        rotulo: 'Perguntas',
+        icone: ListChecks,
+        descricao:
+          'As perguntas da pesquisa de cada setor: escolha o setor no topo e cuide da ordem, da prévia no celular e do QR Code dele.',
+        permissoes: ['perguntas:gerenciar'],
+      },
+      {
+        para: '/painel/categorias',
+        rotulo: 'Categorias',
+        icone: Tags,
+        descricao:
+          'As etapas do atendimento, como Recepção e Enfermagem. Cada pergunta tem a sua, e é por elas que os indicadores comparam os setores.',
+        permissoes: ['categorias:gerenciar'],
+      },
+      {
+        para: '/painel/turnos',
+        rotulo: 'Turnos',
+        icone: Clock,
+        descricao:
+          'Os turnos do atendimento, como Manhã e Noite, com os horários: o paciente escolhe o seu na pesquisa, e o totem escolhe sozinho pela hora.',
+        permissoes: ['turnos:gerenciar'],
+      },
+    ],
+  },
+  {
+    titulo: 'Administração',
+    itens: [
+      {
+        para: '/painel/usuarios',
+        rotulo: 'Usuários',
+        icone: Users,
+        descricao:
+          'Quem entra no painel, com o perfil e os setores de cada pessoa. Aqui também se redefine a senha.',
+        permissoes: ['usuarios:gerenciar'],
+      },
+      {
+        para: '/painel/escalas',
+        rotulo: 'Escalas',
+        icone: CalendarDays,
+        descricao:
+          'A planilha de escala do hospital, com quem trabalha em cada setor, dia e turno. Com ela, o detalhe de cada avaliação mostra a equipe que estava no plantão.',
+        permissoes: ['escalas:gerenciar'],
+      },
+      {
+        para: '/painel/tv',
+        rotulo: 'Telas de TV',
+        icone: Tv,
+        descricao: 'As TVs da recepção e dos corredores: o link de cada uma e o último acesso.',
+        permissoes: ['tvwall:gerenciar'],
+      },
+      {
+        para: '/painel/auditoria',
+        rotulo: 'Registro de ações',
+        icone: History,
+        descricao:
+          'Quem fez o quê no painel e quando: as entradas, as mudanças nos cadastros e nas perguntas, as exportações e os telefones revelados.',
+        permissoes: ['auditoria:ver'],
+      },
+    ],
+  },
+  {
+    itens: [
+      {
+        para: '/painel/ajuda',
+        rotulo: 'Ajuda',
+        icone: CircleQuestionMark,
+        descricao: 'Esta página: como usar o painel, o que significa cada número e com quem falar.',
+      },
+    ],
+  },
 ]
 
 /**
  * Os grupos do menu com só os itens que a pessoa pode abrir, pela lista de permissões do /auth/me (basta uma
- * delas), nunca pelo nome do perfil. A Ajuda não exige permissão: aparece para todos, no fim.
+ * delas), nunca pelo nome do perfil. O grupo que fica sem nenhum item não aparece. A Ajuda não exige permissão:
+ * aparece para todos, no fim.
  */
-export function gruposDoMenu(permissoes: readonly Permissao[]): ItemDoMenu[][] {
-  return MENU.map((grupo) =>
-    grupo.filter((item) => !item.permissoes || item.permissoes.some((p) => permissoes.includes(p))),
-  ).filter((grupo) => grupo.length > 0)
+export function gruposDoMenu(permissoes: readonly Permissao[]): GrupoDoMenu[] {
+  return MENU.map((grupo) => ({
+    ...grupo,
+    itens: grupo.itens.filter(
+      (item) => !item.permissoes || item.permissoes.some((p) => permissoes.includes(p)),
+    ),
+  })).filter((grupo) => grupo.itens.length > 0)
 }

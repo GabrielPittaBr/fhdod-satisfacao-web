@@ -100,7 +100,7 @@ export interface paths {
         put?: never;
         /**
          * Entra com e-mail e senha
-         * @description Devolve o token de acesso no corpo e grava o refresh no cookie. Cada login com sucesso vai para a auditoria. Depois de 5 tentativas erradas em 15 minutos para o mesmo IP e e-mail, a próxima recebe 429, mesmo com a senha certa, até a janela acabar; o `Retry-After` diz quantos segundos faltam.
+         * @description Devolve o token de acesso no corpo e grava o refresh no cookie; com a senha provisória, a sessão dura 30 minutos, só para criar a senha. Cada login com sucesso vai para a auditoria. Depois de 5 tentativas erradas em 15 minutos para o mesmo IP e e-mail, a próxima recebe 429, mesmo com a senha certa, até a janela acabar; o `Retry-After` diz quantos segundos faltam.
          */
         post: {
             parameters: {
@@ -200,6 +200,240 @@ export interface paths {
                          *       "erro": {
                          *         "codigo": "LIMITE_ATINGIDO",
                          *         "mensagem": "Muitas tentativas. Espere 15 minutos e tente de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/demonstracao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contas da entrada de demonstração
+         * @description Só na demonstração pública, com o DEMO_LOGIN_ENABLED ligado: as contas em que se entra sem a senha, uma por perfil, na ordem dos perfis, para o login mostrar um botão para cada. Só vêm as que existem, estão ativas e têm o perfil do botão; a lista pode vir vazia, sem os dados de demonstração. Desligada, 404.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description As contas de demonstração. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": [
+                         *         {
+                         *           "perfil": "SUPER_ADMIN",
+                         *           "nome": "Paulo Klein",
+                         *           "email": "admin@fhdod.example",
+                         *           "setores": []
+                         *         },
+                         *         {
+                         *           "perfil": "GESTOR",
+                         *           "nome": "Marta Schneider",
+                         *           "email": "marta@fhdod.example",
+                         *           "setores": [
+                         *             {
+                         *               "id": 2,
+                         *               "nome": "Internação"
+                         *             },
+                         *             {
+                         *               "id": 1,
+                         *               "nome": "Pronto Atendimento"
+                         *             }
+                         *           ]
+                         *         }
+                         *       ]
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["ContaDeDemonstracao"][];
+                        };
+                    };
+                };
+                /** @description `NAO_ENCONTRADO`: a entrada de demonstração não está ligada no servidor (DEMO_LOGIN_ENABLED). */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_ENCONTRADO",
+                         *         "mensagem": "A entrada de demonstração não está ligada neste servidor.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Entra numa conta de demonstração, sem a senha
+         * @description Só na demonstração pública, com o DEMO_LOGIN_ENABLED ligado: entra na conta de demonstração do perfil e abre a sessão como o login, com o token de acesso no corpo, o refresh no cookie e a linha `login` na auditoria. Com a entrada ligada, as contas de demonstração não mudam (409 na edição, nos setores, na situação, na senha redefinida e na troca da senha), e sair encerra só a sessão de quem saiu. Até 100 entradas a cada 15 minutos por IP; a seguinte recebe 429.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description O perfil da conta de demonstração em que a pessoa entra.
+                         * @enum {string}
+                         */
+                        perfil: "SUPER_ADMIN" | "GESTOR" | "OUVIDORIA" | "VISUALIZADOR";
+                    };
+                };
+            };
+            responses: {
+                /** @description Entrou na conta de demonstração. */
+                200: {
+                    headers: {
+                        /** @description O refresh token novo, no cookie `refresh_token`. O banco guarda só o hash dele. */
+                        "Set-Cookie"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "tokenAcesso": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.assinatura"
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: {
+                                /** @description JWT de 15 minutos. O front o guarda só em memória e o envia em `Authorization: Bearer <token>`. */
+                                tokenAcesso: string;
+                            };
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: dados inválidos, com um item em `detalhes` para cada campo errado. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "perfil",
+                         *             "mensagem": "Escolha um perfil"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_ENCONTRADO`: a entrada de demonstração não está ligada, ou a conta do perfil não está disponível (não existe, foi desativada, mudou de perfil ou está com a senha provisória). */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_ENCONTRADO",
+                         *         "mensagem": "A conta de demonstração deste perfil não está disponível. Carregue os dados de demonstração de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `LIMITE_ATINGIDO`: limite de requisições atingido. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "LIMITE_ATINGIDO",
+                         *         "mensagem": "Muitas entradas de demonstração desta rede. Espere alguns minutos e tente de novo.",
                          *         "detalhes": [],
                          *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
                          *       }
@@ -337,7 +571,7 @@ export interface paths {
         put?: never;
         /**
          * Sai e encerra todas as sessões
-         * @description Revoga todos os refresh tokens da pessoa e apaga o cookie. A pessoa é a do token de acesso ou, se ele já venceu, a do cookie de refresh. Responde 204 mesmo sem sessão válida.
+         * @description Revoga todos os refresh tokens da pessoa e apaga o cookie. A pessoa é a do token de acesso ou, se ele já venceu, a do cookie de refresh. Responde 204 mesmo sem sessão válida. Com a entrada de demonstração ligada, a conta de demonstração encerra só a sessão do cookie, porque a mesma conta está aberta para todos que testam o perfil.
          */
         post: {
             parameters: {
@@ -505,7 +739,7 @@ export interface paths {
         head?: never;
         /**
          * Troca a própria senha
-         * @description Obrigatória no primeiro acesso, com a senha provisória. Encerra as outras sessões e grava um refresh novo no cookie, para quem trocou continuar logado. Senha atual errada volta em `senhaAtual`, e senha nova fora da regra, em `novaSenha`.
+         * @description Obrigatória no primeiro acesso, com a senha provisória. Enquanto a conta está com a senha provisória (`trocarSenha: true`), o `senhaAtual` pode faltar: a pessoa acabou de digitá-la no login, e a sessão aberta com ela dura 30 minutos, sem a renovação esticar o prazo. Nas outras contas, o `senhaAtual` é obrigatório. Encerra as outras sessões e grava um refresh novo, de duração normal, no cookie, para quem trocou continuar logado. Senha atual errada ou faltando volta em `senhaAtual`, e senha nova fora da regra ou igual à gravada, em `novaSenha`.
          */
         patch: {
             parameters: {
@@ -517,9 +751,9 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        /** @description A senha de agora; no primeiro acesso, a provisória. */
-                        senhaAtual: string;
-                        /** @description Pelo menos 10 caracteres, com letras e números, e diferente da atual. */
+                        /** @description A senha de agora. Pode faltar só enquanto a conta está com a senha provisória (`trocarSenha: true` no `/auth/me`), no primeiro acesso ou depois de "Redefinir senha": a pessoa acabou de digitá-la no login. Se vier, é conferida. Nas outras contas é obrigatória. */
+                        senhaAtual?: string;
+                        /** @description Pelo menos 10 caracteres, com letras e números, e diferente da atual. A API a confere contra a senha gravada, também quando a senha atual não vem. */
                         novaSenha: string;
                     };
                 };
@@ -534,7 +768,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description `VALIDACAO`: senha atual errada (em `senhaAtual`) ou senha nova fora da regra ou igual à atual (em `novaSenha`). */
+                /** @description `VALIDACAO`: senha atual errada, ou faltando numa conta sem a senha provisória (em `senhaAtual`), ou senha nova fora da regra ou igual à atual ou à provisória (em `novaSenha`). */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -577,6 +811,25 @@ export interface paths {
                         "application/json": components["schemas"]["Erro"];
                     };
                 };
+                /** @description `CONFLITO`: a conta é uma das da entrada de demonstração, com ela ligada no servidor. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "CONFLITO",
+                         *         "mensagem": "Esta é uma conta de demonstração, usada por todos que testam o sistema: ela não pode ser alterada. Para testar, crie outra conta.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
                 /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
                 500: {
                     headers: {
@@ -609,7 +862,7 @@ export interface paths {
         };
         /**
          * Abre a pesquisa do setor
-         * @description Sem login. O nome do setor, as perguntas ativas na ordem, os turnos e os textos e tempos que a tela usa, lidos das configurações.
+         * @description Sem login. O nome do setor, as perguntas ativas na ordem, os turnos e os textos e tempos que a tela usa, lidos das configurações. As sugestões de resposta vêm prontas: as do motivo, em cada pergunta de 1 a 5 (`motivo.sugestoes`), e as do comentário, por tipo, no setor (`setor.sugestoesDoComentario`).
          */
         get: {
             parameters: {
@@ -634,14 +887,35 @@ export interface paths {
                          *       "data": {
                          *         "setor": {
                          *           "nome": "Pronto Atendimento",
-                         *           "slug": "pronto-atendimento"
+                         *           "slug": "pronto-atendimento",
+                         *           "sugestoesDoComentario": {
+                         *             "ELOGIO": [
+                         *               "A equipe foi muito atenciosa",
+                         *               "O atendimento foi rápido"
+                         *             ],
+                         *             "RECLAMACAO": [
+                         *               "Esperei muito tempo",
+                         *               "Faltou informação sobre o atendimento"
+                         *             ],
+                         *             "SUGESTAO": [
+                         *               "Avisar quanto tempo falta para ser chamado"
+                         *             ],
+                         *             "OUTRO": []
+                         *           }
                          *         },
                          *         "perguntas": [
                          *           {
                          *             "id": 12,
                          *             "texto": "Como foi o atendimento na recepção?",
                          *             "tipo": "ESCALA_1_5",
-                         *             "opcoes": null
+                         *             "opcoes": null,
+                         *             "motivo": {
+                         *               "ateNota": 2,
+                         *               "sugestoes": [
+                         *                 "Esperei muito tempo",
+                         *                 "Faltou informação"
+                         *               ]
+                         *             }
                          *           },
                          *           {
                          *             "id": 13,
@@ -651,13 +925,15 @@ export interface paths {
                          *               "Sim, e entendi tudo",
                          *               "Sim, mas fiquei com dúvidas",
                          *               "Não"
-                         *             ]
+                         *             ],
+                         *             "motivo": null
                          *           },
                          *           {
                          *             "id": 14,
                          *             "texto": "O tempo de espera foi informado?",
                          *             "tipo": "SIM_NAO",
-                         *             "opcoes": null
+                         *             "opcoes": null,
+                         *             "motivo": null
                          *           }
                          *         ],
                          *         "turnos": [
@@ -775,7 +1051,7 @@ export interface paths {
         };
         /**
          * Abre a pesquisa geral
-         * @description Sem login. A pesquisa do link geral (`/avaliar`), em que a pessoa escolhe um ou mais setores e responde só as perguntas deles: os setores ativos em ordem alfabética, cada um com a descrição e as perguntas ativas na ordem, os turnos e os textos que a tela usa. Sem setores ativos, a lista vem vazia.
+         * @description Sem login. A pesquisa do link geral (`/avaliar`), em que a pessoa escolhe um ou mais setores e responde só as perguntas deles: os setores ativos em ordem alfabética, cada um com a descrição e as perguntas ativas na ordem, os turnos e os textos que a tela usa. Cada setor traz as sugestões do comentário, e cada pergunta de 1 a 5, as do motivo. Sem setores ativos, a lista vem vazia.
          */
         get: {
             parameters: {
@@ -805,9 +1081,19 @@ export interface paths {
                          *                 "id": 21,
                          *                 "texto": "Como foi a coleta do exame?",
                          *                 "tipo": "ESCALA_1_5",
-                         *                 "opcoes": null
+                         *                 "opcoes": null,
+                         *                 "motivo": {
+                         *                   "ateNota": 2,
+                         *                   "sugestoes": []
+                         *                 }
                          *               }
-                         *             ]
+                         *             ],
+                         *             "sugestoesDoComentario": {
+                         *               "ELOGIO": [],
+                         *               "RECLAMACAO": [],
+                         *               "SUGESTAO": [],
+                         *               "OUTRO": []
+                         *             }
                          *           },
                          *           {
                          *             "nome": "Pronto Atendimento",
@@ -818,7 +1104,14 @@ export interface paths {
                          *                 "id": 12,
                          *                 "texto": "Como foi o atendimento na recepção?",
                          *                 "tipo": "ESCALA_1_5",
-                         *                 "opcoes": null
+                         *                 "opcoes": null,
+                         *                 "motivo": {
+                         *                   "ateNota": 2,
+                         *                   "sugestoes": [
+                         *                     "Esperei muito tempo",
+                         *                     "Faltou informação"
+                         *                   ]
+                         *                 }
                          *               },
                          *               {
                          *                 "id": 13,
@@ -828,15 +1121,31 @@ export interface paths {
                          *                   "Sim, e entendi tudo",
                          *                   "Sim, mas fiquei com dúvidas",
                          *                   "Não"
-                         *                 ]
+                         *                 ],
+                         *                 "motivo": null
                          *               },
                          *               {
                          *                 "id": 14,
                          *                 "texto": "O tempo de espera foi informado?",
                          *                 "tipo": "SIM_NAO",
-                         *                 "opcoes": null
+                         *                 "opcoes": null,
+                         *                 "motivo": null
                          *               }
-                         *             ]
+                         *             ],
+                         *             "sugestoesDoComentario": {
+                         *               "ELOGIO": [
+                         *                 "A equipe foi muito atenciosa",
+                         *                 "O atendimento foi rápido"
+                         *               ],
+                         *               "RECLAMACAO": [
+                         *                 "Esperei muito tempo",
+                         *                 "Faltou informação sobre o atendimento"
+                         *               ],
+                         *               "SUGESTAO": [
+                         *                 "Avisar quanto tempo falta para ser chamado"
+                         *               ],
+                         *               "OUTRO": []
+                         *             }
                          *           }
                          *         ],
                          *         "turnos": [
@@ -908,8 +1217,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Envia a avaliação
-         * @description Sem login, com limite de envios por IP (os IPs do `RATE_LIMIT_ALLOWLIST`, como o do hospital, ficam fora dele). Grava a avaliação ao confirmar a nota de 0 a 10, mesmo sem nenhuma outra pergunta respondida, e devolve a classificação e o token de complemento, numa resposta sem cache. A mesma `chaveIdempotencia` enviada de novo devolve a avaliação já gravada (o mesmo `id` e a mesma `classificacao`), com um token novo, que substitui o anterior. O IP de quem envia não é gravado.
+         * Cria a avaliação na primeira resposta, ou a envia de uma vez
+         * @description Sem login, com limite de criações por IP (os IPs do `RATE_LIMIT_ALLOWLIST`, como o do hospital, ficam fora dele). Cada resposta é gravada na hora (ticket 30): a avaliação nasce na primeira resposta, com a data, o turno, o canal e a chave, e fica aberta; as próximas respostas vão pelo `PUT` do item, e a nota de 0 a 10, pelo `PUT` da nota. Se a pessoa pulou todas as perguntas, a avaliação nasce com a nota, já concluída. Devolve a classificação pelo que a avaliação tem até ali e o token da avaliação, numa resposta sem cache. A mesma `chaveIdempotencia` de novo devolve a avaliação gravada, com um token novo, que substitui o anterior. Se ela ainda não tem a nota, o envio entra: as respostas dele trocam as da mesma pergunta e, com a nota, a avaliação é concluída e as respostas que não vieram saem. É o envio com tudo de uma vez, que o front usa na nota quando uma gravação no meio falhou. Na avaliação concluída, o reenvio não muda nada. O IP de quem envia não é gravado.
          */
         post: {
             parameters: {
@@ -938,6 +1247,7 @@ export interface paths {
                          *       "data": {
                          *         "id": 845,
                          *         "classificacao": "BAIXA",
+                         *         "concluida": false,
                          *         "tokenComplemento": "kZ3pX9qT2vLm8RwYc4Nf6Hb1Jd7Ks0Ga5Ue3Oi9Py2",
                          *         "expiraEm": "2026-11-10T14:52:00.000Z"
                          *       }
@@ -948,7 +1258,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description `VALIDACAO`: um item em `detalhes` por problema: NPS fora de 0 a 10 (em `nps`), data futura (em `dataAtendimento`), turno inexistente (em `turnoId`), chave que não é UUID (em `chaveIdempotencia`), pergunta que não é uma ativa do setor ou repetida (em `itens.N`), valor errado para o tipo da pergunta (em `itens.N.valorNumero` ou `itens.N.valorTexto`) e o campo isca preenchido (em `site`). */
+                /** @description `VALIDACAO`: um item em `detalhes` por problema: NPS fora de 0 a 10 (em `nps`), nenhuma resposta e nenhuma nota (em `itens`), data futura (em `dataAtendimento`), turno inexistente (em `turnoId`), chave que não é UUID (em `chaveIdempotencia` ou `chaveDaPesquisaGeral`), pergunta que não é uma ativa do setor ou repetida (em `itens.N`), valor errado para o tipo da pergunta (em `itens.N.valorNumero` ou `itens.N.valorTexto`) e o campo isca preenchido (em `site`). */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -961,8 +1271,8 @@ export interface paths {
                          *         "mensagem": "Dados inválidos",
                          *         "detalhes": [
                          *           {
-                         *             "campo": "nps",
-                         *             "mensagem": "Obrigatório, de 0 a 10"
+                         *             "campo": "itens",
+                         *             "mensagem": "Responda pelo menos uma pergunta ou a nota de 0 a 10"
                          *           }
                          *         ],
                          *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
@@ -991,7 +1301,7 @@ export interface paths {
                         "application/json": components["schemas"]["Erro"];
                     };
                 };
-                /** @description `CONFLITO`: a chave já foi usada num envio de outro setor, ou no de uma avaliação já complementada. */
+                /** @description `CONFLITO`: a chave já foi usada numa avaliação de outro setor, ou numa avaliação já complementada. */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1010,7 +1320,7 @@ export interface paths {
                         "application/json": components["schemas"]["Erro"];
                     };
                 };
-                /** @description `LIMITE_ATINGIDO`: mais de 30 envios do mesmo IP em 15 minutos, somando os do envio de um setor e os da pesquisa geral (um envio geral conta uma vez, com qualquer número de setores). */
+                /** @description `LIMITE_ATINGIDO`: mais de 30 criações do mesmo IP em 15 minutos, somando as de um setor e as da pesquisa geral. Uma pesquisa geral conta uma vez, com qualquer número de setores: a primeira chamada com a `chaveDaPesquisaGeral` conta, e as seguintes com a mesma chave, uma por setor e o envio da nota, não. */
                 429: {
                     headers: {
                         [name: string]: unknown;
@@ -1066,8 +1376,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Envia a avaliação de um ou mais setores
-         * @description Sem login, com o mesmo limite de envios do envio de um setor. A pesquisa geral grava, ao confirmar a nota de 0 a 10, uma avaliação por setor escolhido, todas com a mesma nota, data, turno e canal; cada uma com os itens do próprio setor, a classificação pelas notas dele e um token de complemento. As avaliações entram numa transação só: com um problema em qualquer setor, nada é gravado. A resposta vem na ordem do pedido, sem cache. O comentário e o telefone vão depois, pelo complemento de uma delas. Reenviar as mesmas chaves devolve as avaliações já gravadas, com tokens novos. O IP de quem envia não é gravado.
+         * Envia a nota de 0 a 10 de um ou mais setores
+         * @description Sem login, com o mesmo limite de criações do envio de um setor. Na pesquisa geral, a avaliação de cada setor nasce na primeira resposta dele, pelo `POST /publico/setores/{slug}/respostas`, com a data, o turno e o canal da pesquisa geral. Esta rota leva a nota de 0 a 10, que vale para todos os setores escolhidos, com as respostas de cada um: conclui as avaliações que já nasceram, achadas pela chave da criação (as respostas do envio trocam as gravadas, e as que não vieram saem), e cria as dos setores sem resposta. Cada avaliação fica com os itens do próprio setor, a classificação pelas notas dele e um token novo. Tudo entra numa transação só: com um problema em qualquer setor, nada é gravado. A resposta vem na ordem do pedido, sem cache. O comentário e o telefone vão depois, pelo complemento de uma delas. Reenviar as mesmas chaves, com todas as avaliações já concluídas, as devolve como foram gravadas, com tokens novos. O IP de quem envia não é gravado.
          */
         post: {
             parameters: {
@@ -1095,6 +1405,7 @@ export interface paths {
                          *           "slug": "laboratorio",
                          *           "id": 846,
                          *           "classificacao": "NORMAL",
+                         *           "concluida": true,
                          *           "tokenComplemento": "Qm7vT1xZ8cLp3RwYk5Nd2Hf9Jb6Ks4Ga0Ue1Oi7Py3",
                          *           "expiraEm": "2026-11-10T14:52:00.000Z"
                          *         },
@@ -1102,6 +1413,7 @@ export interface paths {
                          *           "slug": "pronto-atendimento",
                          *           "id": 847,
                          *           "classificacao": "BAIXA",
+                         *           "concluida": true,
                          *           "tokenComplemento": "Vn2pR8yW5qMx1LsTc7Kd4Gh0Jf3Bz9Ea6Ui2Oo8Py5",
                          *           "expiraEm": "2026-11-10T14:52:00.000Z"
                          *         }
@@ -1137,7 +1449,7 @@ export interface paths {
                         "application/json": components["schemas"]["Erro"];
                     };
                 };
-                /** @description `CONFLITO`: só parte das chaves já foi gravada, uma chave foi usada noutro setor ou uma das avaliações já foi complementada. */
+                /** @description `CONFLITO`: só parte das avaliações já foi concluída, uma chave foi usada noutro setor ou uma das avaliações já foi complementada. */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1156,7 +1468,7 @@ export interface paths {
                         "application/json": components["schemas"]["Erro"];
                     };
                 };
-                /** @description `LIMITE_ATINGIDO`: mais de 30 envios do mesmo IP em 15 minutos, somando os do envio de um setor e os da pesquisa geral (um envio geral conta uma vez, com qualquer número de setores). */
+                /** @description `LIMITE_ATINGIDO`: mais de 30 criações do mesmo IP em 15 minutos, somando as de um setor e as da pesquisa geral. Uma pesquisa geral conta uma vez, com qualquer número de setores: a primeira chamada com a `chaveDaPesquisaGeral` conta, e as seguintes com a mesma chave, uma por setor e o envio da nota, não. */
                 429: {
                     headers: {
                         [name: string]: unknown;
@@ -1202,6 +1514,406 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/publico/respostas/{id}/itens/{perguntaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Grava a resposta de uma pergunta
+         * @description Sem login: vale o token da avaliação, no cabeçalho `X-Complemento-Token`. Grava a resposta de uma pergunta ativa do setor da avaliação, ou a troca pela nova, quando a pessoa volta e muda a resposta, com as mesmas regras de valor do envio, inclusive o motivo da nota ruim. Refaz a classificação com o que a avaliação tem e estende o prazo do token por mais 30 minutos. Sem limite por IP: só passa quem tem o token, que nasceu numa criação já contada.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description A avaliação, o `id` devolvido na criação. */
+                    id: number;
+                    /** @description Uma pergunta ativa do setor da avaliação. */
+                    perguntaId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RespostaDaPergunta"];
+                };
+            };
+            responses: {
+                /** @description Resposta gravada. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "id": 845,
+                         *         "classificacao": "BAIXA",
+                         *         "concluida": false,
+                         *         "expiraEm": "2026-11-10T14:55:00.000Z"
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["AvaliacaoGravada"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: um item em `detalhes` por problema: pergunta que não é uma ativa do setor da avaliação (em `perguntaId`), valor errado para o tipo da pergunta (em `valorNumero` ou `valorTexto`) e motivo fora da nota, vazio ou longo demais (em `motivo`). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "valorNumero",
+                         *             "mensagem": "Escolha uma nota de 1 a 5"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem o token, com o token de outra avaliação, vencido (30 minutos sem gravação) ou já usado pelo complemento. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "O prazo para responder esta avaliação terminou.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `CONFLITO`: a avaliação já tem a nota de 0 a 10: depois dela, as respostas não mudam mais. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "CONFLITO",
+                         *         "mensagem": "Esta avaliação já foi enviada. Obrigado por responder!",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Apaga a resposta de uma pergunta
+         * @description Sem login: vale o token da avaliação, no cabeçalho `X-Complemento-Token`. Apaga a resposta da pergunta, quando a pessoa volta e pula; sem resposta para apagar, nada muda. Refaz a classificação e estende o prazo do token. A avaliação que fica sem resposta nenhuma continua aberta, à espera das próximas, mas não aparece no painel enquanto estiver vazia.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description A avaliação, o `id` devolvido na criação. */
+                    id: number;
+                    /** @description Uma pergunta ativa do setor da avaliação. */
+                    perguntaId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Resposta apagada. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "id": 845,
+                         *         "classificacao": "BAIXA",
+                         *         "concluida": false,
+                         *         "expiraEm": "2026-11-10T14:55:00.000Z"
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["AvaliacaoGravada"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: dados inválidos, com um item em `detalhes` para cada campo errado. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "contato.telefone",
+                         *             "mensagem": "Telefone com DDD, só números"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem o token, com o token de outra avaliação, vencido (30 minutos sem gravação) ou já usado pelo complemento. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "O prazo para responder esta avaliação terminou.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `CONFLITO`: a avaliação já tem a nota de 0 a 10: depois dela, as respostas não mudam mais. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "CONFLITO",
+                         *         "mensagem": "Esta avaliação já foi enviada. Obrigado por responder!",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/publico/respostas/{id}/nps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Grava a nota de 0 a 10 e conclui a avaliação
+         * @description Sem login: vale o token da avaliação, no cabeçalho `X-Complemento-Token`. Grava a nota, conclui a avaliação e devolve a classificação final. Depois dela, as respostas não mudam mais, e o token, com o prazo estendido, vale para o complemento. A mesma nota de novo devolve a avaliação como está; uma nota diferente dá 409.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NotaDaAvaliacao"];
+                };
+            };
+            responses: {
+                /** @description Avaliação concluída. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "id": 845,
+                         *         "classificacao": "BAIXA",
+                         *         "concluida": true,
+                         *         "expiraEm": "2026-11-10T14:55:00.000Z"
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["AvaliacaoGravada"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: a nota não é um inteiro de 0 a 10 (em `nps`). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "nps",
+                         *             "mensagem": "Obrigatório, de 0 a 10"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem o token, com o token de outra avaliação, vencido (30 minutos sem gravação) ou já usado pelo complemento. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "O prazo para responder esta avaliação terminou.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `CONFLITO`: a avaliação já foi concluída com outra nota. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "CONFLITO",
+                         *         "mensagem": "Esta avaliação já foi enviada. Obrigado por responder!",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/publico/respostas/{id}/complemento": {
         parameters: {
             query?: never;
@@ -1213,7 +1925,7 @@ export interface paths {
         put?: never;
         /**
          * Anexa o comentário e o pedido de retorno
-         * @description Sem login: vale o token de complemento do envio, no cabeçalho `X-Complemento-Token`, uma vez só e até 30 minutos depois do envio. Anexa o comentário, o pedido de retorno ou os dois, numa chamada só: depois dela, o token não vale mais, mesmo dentro do prazo. O telefone é gravado cifrado (AES-256-GCM), com os 4 últimos dígitos em claro e a hora do consentimento, e o pedido de retorno nasce `NOVO`. Um erro de validação não gasta o token. O telefone não aparece em nenhuma resposta nem no log.
+         * @description Sem login: vale o token da avaliação, no cabeçalho `X-Complemento-Token`, uma vez só, depois da nota de 0 a 10 e até 30 minutos depois da última gravação. Anexa o comentário, o pedido de retorno ou os dois, numa chamada só: depois dela, o token não vale mais, mesmo dentro do prazo. O telefone é gravado cifrado (AES-256-GCM), com os 4 últimos dígitos em claro e a hora do consentimento, e o pedido de retorno nasce `NOVO`. Um erro de validação não gasta o token. O telefone não aparece em nenhuma resposta nem no log.
          */
         post: {
             parameters: {
@@ -1272,6 +1984,25 @@ export interface paths {
                          *       "erro": {
                          *         "codigo": "NAO_AUTENTICADO",
                          *         "mensagem": "O prazo para complementar esta avaliação terminou.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `CONFLITO`: a avaliação ainda não tem a nota de 0 a 10: o comentário e o telefone vêm depois dela. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "CONFLITO",
+                         *         "mensagem": "Responda a nota de 0 a 10 antes do comentário e do telefone.",
                          *         "detalhes": [],
                          *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
                          *       }
@@ -2852,6 +3583,10 @@ export interface paths {
                          *           "texto": "Como foi o atendimento na recepção?",
                          *           "tipo": "ESCALA_1_5",
                          *           "opcoes": null,
+                         *           "sugestoes": [
+                         *             "Esperei muito tempo",
+                         *             "Faltou informação"
+                         *           ],
                          *           "ordem": 1,
                          *           "ativa": true,
                          *           "temRespostas": true
@@ -2867,6 +3602,7 @@ export interface paths {
                          *             "Sim, mas fiquei com dúvidas",
                          *             "Não"
                          *           ],
+                         *           "sugestoes": [],
                          *           "ordem": 2,
                          *           "ativa": true,
                          *           "temRespostas": false
@@ -2878,6 +3614,7 @@ export interface paths {
                          *           "texto": "O tempo de espera foi informado?",
                          *           "tipo": "SIM_NAO",
                          *           "opcoes": null,
+                         *           "sugestoes": [],
                          *           "ordem": 3,
                          *           "ativa": false,
                          *           "temRespostas": true
@@ -3029,6 +3766,14 @@ export interface paths {
                          *     ]
                          */
                         opcoes?: string[] | null;
+                        /**
+                         * @description Só na escala de 1 a 5: as frases prontas do motivo da nota ruim, que a pesquisa mostra como botões. Até 5 frases, cada uma com até 80 caracteres, sem repetir (nem com maiúsculas diferentes); os espaços das pontas saem. A lista vazia tira as sugestões. Sem o campo, a criação fica sem sugestões e a edição mantém as que a pergunta já tem; nos outros tipos, a lista vazia ou nada.
+                         * @example [
+                         *       "Esperei muito tempo",
+                         *       "Faltou informação"
+                         *     ]
+                         */
+                        sugestoes?: string[];
                     };
                 };
             };
@@ -3052,6 +3797,7 @@ export interface paths {
                          *           "Sim, mas fiquei com dúvidas",
                          *           "Não"
                          *         ],
+                         *         "sugestoes": [],
                          *         "ordem": 4,
                          *         "ativa": true,
                          *         "temRespostas": false
@@ -3063,7 +3809,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description `VALIDACAO`: texto fora de 5 a 140 caracteres (em `texto`), categoria inexistente ou desativada (em `categoriaId`), tipo desconhecido (em `tipo`) ou opções erradas para o tipo (em `opcoes`). */
+                /** @description `VALIDACAO`: texto fora de 5 a 140 caracteres (em `texto`), categoria inexistente ou desativada (em `categoriaId`), tipo desconhecido (em `tipo`), opções erradas para o tipo (em `opcoes`) ou sugestões erradas para o tipo (em `sugestoes`). */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -3338,8 +4084,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Edita o texto, a categoria, o tipo e as opções
-         * @description Recebe a pergunta inteira, como na criação; a ordem e a situação não mudam. As respostas antigas guardam o texto que o paciente leu. Uma pergunta que já tem respostas não muda de tipo. A edição vai para a auditoria, com o antes e o depois.
+         * Edita o texto, a categoria, o tipo, as opções e as sugestões
+         * @description Recebe a pergunta inteira, como na criação; a ordem e a situação não mudam. Sem o campo `sugestoes`, ficam as que a pergunta já tem (e nenhuma, se ela deixar de ser de 1 a 5). As respostas antigas guardam o texto que o paciente leu. Uma pergunta que já tem respostas não muda de tipo. A edição vai para a auditoria, com o antes e o depois.
          */
         patch: {
             parameters: {
@@ -3373,6 +4119,14 @@ export interface paths {
                          *     ]
                          */
                         opcoes?: string[] | null;
+                        /**
+                         * @description Só na escala de 1 a 5: as frases prontas do motivo da nota ruim, que a pesquisa mostra como botões. Até 5 frases, cada uma com até 80 caracteres, sem repetir (nem com maiúsculas diferentes); os espaços das pontas saem. A lista vazia tira as sugestões. Sem o campo, a criação fica sem sugestões e a edição mantém as que a pergunta já tem; nos outros tipos, a lista vazia ou nada.
+                         * @example [
+                         *       "Esperei muito tempo",
+                         *       "Faltou informação"
+                         *     ]
+                         */
+                        sugestoes?: string[];
                     };
                 };
             };
@@ -3392,6 +4146,10 @@ export interface paths {
                          *         "texto": "Como foi o atendimento na recepção?",
                          *         "tipo": "ESCALA_1_5",
                          *         "opcoes": null,
+                         *         "sugestoes": [
+                         *           "Esperei muito tempo",
+                         *           "Faltou informação"
+                         *         ],
                          *         "ordem": 1,
                          *         "ativa": true,
                          *         "temRespostas": true
@@ -3403,7 +4161,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description `VALIDACAO`: texto fora de 5 a 140 caracteres (em `texto`), categoria inexistente ou desativada (em `categoriaId`), tipo desconhecido (em `tipo`) ou opções erradas para o tipo (em `opcoes`). */
+                /** @description `VALIDACAO`: texto fora de 5 a 140 caracteres (em `texto`), categoria inexistente ou desativada (em `categoriaId`), tipo desconhecido (em `tipo`), opções erradas para o tipo (em `opcoes`) ou sugestões erradas para o tipo (em `sugestoes`). */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -3524,6 +4282,345 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/v1/setores/{setorId}/sugestoes-do-comentario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sugestões do comentário no fim da pesquisa do setor
+         * @description As frases prontas que a pesquisa do setor oferece no comentário depois da nota de 0 a 10, uma lista para cada tipo de comentário. O setor que nunca as escolheu vem com as quatro listas vazias. O Gestor só lê as dos seus setores.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    setorId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description As sugestões do comentário do setor. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "ELOGIO": [
+                         *           "A equipe foi muito atenciosa",
+                         *           "O atendimento foi rápido"
+                         *         ],
+                         *         "RECLAMACAO": [
+                         *           "Esperei muito tempo",
+                         *           "Faltou informação sobre o atendimento"
+                         *         ],
+                         *         "SUGESTAO": [
+                         *           "Avisar quanto tempo falta para ser chamado"
+                         *         ],
+                         *         "OUTRO": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["SugestoesDoComentario"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: dados inválidos, com um item em `detalhes` para cada campo errado. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "contato.telefone",
+                         *             "mensagem": "Telefone com DDD, só números"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `perguntas:gerenciar` (Super Admin e Gestor a têm), num setor que não é da pessoa ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem acesso a este setor.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_ENCONTRADO`: não existe setor com este ID. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_ENCONTRADO",
+                         *         "mensagem": "Setor não encontrado.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        /**
+         * Troca as sugestões do comentário no fim da pesquisa do setor
+         * @description Recebe as quatro listas, que substituem as do setor inteiras: a lista vazia tira as sugestões daquele tipo. A frase escolhida na pesquisa vai para a caixa de texto, e o comentário continua texto livre. A troca vai para a auditoria, com o antes e o depois; um pedido que não muda nada não grava.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    setorId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Até 5 frases, cada uma com até 80 caracteres, sem repetir (nem com maiúsculas diferentes); os espaços das pontas saem. Vazia: sem sugestões.
+                         * @example [
+                         *       "A equipe foi muito atenciosa",
+                         *       "O atendimento foi rápido"
+                         *     ]
+                         */
+                        ELOGIO: string[];
+                        /**
+                         * @description Até 5 frases, cada uma com até 80 caracteres, sem repetir (nem com maiúsculas diferentes); os espaços das pontas saem. Vazia: sem sugestões.
+                         * @example [
+                         *       "Esperei muito tempo",
+                         *       "Faltou informação sobre o atendimento"
+                         *     ]
+                         */
+                        RECLAMACAO: string[];
+                        /**
+                         * @description Até 5 frases, cada uma com até 80 caracteres, sem repetir (nem com maiúsculas diferentes); os espaços das pontas saem. Vazia: sem sugestões.
+                         * @example [
+                         *       "Avisar quanto tempo falta para ser chamado"
+                         *     ]
+                         */
+                        SUGESTAO: string[];
+                        /**
+                         * @description Até 5 frases, cada uma com até 80 caracteres, sem repetir (nem com maiúsculas diferentes); os espaços das pontas saem. Vazia: sem sugestões.
+                         * @example []
+                         */
+                        OUTRO: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Sugestões gravadas, como ficaram. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "ELOGIO": [
+                         *           "A equipe foi muito atenciosa",
+                         *           "O atendimento foi rápido"
+                         *         ],
+                         *         "RECLAMACAO": [
+                         *           "Esperei muito tempo",
+                         *           "Faltou informação sobre o atendimento"
+                         *         ],
+                         *         "SUGESTAO": [
+                         *           "Avisar quanto tempo falta para ser chamado"
+                         *         ],
+                         *         "OUTRO": []
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["SugestoesDoComentario"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: uma lista faltando, com mais de 5 frases, com uma frase vazia, com mais de 80 caracteres ou repetida (no tipo do comentário: `ELOGIO`, `RECLAMACAO`, `SUGESTAO` ou `OUTRO`). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "RECLAMACAO",
+                         *             "mensagem": "As sugestões não podem se repetir"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `perguntas:gerenciar` (Super Admin e Gestor a têm), num setor que não é da pessoa ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem acesso a este setor.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_ENCONTRADO`: não existe setor com este ID. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_ENCONTRADO",
+                         *         "mensagem": "Setor não encontrado.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/perguntas/{id}/status": {
@@ -4125,7 +5222,7 @@ export interface paths {
                         "application/json": components["schemas"]["Erro"];
                     };
                 };
-                /** @description `CONFLITO`: a pessoa tenta mudar o próprio perfil. */
+                /** @description `CONFLITO`: a pessoa tenta mudar o próprio perfil, ou a conta é uma das da entrada de demonstração, com ela ligada no servidor. */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -4291,6 +5388,25 @@ export interface paths {
                         "application/json": components["schemas"]["Erro"];
                     };
                 };
+                /** @description `CONFLITO`: a conta é uma das da entrada de demonstração, com ela ligada no servidor. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "CONFLITO",
+                         *         "mensagem": "Esta é uma conta de demonstração, usada por todos que testam o sistema: ela não pode ser alterada. Para testar, crie outra conta.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
                 /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
                 500: {
                     headers: {
@@ -4442,7 +5558,7 @@ export interface paths {
                         "application/json": components["schemas"]["Erro"];
                     };
                 };
-                /** @description `CONFLITO`: a pessoa tenta desativar a própria conta. */
+                /** @description `CONFLITO`: a pessoa tenta desativar a própria conta, ou a conta é uma das da entrada de demonstração, com ela ligada no servidor. */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -4613,6 +5729,25 @@ export interface paths {
                         "application/json": components["schemas"]["Erro"];
                     };
                 };
+                /** @description `CONFLITO`: a conta é uma das da entrada de demonstração, com ela ligada no servidor. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "CONFLITO",
+                         *         "mensagem": "Esta é uma conta de demonstração, usada por todos que testam o sistema: ela não pode ser alterada. Para testar, crie outra conta.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
                 /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
                 500: {
                     headers: {
@@ -4649,7 +5784,7 @@ export interface paths {
         };
         /**
          * Avaliações uma a uma, com filtros e ordenação
-         * @description Os filtros do painel são todos opcionais aqui: sem `inicio` ou sem `fim`, o período fica aberto daquele lado, e sem `base` vale o dia do atendimento. Além deles, a classificação e se a avaliação tem comentário ou pedido de retorno. 20 por página se o pedido não disser outro número; `meta.total` conta todas as páginas. Sem `ordenarPor` e `ordem`, do envio mais recente para o mais antigo. O telefone nunca aparece na lista. Exige `respostas:ver`: o Super Admin, o Gestor e a Ouvidoria; o Visualizador não tem. Super Admin e Ouvidoria veem todos os setores; o Gestor, só os seus.
+         * @description Os filtros do painel são todos opcionais aqui: sem `inicio` ou sem `fim`, o período fica aberto daquele lado, e sem `base` vale o dia do atendimento. Além deles, a classificação, a situação (concluídas ou interrompidas antes da nota de 0 a 10) e se a avaliação tem comentário ou pedido de retorno. 20 por página se o pedido não disser outro número; `meta.total` conta todas as páginas. Sem `ordenarPor` e `ordem`, da primeira resposta mais recente para a mais antiga. A avaliação interrompida vem com `nps` `null` e `concluida` `false`; a que ficou sem resposta nenhuma (a pessoa apagou a única que deu) não vem. O telefone nunca aparece na lista. Exige `respostas:ver`: o Super Admin, o Gestor e a Ouvidoria; o Visualizador não tem. Super Admin e Ouvidoria veem todos os setores; o Gestor, só os seus.
          */
         get: {
             parameters: {
@@ -4668,13 +5803,15 @@ export interface paths {
                     canal?: components["schemas"]["Canal"];
                     /** @description A pior entre a do NPS e a de cada nota de 1 a 5, com os limites das configurações (no padrão, NPS até 6 é baixa e até 2 é baixíssima; nota até 3 é baixa e 1 é baixíssima). O front escolhe a próxima tela por ela. */
                     classificacao?: components["schemas"]["Classificacao"];
+                    /** @description `CONCLUIDA`: só as avaliações que chegaram à nota de 0 a 10; `INTERROMPIDA`: só as que pararam antes. Sem ele, todas. */
+                    situacao?: "CONCLUIDA" | "INTERROMPIDA";
                     /** @description `true`: só as avaliações com comentário; `false`: só as sem. Sem ele, todas. */
                     comComentario?: boolean;
                     /** @description `true`: só as avaliações com pedido de retorno; `false`: só as sem. Sem ele, todas. */
                     comRetorno?: boolean;
                     pagina?: number;
                     porPagina?: number;
-                    /** @description O dia do atendimento, o instante do envio ou o NPS. No empate, a de ID maior primeiro na ordem `desc` e a de ID menor na `asc`. */
+                    /** @description O dia do atendimento, o instante do envio ou o NPS. No empate, a de ID maior primeiro na ordem `desc` e a de ID menor na `asc`. Pelo NPS, as avaliações sem a nota vêm no fim, nas duas ordens. */
                     ordenarPor?: "dataAtendimento" | "enviadoEm" | "nps";
                     /** @description `asc`, do menor para o maior; `desc`, do maior para o menor. */
                     ordem?: "asc" | "desc";
@@ -4704,8 +5841,25 @@ export interface paths {
                          *           "nps": 3,
                          *           "classificacao": "BAIXA",
                          *           "enviadoEm": "2026-11-10T14:22:00.000Z",
+                         *           "concluida": true,
                          *           "temComentario": true,
+                         *           "temMotivo": true,
                          *           "pediuRetorno": true
+                         *         },
+                         *         {
+                         *           "id": 843,
+                         *           "setorId": 1,
+                         *           "setor": "Pronto Atendimento",
+                         *           "canal": "WEB",
+                         *           "dataAtendimento": "2026-11-10",
+                         *           "turno": "Manhã",
+                         *           "nps": null,
+                         *           "classificacao": "BAIXISSIMA",
+                         *           "enviadoEm": "2026-11-10T13:40:00.000Z",
+                         *           "concluida": false,
+                         *           "temComentario": false,
+                         *           "temMotivo": true,
+                         *           "pediuRetorno": false
                          *         },
                          *         {
                          *           "id": 844,
@@ -4717,7 +5871,9 @@ export interface paths {
                          *           "nps": 10,
                          *           "classificacao": "NORMAL",
                          *           "enviadoEm": "2026-11-10T12:05:00.000Z",
+                         *           "concluida": true,
                          *           "temComentario": false,
+                         *           "temMotivo": false,
                          *           "pediuRetorno": false
                          *         }
                          *       ],
@@ -4734,7 +5890,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description `VALIDACAO`: data fora do formato AAAA-MM-DD ou que não existe; `fim` antes de `inicio`; ou `base`, `setorId`, `turnoId`, `canal`, `classificacao`, `comComentario`, `comRetorno`, `pagina`, `porPagina` (de 1 a 100), `ordenarPor` ou `ordem` fora dos valores aceitos. */
+                /** @description `VALIDACAO`: data fora do formato AAAA-MM-DD ou que não existe; `fim` antes de `inicio`; ou `base`, `setorId`, `turnoId`, `canal`, `classificacao`, `situacao`, `comComentario`, `comRetorno`, `pagina`, `porPagina` (de 1 a 100), `ordenarPor` ou `ordem` fora dos valores aceitos. */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -4834,7 +5990,7 @@ export interface paths {
         };
         /**
          * Uma avaliação inteira
-         * @description O resumo da lista, as perguntas como o paciente as viu (o texto, a categoria e o tipo do momento da resposta), a nota de cada uma, o comentário e o pedido de retorno. Cada nota de 1 a 5 vem classificada com os limites de agora. O telefone vem mascarado, com os 4 últimos dígitos; o número completo só sai em `POST /contatos/{id}/revelar-telefone`, com `contatos:ver`. Exige `respostas:ver`: o Super Admin, o Gestor e a Ouvidoria; o Visualizador não tem. Super Admin e Ouvidoria veem todos os setores; o Gestor, só os seus.
+         * @description O resumo da lista, as perguntas como o paciente as viu (o texto, a categoria e o tipo do momento da resposta), a nota de cada uma, o comentário e o pedido de retorno. Na avaliação interrompida, só as perguntas respondidas até ali, com a nota de 0 a 10 `null`. Cada nota de 1 a 5 vem classificada com os limites de agora. O telefone vem mascarado, com os 4 últimos dígitos; o número completo só sai em `POST /contatos/{id}/revelar-telefone`, com `contatos:ver`. Com uma escala importada que cobre o dia, `equipe` diz quem estava no plantão do setor e do turno (na Noite, também o plantão da véspera, que pega a madrugada). Exige `respostas:ver`: o Super Admin, o Gestor e a Ouvidoria; o Visualizador não tem. Super Admin e Ouvidoria veem todos os setores; o Gestor, só os seus.
          */
         get: {
             parameters: {
@@ -4865,7 +6021,9 @@ export interface paths {
                          *         "nps": 3,
                          *         "classificacao": "BAIXA",
                          *         "enviadoEm": "2026-11-10T14:22:00.000Z",
+                         *         "concluida": true,
                          *         "temComentario": true,
+                         *         "temMotivo": true,
                          *         "pediuRetorno": true,
                          *         "itens": [
                          *           {
@@ -4875,7 +6033,8 @@ export interface paths {
                          *             "tipo": "ESCALA_1_5",
                          *             "valorNumero": 2,
                          *             "valorTexto": null,
-                         *             "classificacao": "BAIXA"
+                         *             "classificacao": "BAIXA",
+                         *             "motivo": "Ninguém me disse quanto tempo ia demorar."
                          *           },
                          *           {
                          *             "perguntaId": 13,
@@ -4884,7 +6043,8 @@ export interface paths {
                          *             "tipo": "SIM_NAO",
                          *             "valorNumero": null,
                          *             "valorTexto": "NAO",
-                         *             "classificacao": null
+                         *             "classificacao": null,
+                         *             "motivo": null
                          *           }
                          *         ],
                          *         "comentario": {
@@ -4895,6 +6055,25 @@ export interface paths {
                          *           "id": 31,
                          *           "telefoneMascarado": "•••• 0042",
                          *           "status": "NOVO"
+                         *         },
+                         *         "equipe": {
+                         *           "status": "VINCULADA_EQUIPE",
+                         *           "profissionais": [
+                         *             {
+                         *               "nome": "Paula Rezende",
+                         *               "funcao": "Enfermeira",
+                         *               "inicio": "13:00",
+                         *               "fim": "19:00",
+                         *               "daVespera": false
+                         *             },
+                         *             {
+                         *               "nome": "Rodrigo Pires",
+                         *               "funcao": "Médico plantonista",
+                         *               "inicio": "07:00",
+                         *               "fim": "19:00",
+                         *               "daVespera": false
+                         *             }
+                         *           ]
                          *         }
                          *       }
                          *     }
@@ -5386,6 +6565,7 @@ export interface paths {
                          *       "data": {
                          *         "nps": 42,
                          *         "total": 134,
+                         *         "avaliacoes": 151,
                          *         "promotores": 78,
                          *         "neutros": 34,
                          *         "detratores": 22,
@@ -6360,7 +7540,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": Blob;
                     };
                 };
                 /** @description `VALIDACAO`: sem `inicio`, `fim` ou `base`; data fora do formato AAAA-MM-DD ou que não existe; `fim` antes de `inicio`; ou `base`, `setorId`, `turnoId` ou `canal` fora dos valores aceitos. */
@@ -6497,7 +7677,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/pdf": string;
+                        "application/pdf": Blob;
                     };
                 };
                 /** @description `VALIDACAO`: sem `inicio`, `fim` ou `base`; data fora do formato AAAA-MM-DD ou que não existe; `fim` antes de `inicio`; ou `base`, `setorId`, `turnoId` ou `canal` fora dos valores aceitos. */
@@ -6634,7 +7814,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": Blob;
                     };
                 };
                 /** @description `VALIDACAO`: sem `inicio`, `fim` ou `base`; data fora do formato AAAA-MM-DD ou que não existe; `fim` antes de `inicio`; ou `base`, `setorId`, `turnoId` ou `canal` fora dos valores aceitos. */
@@ -6845,7 +8025,7 @@ export interface paths {
         put?: never;
         /**
          * Cria uma tela e devolve o token do link, uma única vez
-         * @description A tela nasce ativa. O `token` só aparece nesta resposta, que não fica em cache (`Cache-Control: no-store`): o banco guarda o hash, e o link não pode ser mostrado de novo. O front monta o link `/tv#<token>`, com o token depois do `#`, a parte da URL que o navegador não envia ao servidor. Perdido o link, a tela é desativada e outra é criada.
+         * @description A tela nasce ativa. O `token` só aparece nesta resposta, que não fica em cache (`Cache-Control: no-store`): o banco guarda o hash, e o link não pode ser mostrado de novo. O front monta o link `/tv#<token>`, com o token depois do `#`, a parte da URL que o navegador não envia ao servidor. Perdido o link, a tela é excluída (ou desativada) e outra é criada.
          */
         post: {
             parameters: {
@@ -6889,7 +8069,7 @@ export interface paths {
                             data: {
                                 tela: components["schemas"]["TelaTv"];
                                 /**
-                                 * @description Aleatório e mostrado só nesta resposta: o banco guarda o hash. O front monta o link `/tv#<token>`, e a TV o manda no cabeçalho `X-Tv-Token`. Perdido o link, a tela é desativada e outra é criada.
+                                 * @description Aleatório e mostrado só nesta resposta: o banco guarda o hash. O front monta o link `/tv#<token>`, e a TV o manda no cabeçalho `X-Tv-Token`. Perdido o link, a tela é excluída (ou desativada) e outra é criada.
                                  * @example jIWDi92T12y8w3ZdkfQFXBxKOtO28BLzEKAK84UyMNs
                                  */
                                 token: string;
@@ -7001,7 +8181,7 @@ export interface paths {
         head?: never;
         /**
          * Ativa ou desativa uma tela
-         * @description Desativada, a tela para de abrir na consulta seguinte da TV, em até 30 s: o link recebe 401. Ativada de novo, o mesmo link volta a abrir. Nada é apagado.
+         * @description Desativada, a tela para de abrir na consulta seguinte da TV, em até 30 s: o link recebe 401. Ativada de novo, o mesmo link volta a abrir. Nada é apagado: para tirar a tela da lista, use o `DELETE`.
          */
         patch: {
             parameters: {
@@ -7130,6 +8310,145 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/v1/tv-telas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Exclui uma tela
+         * @description Apaga a tela de verdade, ativa ou desativada, e ela sai da lista. O link para na consulta seguinte da TV, em até 30 s, com o mesmo 401 da tela desativada. A tela de TV é a única coisa que sai do banco: setores, perguntas, categorias e usuários são só desativados, porque o histórico das respostas aponta para eles. A exclusão vai para a auditoria com o nome, a situação, a criação e o último acesso da tela, e não se desfaz: para voltar, crie outra tela, com um link novo.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tela excluída. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description `VALIDACAO`: dados inválidos, com um item em `detalhes` para cada campo errado. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "contato.telefone",
+                         *             "mensagem": "Telefone com DDD, só números"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `tvwall:gerenciar` (só o Super Admin a tem) ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem permissão para isso.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_ENCONTRADO`: não existe tela com este ID. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_ENCONTRADO",
+                         *         "mensagem": "Tela não encontrada.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/tv/indicadores": {
@@ -7278,7 +8597,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description `NAO_AUTENTICADO`: sem o token, com um que não existe ou com o de uma tela desativada. */
+                /** @description `NAO_AUTENTICADO`: sem o token, com um que não existe (também o de uma tela excluída) ou com o de uma tela desativada. */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -7326,16 +8645,1190 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auditoria": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Registro de ações: quem fez, o quê, sobre o quê, o que mudou e quando
+         * @description Da ação mais recente para a mais antiga. Os filtros são opcionais: o período em dias do horário de Brasília, quem fez, a ação e o setor. 20 por página se o pedido não disser outro número; `meta.total` conta todas as páginas. Os nomes vêm resolvidos, como estão hoje; os códigos (perfil, tipo de pergunta, canal) continuam códigos. O `ip` só vem para o Super Admin. Ler o registro não grava linha nova. Exige `auditoria:ver`: o Super Admin e o Gestor; a Ouvidoria e o Visualizador recebem 403. O Super Admin vê todas as ações; o Gestor, as das pessoas que tinham um dos seus setores no momento da ação, ele incluído, desde que a ação não envolva setor fora dos dele (as ações do Super Admin e da Ouvidoria, que não têm setor ligado, não aparecem). O Gestor sem setor recebe a lista vazia.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Primeiro dia do período, em AAAA-MM-DD no horário de Brasília, incluído. Sem ele, desde o início. */
+                    inicio?: string;
+                    /** @description Último dia do período, em AAAA-MM-DD no horário de Brasília, incluído. Sem ele, até agora. */
+                    fim?: string;
+                    /** @description Só as ações desta pessoa (a lista de `/auditoria/pessoas`). */
+                    usuarioId?: number;
+                    /** @description O que aconteceu. `login` e `troca_de_senha` são de quem usa o painel; as de pergunta e a das sugestões do comentário, do Super Admin e do Gestor; as exportações, de quem pode exportar; `revelacao_de_telefone`, do Super Admin e da Ouvidoria; as de usuário, setor, categoria, turno e tela de TV, do Super Admin. */
+                    acao?: components["schemas"]["AcaoDaAuditoria"];
+                    /** @description Só as ações que envolvem este setor. O Gestor que pede um setor que não é seu recebe 403. Sem ele, todas as que a pessoa pode ver. */
+                    setorId?: number;
+                    pagina?: number;
+                    porPagina?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description As ações da página. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": [
+                         *         {
+                         *           "id": 912,
+                         *           "criadoEm": "2026-11-28T13:42:10.000Z",
+                         *           "acao": "edicao_de_pergunta",
+                         *           "autor": {
+                         *             "id": 7,
+                         *             "nome": "Carla Mendes",
+                         *             "perfil": "GESTOR"
+                         *           },
+                         *           "alvo": {
+                         *             "tipo": "pergunta",
+                         *             "id": 41,
+                         *             "nome": "Como você avalia o tempo de espera para o exame?"
+                         *           },
+                         *           "setores": [
+                         *             {
+                         *               "id": 3,
+                         *               "nome": "Raio-X"
+                         *             }
+                         *           ],
+                         *           "mudancas": [
+                         *             {
+                         *               "campo": "texto",
+                         *               "antes": "Como foi a espera?",
+                         *               "depois": "Como você avalia o tempo de espera para o exame?"
+                         *             },
+                         *             {
+                         *               "campo": "categoria",
+                         *               "antes": "Recepção",
+                         *               "depois": "Tempo de Espera"
+                         *             }
+                         *           ],
+                         *           "exportacao": null,
+                         *           "ip": "203.0.113.25"
+                         *         },
+                         *         {
+                         *           "id": 905,
+                         *           "criadoEm": "2026-11-28T12:05:44.000Z",
+                         *           "acao": "exportacao_de_resumo",
+                         *           "autor": {
+                         *             "id": 7,
+                         *             "nome": "Carla Mendes",
+                         *             "perfil": "GESTOR"
+                         *           },
+                         *           "alvo": null,
+                         *           "setores": [
+                         *             {
+                         *               "id": 3,
+                         *               "nome": "Raio-X"
+                         *             }
+                         *           ],
+                         *           "mudancas": [],
+                         *           "exportacao": {
+                         *             "filtros": {
+                         *               "inicio": "2026-11-01",
+                         *               "fim": "2026-11-27",
+                         *               "base": "ATENDIMENTO",
+                         *               "setor": {
+                         *                 "id": 3,
+                         *                 "nome": "Raio-X"
+                         *               },
+                         *               "turno": null,
+                         *               "canal": null
+                         *             },
+                         *             "respostas": 218,
+                         *             "comTelefones": false,
+                         *             "telefones": null
+                         *           },
+                         *           "ip": "203.0.113.25"
+                         *         },
+                         *         {
+                         *           "id": 901,
+                         *           "criadoEm": "2026-11-28T11:58:02.000Z",
+                         *           "acao": "login",
+                         *           "autor": {
+                         *             "id": 7,
+                         *             "nome": "Carla Mendes",
+                         *             "perfil": "GESTOR"
+                         *           },
+                         *           "alvo": {
+                         *             "tipo": "usuario",
+                         *             "id": 7,
+                         *             "nome": "Carla Mendes"
+                         *           },
+                         *           "setores": [],
+                         *           "mudancas": [],
+                         *           "exportacao": null,
+                         *           "ip": "203.0.113.25"
+                         *         }
+                         *       ],
+                         *       "meta": {
+                         *         "pagina": 1,
+                         *         "porPagina": 20,
+                         *         "total": 57
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["AcaoRegistrada"][];
+                            meta: components["schemas"]["Meta"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: data fora do formato AAAA-MM-DD ou que não existe; `fim` antes de `inicio`; ou `usuarioId`, `acao`, `setorId`, `pagina` ou `porPagina` (de 1 a 100) fora dos valores aceitos. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "fim",
+                         *             "mensagem": "A data final precisa ser igual ou depois da inicial"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `auditoria:ver` (a Ouvidoria e o Visualizador não a têm), num `setorId` que não é do Gestor ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem acesso a este setor.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auditoria/pessoas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quem aparece no registro, para o filtro "Quem fez"
+         * @description Os autores das ações que a pessoa logada pode ver, em ordem alfabética, com o ID e o nome. O Gestor não tem acesso a `/usuarios`, por isso a lista sai daqui. Exige `auditoria:ver`: o Super Admin e o Gestor; a Ouvidoria e o Visualizador recebem 403. O Super Admin vê todas as ações; o Gestor, as das pessoas que tinham um dos seus setores no momento da ação, ele incluído, desde que a ação não envolva setor fora dos dele (as ações do Super Admin e da Ouvidoria, que não têm setor ligado, não aparecem). O Gestor sem setor recebe a lista vazia.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description As pessoas, em ordem alfabética. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": [
+                         *         {
+                         *           "id": 7,
+                         *           "nome": "Carla Mendes"
+                         *         },
+                         *         {
+                         *           "id": 12,
+                         *           "nome": "João Pereira"
+                         *         }
+                         *       ]
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["PessoaDaAuditoria"][];
+                        };
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `auditoria:ver` (a Ouvidoria e o Visualizador não a têm) ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem permissão para isso.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/escalas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Escalas importadas
+         * @description As escalas confirmadas que têm algum setor da pessoa e os rascunhos que ela importou e não confirmou, da importação mais recente para a mais antiga. O Super Admin e o Gestor (`escalas:gerenciar`). O Gestor importa só as linhas dos seus setores, e as outras ficam de fora, com um aviso; a prévia dele não propõe mudanças nos turnos nem nos setores. Os setores de cada escala vêm só os da pessoa.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    pagina?: number;
+                    porPagina?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Uma página das escalas. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": [
+                         *         {
+                         *           "id": 3,
+                         *           "tipo": "SEMANAL",
+                         *           "status": "CONFIRMADA",
+                         *           "vigenteDesde": "2026-12-07",
+                         *           "vigenteAte": null,
+                         *           "arquivoNome": "escala-dezembro.xlsx",
+                         *           "setores": [
+                         *             {
+                         *               "id": 1,
+                         *               "nome": "Internação"
+                         *             },
+                         *             {
+                         *               "id": 2,
+                         *               "nome": "Pronto Atendimento"
+                         *             }
+                         *           ],
+                         *           "plantoes": 12,
+                         *           "importadoPor": {
+                         *             "id": 1,
+                         *             "nome": "Administração"
+                         *           },
+                         *           "importadoEm": "2026-12-03T18:20:00.000Z",
+                         *           "confirmadoEm": "2026-12-03T18:22:00.000Z"
+                         *         }
+                         *       ],
+                         *       "meta": {
+                         *         "pagina": 1,
+                         *         "porPagina": 20,
+                         *         "total": 1
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["Escala"][];
+                            meta: components["schemas"]["Meta"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: dados inválidos, com um item em `detalhes` para cada campo errado. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "contato.telefone",
+                         *             "mensagem": "Telefone com DDD, só números"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `escalas:gerenciar` (o Super Admin e o Gestor a têm) ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem permissão para isso.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/escalas/modelo.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Modelo da planilha de escala
+         * @description O modelo básico, para quem não tem planilha: a aba Escala, com as oito colunas (Dia da semana, Turno, Início, Término, Setor, Profissional, Função e Registro) e as listas dos dias e dos turnos, e a aba Leia-me, com o passo a passo. É o de `docs/modelos/escala-modelo.xlsx`, sem as linhas do exemplo.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description O modelo da planilha. */
+                200: {
+                    headers: {
+                        /** @description O nome com que o arquivo deve ser salvo. */
+                        "Content-Disposition"?: string;
+                        /** @description O arquivo pode ter dados pessoais: não fica guardado em cache. */
+                        "Cache-Control"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": Blob;
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `escalas:gerenciar` (o Super Admin e o Gestor a têm) ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem permissão para isso.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/escalas/importar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lê a planilha de escala e devolve a prévia
+         * @description Recebe a planilha como o hospital a mantém (`docs/escalas.md`) e devolve a prévia: os plantões por setor e turno, os profissionais novos e os que já existem, as mudanças propostas nos turnos e nos setores e os problemas de cada linha. Nada muda nos turnos, nos setores nem nas avaliações: a API grava só um rascunho com a prévia, que a confirmação usa. A aba da escala e as colunas são achadas pelo nome da primeira linha, sem diferença de maiúsculas, acentos e espaços; o horário vale como texto (`07:00`) ou como hora do Excel. O arquivo é lido na memória e não fica guardado. O Super Admin e o Gestor (`escalas:gerenciar`). O Gestor importa só as linhas dos seus setores, e as outras ficam de fora, com um aviso; a prévia dele não propõe mudanças nos turnos nem nos setores. A importação vai para o registro de ações.
+         */
+        post: {
+            parameters: {
+                query?: {
+                    /** @description O nome do arquivo, para a lista das escalas. */
+                    arquivo?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description A planilha `.xlsx`, o próprio arquivo no corpo, com até 5MB. */
+            requestBody: {
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": Blob;
+                    "application/octet-stream": Blob;
+                };
+            };
+            responses: {
+                /** @description A prévia, com o ID do rascunho. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "id": 3,
+                         *         "arquivoNome": "escala-dezembro.xlsx",
+                         *         "tipo": "SEMANAL",
+                         *         "importadoEm": "2026-12-03T18:20:00.000Z",
+                         *         "periodo": {
+                         *           "vigenteDesde": null,
+                         *           "vigenteAte": null
+                         *         },
+                         *         "resumo": {
+                         *           "linhas": 10,
+                         *           "linhasComProblema": 1,
+                         *           "plantoes": 11,
+                         *           "profissionaisNovos": 6,
+                         *           "profissionaisExistentes": 0,
+                         *           "setores": [
+                         *             {
+                         *               "id": 1,
+                         *               "nome": "Internação",
+                         *               "plantoes": 5,
+                         *               "turnos": [
+                         *                 {
+                         *                   "id": 1,
+                         *                   "nome": "Manhã",
+                         *                   "plantoes": 3
+                         *                 },
+                         *                 {
+                         *                   "id": 2,
+                         *                   "nome": "Tarde",
+                         *                   "plantoes": 2
+                         *                 }
+                         *               ]
+                         *             },
+                         *             {
+                         *               "id": null,
+                         *               "nome": "UTI Adulto",
+                         *               "plantoes": 6,
+                         *               "turnos": [
+                         *                 {
+                         *                   "id": 3,
+                         *                   "nome": "Noite",
+                         *                   "plantoes": 6
+                         *                 }
+                         *               ]
+                         *             }
+                         *           ]
+                         *         },
+                         *         "propostas": {
+                         *           "turnos": [
+                         *             {
+                         *               "chave": "turno-1",
+                         *               "tipo": "AJUSTAR",
+                         *               "turnoId": 1,
+                         *               "nome": "Manhã",
+                         *               "sistema": {
+                         *                 "inicio": "07:00",
+                         *                 "fim": "13:00"
+                         *               },
+                         *               "planilha": {
+                         *                 "inicio": "07:00",
+                         *                 "fim": "12:00"
+                         *               },
+                         *               "linhas": 3
+                         *             }
+                         *           ],
+                         *           "setoresNovos": [
+                         *             {
+                         *               "chave": "utiadulto",
+                         *               "nome": "UTI Adulto",
+                         *               "unidade": "Unidade de Terapia Intensiva",
+                         *               "descricao": "Leitos de terapia intensiva para adultos.",
+                         *               "linhas": 6,
+                         *               "sugestao": {
+                         *                 "acao": "CRIAR",
+                         *                 "setorId": null,
+                         *                 "nome": null
+                         *               }
+                         *             }
+                         *           ],
+                         *           "setoresAusentes": [
+                         *             {
+                         *               "setorId": 4,
+                         *               "nome": "Raio-X"
+                         *             }
+                         *           ]
+                         *         },
+                         *         "profissionais": {
+                         *           "novos": [
+                         *             {
+                         *               "id": null,
+                         *               "nome": "Carla Menezes",
+                         *               "funcao": "Enfermeira",
+                         *               "registro": "COREN-RS 000101"
+                         *             }
+                         *           ],
+                         *           "existentes": []
+                         *         },
+                         *         "problemas": [
+                         *           {
+                         *             "linha": 7,
+                         *             "mensagem": "Sem o profissional."
+                         *           }
+                         *         ],
+                         *         "avisos": [
+                         *           {
+                         *             "linha": 4,
+                         *             "mensagem": "Nesta linha, a Manhã vai das 07:00 às 13:00, e nas outras, das 07:00 às 12:00."
+                         *           }
+                         *         ]
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["PreviaDaEscala"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: o corpo vazio ou com outro `Content-Type`; o arquivo que não é `.xlsx` ou que não abre; acima de 5MB; sem a aba da escala (as colunas obrigatórias na primeira linha); sem nenhuma linha preenchida ou com mais de 10.000. A mensagem vem no topo e no campo `arquivo`. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Envie a planilha em .xlsx, como o modelo.",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "arquivo",
+                         *             "mensagem": "Envie a planilha em .xlsx, como o modelo."
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `escalas:gerenciar` (o Super Admin e o Gestor a têm) ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem permissão para isso.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/escalas/{id}/confirmar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirma a escala com as mudanças escolhidas
+         * @description Aplica as mudanças escolhidas e grava a escala numa transação só: os turnos ajustados e criados, os setores criados (desativados) ou desativados, os profissionais, os plantões e o vínculo das avaliações dos dias da escala com a equipe do plantão. A proposta que não vier no corpo vale como sugerida; a desativação de um setor, só se vier. As linhas com problema ficam de fora, e o resto é gravado. Na escala semanal, ela vale a partir de `vigenteDesde` (o padrão é hoje); na com datas, nos dias dela. Importar de novo cria outra escala, sem apagar a anterior: para cada setor e dia, vale a confirmada mais recente que cobre o dia. Só quem importou confirma. A confirmação e cada mudança nos turnos e nos setores vão para o registro de ações.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: date
+                         * @description Na escala semanal, a partir de quando ela vale (AAAA-MM-DD); o padrão é hoje, no horário de Brasília. Na escala com datas, não vai.
+                         * @example 2026-12-07
+                         */
+                        vigenteDesde?: string;
+                        /**
+                         * @description Aplicar ou não cada proposta de turno, pela chave; a que não vier é aplicada.
+                         * @default []
+                         */
+                        turnos?: {
+                            chave: string;
+                            aplicar: boolean;
+                        }[];
+                        /**
+                         * @description O que fazer com cada setor novo, pela chave; o que não vier segue a sugestão.
+                         * @default []
+                         */
+                        setoresNovos?: {
+                            chave: string;
+                            /**
+                             * @description `CRIAR` o setor, desativado; `JUNTAR` as linhas a `setorId`; `DEIXAR_DE_FORA` as linhas.
+                             * @enum {string}
+                             */
+                            acao: "CRIAR" | "JUNTAR" | "DEIXAR_DE_FORA";
+                            /** @description O setor a que juntar; só com `JUNTAR`. */
+                            setorId?: number;
+                        }[];
+                        /**
+                         * @description Os setores fora da planilha a desativar; o padrão é manter todos.
+                         * @default []
+                         */
+                        desativarSetores?: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description A escala gravada. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "id": 3,
+                         *         "tipo": "SEMANAL",
+                         *         "status": "CONFIRMADA",
+                         *         "vigenteDesde": "2026-12-07",
+                         *         "vigenteAte": null,
+                         *         "arquivoNome": "escala-dezembro.xlsx",
+                         *         "setores": [
+                         *           {
+                         *             "id": 1,
+                         *             "nome": "Internação"
+                         *           },
+                         *           {
+                         *             "id": 2,
+                         *             "nome": "Pronto Atendimento"
+                         *           }
+                         *         ],
+                         *         "plantoes": 12,
+                         *         "importadoPor": {
+                         *           "id": 1,
+                         *           "nome": "Administração"
+                         *         },
+                         *         "importadoEm": "2026-12-03T18:20:00.000Z",
+                         *         "confirmadoEm": "2026-12-03T18:22:00.000Z",
+                         *         "linhasDeFora": 1,
+                         *         "avaliacoesVinculadas": 48
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["EscalaConfirmada"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: uma chave que não está na prévia, um setor para juntar que não existe, um setor para desativar que a prévia não mostrou como fora da planilha, juntar a um setor que vai ser desativado, `vigenteDesde` fora do formato ou na escala com datas, ou nenhuma linha para gravar. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "turnos.0.chave",
+                         *             "mensagem": "Esta mudança não está na prévia."
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `escalas:gerenciar` (o Super Admin e o Gestor a têm) ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem permissão para isso.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_ENCONTRADO`: não existe escala com este ID, ou ela foi importada por outra pessoa. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_ENCONTRADO",
+                         *         "mensagem": "Escala não encontrada.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `CONFLITO`: a escala já foi confirmada ("Esta escala já foi confirmada."), ou os turnos ou os setores mudaram depois da prévia. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "CONFLITO",
+                         *         "mensagem": "Os turnos ou os setores mudaram depois da prévia. Envie a planilha de novo para ver a prévia atualizada.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description O que aconteceu. `login` e `troca_de_senha` são de quem usa o painel; as de pergunta e a das sugestões do comentário, do Super Admin e do Gestor; as exportações, de quem pode exportar; `revelacao_de_telefone`, do Super Admin e da Ouvidoria; as de usuário, setor, categoria, turno e tela de TV, do Super Admin.
+         * @enum {string}
+         */
+        AcaoDaAuditoria: "login" | "troca_de_senha" | "criacao_de_pergunta" | "edicao_de_pergunta" | "reordenacao_de_perguntas" | "alteracao_de_status_de_pergunta" | "edicao_de_sugestoes_do_comentario" | "exportacao_de_resumo" | "exportacao_de_resumo_em_pdf" | "exportacao_de_respostas" | "revelacao_de_telefone" | "criacao_de_usuario" | "alteracao_de_nome_do_usuario" | "alteracao_de_perfil" | "alteracao_de_status_de_usuario" | "redefinicao_de_senha" | "alteracao_de_setores_do_usuario" | "criacao_de_setor" | "edicao_de_setor" | "alteracao_de_status_de_setor" | "criacao_de_categoria" | "edicao_de_categoria" | "criacao_de_turno" | "edicao_de_turno" | "criacao_de_tela_de_tv" | "alteracao_de_status_de_tela_de_tv" | "exclusao_de_tela_de_tv" | "importacao_de_escala" | "confirmacao_de_escala";
+        /** @description Uma ação do registro: quem fez, o quê, sobre o quê, o que mudou e quando. */
+        AcaoRegistrada: {
+            id: number;
+            /**
+             * Format: date-time
+             * @description Quando, em UTC; o front mostra no horário de Brasília.
+             */
+            criadoEm: string;
+            acao: components["schemas"]["AcaoDaAuditoria"];
+            /** @description Quem fez; `null` só numa linha sem autor. */
+            autor: {
+                id: number;
+                nome: string;
+                perfil: components["schemas"]["Perfil"];
+            } | null;
+            /** @description Sobre o quê; `null` nas exportações, que não são de um registro. */
+            alvo: {
+                tipo: components["schemas"]["TipoDoAlvo"];
+                id: number;
+                /** @description Um nome para ler, como está hoje: o texto da pergunta, o nome do setor, da pessoa, da categoria, do turno ou da tela. A tela de TV excluída fica com o nome que tinha ao ser excluída. `null` na resposta, que não tem nome. */
+                nome: string | null;
+            } | null;
+            /** @description Os setores que a ação envolve, em ordem alfabética; vazio na ação sem setor, como o login. */
+            setores: components["schemas"]["SetorDaAcao"][];
+            /** @description Só os campos que mudaram, com o antes e o depois; numa criação, o que foi criado. Vazio no login, na troca e na redefinição de senha, nas exportações e na revelação do telefone. Nunca traz senha, token, telefone ou texto do paciente. */
+            mudancas: components["schemas"]["MudancaDaAcao"][];
+            /** @description Só nas exportações; `null` nas outras ações. */
+            exportacao: {
+                filtros: {
+                    /** Format: date */
+                    inicio: string;
+                    /** Format: date */
+                    fim: string;
+                    base: components["schemas"]["BaseData"];
+                    /** @description O setor do filtro; `null` sem filtro de setor. */
+                    setor: {
+                        id: number;
+                        nome: string;
+                    } | null;
+                    /** @description O turno do filtro; `null` sem filtro de turno. */
+                    turno: {
+                        id: number;
+                        nome: string;
+                    } | null;
+                    /**
+                     * @description O canal do filtro; `null` sem filtro de canal.
+                     * @enum {string|null}
+                     */
+                    canal: "WEB" | "TOTEM" | null;
+                };
+                /** @description Quantas avaliações o arquivo cobriu. */
+                respostas: number;
+                /** @description O arquivo levou os telefones completos. */
+                comTelefones: boolean;
+                /** @description Quantos telefones foram, na exportação detalhada; `null` no resumo, que nunca tem telefone. */
+                telefones: number | null;
+            } | null;
+            /** @description O IP de quem fez, só para o Super Admin; para o Gestor, o campo não vem. `null` quando a requisição não trouxe um IP válido. */
+            ip?: string | null;
+        };
+        /** @description A avaliação depois de uma gravação, com a classificação refeita pelo que ela tem e o novo prazo do token, que continua o mesmo. */
+        AvaliacaoGravada: {
+            id: number;
+            classificacao: components["schemas"]["Classificacao"];
+            /** @description A avaliação tem a nota de 0 a 10: as respostas não mudam mais, e falta só o complemento. */
+            concluida: boolean;
+            /**
+             * Format: date-time
+             * @description Até quando o token vale: 30 minutos depois da última gravação.
+             */
+            expiraEm: string;
+        };
+        /** @description Um aviso que não deixa nada de fora. */
+        AvisoDaEscala: {
+            /** @description O número da linha, ou `null` no aviso geral. */
+            linha: number | null;
+            mensagem: string;
+        };
         /**
          * @description `ATENDIMENTO` compara o período com o dia do atendimento; `ENVIO`, com o dia do envio da avaliação no horário de Brasília (uma resposta enviada às 23h30 do dia 10 conta no dia 10).
          * @default ATENDIMENTO
          * @enum {string}
          */
         BaseData: "ATENDIMENTO" | "ENVIO";
+        /**
+         * @description O campo que mudou. `categoria`, `setores` e `ordem` vêm com os nomes (a ordem, com os textos das perguntas); `perfil` e `tipo`, com o código do contrato; `ativa` e `ativo`, a situação, com `true` para ativo. `sugestoes` são as do motivo da nota ruim de uma pergunta, e `sugestoesDeElogio`, `sugestoesDeReclamacao`, `sugestoesDeSugestao` e `sugestoesDeOutro`, as de cada tipo de comentário do setor.
+         * @enum {string}
+         */
+        CampoDaMudanca: "texto" | "categoria" | "tipo" | "opcoes" | "sugestoes" | "sugestoesDeElogio" | "sugestoesDeReclamacao" | "sugestoesDeSugestao" | "sugestoesDeOutro" | "ordem" | "nome" | "email" | "perfil" | "setores" | "slug" | "descricao" | "horaInicio" | "horaFim" | "ativa" | "ativo";
         /**
          * @description `WEB` no celular ou no computador; `TOTEM` no aparelho fixo do setor.
          * @enum {string}
@@ -7417,6 +9910,17 @@ export interface components {
                 consentimento: true;
             };
         };
+        /** @description Uma conta da entrada de demonstração: a de um perfil, em que se entra sem a senha. */
+        ContaDeDemonstracao: {
+            perfil: components["schemas"]["Perfil"];
+            nome: string;
+            email: string;
+            /** @description Setores da conta, em ordem alfabética. Vazio quando ela enxerga todos. */
+            setores: {
+                id: number;
+                nome: string;
+            }[];
+        };
         /** @description Problema num campo. */
         DetalheErro: {
             /** @description Caminho do campo no que foi enviado, como `nome` ou `contato.telefone`. */
@@ -7443,7 +9947,7 @@ export interface components {
              */
             itens: components["schemas"]["ItemEnvio"][];
         };
-        /** @description A avaliação de um ou mais setores, da pesquisa geral, gravada ao confirmar a nota de 0 a 10. A nota vale para todos os setores escolhidos. */
+        /** @description A nota de 0 a 10 da pesquisa geral, que vale para todos os setores escolhidos, com as respostas de cada um. Conclui as avaliações que já nasceram e cria as dos setores sem resposta. */
         EnvioGeral: {
             canal: components["schemas"]["Canal"];
             /**
@@ -7459,12 +9963,18 @@ export interface components {
              * @example 6
              */
             nps: number;
+            /**
+             * Format: uuid
+             * @description Só na pesquisa geral: um UUID que o front cria quando a pessoa começa e repete na criação da avaliação de cada setor e no envio da nota. Com ele, a pesquisa geral conta uma vez só no limite de envios por IP.
+             * @example 0c5d8f3e-2b71-4a96-9e08-7d1f4a6c3b25
+             */
+            chaveDaPesquisaGeral?: string;
             /** @description Campo isca: o formulário o mantém invisível para pessoas (fora da tela, com `tabindex="-1"` e `autocomplete="off"`) e o envia vazio, ou não o envia. Preenchido, o envio é recusado e nada é gravado. */
             site?: string;
-            /** @description De 1 a 20 setores, sem repetir o setor nem a chave, na ordem em que a pessoa os escolheu. Cada um vira uma avaliação, com a nota, a data e o turno do envio. */
+            /** @description De 1 a 20 setores, sem repetir o setor nem a chave, na ordem em que a pessoa os escolheu. Cada um vira uma avaliação, com a nota, a data e o turno do envio; o setor cuja avaliação já nasceu, na primeira resposta dele, vai com a mesma chave daquela criação. */
             setores: components["schemas"]["EnvioDoSetor"][];
         };
-        /** @description Uma avaliação, gravada ao confirmar a nota de 0 a 10. */
+        /** @description A criação da avaliação, na primeira resposta, ou o envio com tudo de uma vez: as respostas dadas e, se a pessoa chegou a ela, a nota de 0 a 10. Avaliação sem resposta nenhuma não existe. */
         EnvioResposta: {
             /**
              * Format: uuid
@@ -7487,13 +9997,49 @@ export interface components {
              */
             itens: components["schemas"]["ItemEnvio"][];
             /**
-             * @description A nota de 0 a 10, obrigatória.
+             * @description A nota de 0 a 10, que conclui a avaliação. Sem ela, a avaliação fica aberta: as próximas respostas vão pelo token, e a nota, pelo `PUT /publico/respostas/{id}/nps`.
              * @example 6
              */
-            nps: number;
+            nps?: number;
+            /**
+             * Format: uuid
+             * @description Só na pesquisa geral: um UUID que o front cria quando a pessoa começa e repete na criação da avaliação de cada setor e no envio da nota. Com ele, a pesquisa geral conta uma vez só no limite de envios por IP.
+             * @example 0c5d8f3e-2b71-4a96-9e08-7d1f4a6c3b25
+             */
+            chaveDaPesquisaGeral?: string;
             /** @description Campo isca: o formulário o mantém invisível para pessoas (fora da tela, com `tabindex="-1"` e `autocomplete="off"`) e o envia vazio, ou não o envia. Preenchido, o envio é recusado e nada é gravado. */
             site?: string;
         };
+        /** @description Quem estava no plantão do setor, no dia e no turno do atendimento, pela escala importada. A avaliação fica ligada à equipe, nunca a um profissional sozinho: a pesquisa não pergunta quem atendeu. No detalhe da avaliação, `equipe` é `null` quando nenhuma escala importada cobre o dia do atendimento; a API sempre manda o campo. */
+        EquipeDoPlantao: {
+            /**
+             * @description `VINCULADA_EQUIPE`: a escala tinha alguém no setor, no dia e no turno. `NAO_VINCULADA`: a escala cobre o dia, e o turno estava vazio.
+             * @enum {string}
+             */
+            status: "VINCULADA_EQUIPE" | "NAO_VINCULADA";
+            /** @description Quem estava escalado: os da véspera primeiro, e depois em ordem alfabética. */
+            profissionais: {
+                /** @example Rodrigo Pires */
+                nome: string;
+                /**
+                 * @description A função no plantão.
+                 * @example Médico plantonista
+                 */
+                funcao: string | null;
+                /**
+                 * @description O início do plantão, em HH:mm.
+                 * @example 19:00
+                 */
+                inicio: string;
+                /**
+                 * @description O fim do plantão, em HH:mm.
+                 * @example 07:00
+                 */
+                fim: string;
+                /** @description O plantão da noite da véspera, que pega a madrugada do dia do atendimento. */
+                daVespera: boolean;
+            }[];
+        } | null;
         /** @description Corpo de toda resposta de erro da API. */
         Erro: {
             erro: {
@@ -7505,6 +10051,70 @@ export interface components {
                 /** @description ID da requisição, o mesmo do cabeçalho `X-Request-Id`. Liga a mensagem à linha do log. */
                 requestId: string;
             };
+        };
+        /** @description Uma importação da planilha de escala. */
+        Escala: {
+            id: number;
+            tipo: components["schemas"]["TipoEscala"];
+            status: components["schemas"]["StatusEscala"];
+            /**
+             * @description A data de início (AAAA-MM-DD); `null` só no rascunho semanal.
+             * @example 2026-12-07
+             */
+            vigenteDesde: string | null;
+            /** @description O último dia, na escala com datas; senão, `null`. */
+            vigenteAte: string | null;
+            /** @example escala-dezembro.xlsx */
+            arquivoNome: string;
+            /** @description Os setores da escala, por nome; para o Gestor, só os dele. No rascunho, o setor que a confirmação criaria vem com `id` `null`. */
+            setores: {
+                id: number | null;
+                nome: string;
+            }[];
+            /** @description Os plantões, nos setores da lista. */
+            plantoes: number;
+            importadoPor: {
+                id: number;
+                nome: string;
+            };
+            /** Format: date-time */
+            importadoEm: string;
+            /** Format: date-time */
+            confirmadoEm: string | null;
+        };
+        /** @description A escala gravada e quantas avaliações ela ligou. */
+        EscalaConfirmada: {
+            id: number;
+            tipo: components["schemas"]["TipoEscala"];
+            status: components["schemas"]["StatusEscala"];
+            /**
+             * @description A data de início (AAAA-MM-DD); `null` só no rascunho semanal.
+             * @example 2026-12-07
+             */
+            vigenteDesde: string | null;
+            /** @description O último dia, na escala com datas; senão, `null`. */
+            vigenteAte: string | null;
+            /** @example escala-dezembro.xlsx */
+            arquivoNome: string;
+            /** @description Os setores da escala, por nome; para o Gestor, só os dele. No rascunho, o setor que a confirmação criaria vem com `id` `null`. */
+            setores: {
+                id: number | null;
+                nome: string;
+            }[];
+            /** @description Os plantões, nos setores da lista. */
+            plantoes: number;
+            importadoPor: {
+                id: number;
+                nome: string;
+            };
+            /** Format: date-time */
+            importadoEm: string;
+            /** Format: date-time */
+            confirmadoEm: string | null;
+            /** @description As linhas com problema, que não entraram. */
+            linhasDeFora: number;
+            /** @description As avaliações dos dias da escala, ligadas à equipe do plantão ou sem plantão. */
+            avaliacoesVinculadas: number;
         };
         /**
          * @description Um ponto por dia, por semana (de segunda a domingo) ou por mês.
@@ -7538,37 +10148,37 @@ export interface components {
              * @description O instante em que os números foram calculados, em UTC.
              */
             geradoEm: string;
-            /** @description O mês corrente, do dia 1 até hoje no horário de Brasília, pela data do atendimento. */
+            /** @description Os últimos 30 dias, contando hoje no horário de Brasília, pela data do atendimento. O nome `mes` ficou do contrato antigo, em que o período era o mês corrente. */
             mes: {
                 /**
-                 * @description % de promotores (9 e 10) menos % de detratores (0 a 6), arredondado, de -100 a 100; `null` sem respostas.
+                 * @description % de promotores (9 e 10) menos % de detratores (0 a 6), arredondado, de -100 a 100, só com as avaliações que chegaram à nota de 0 a 10; `null` sem nenhuma.
                  * @example 42
                  */
                 nps: number | null;
-                /** @description Respostas do mês. */
+                /** @description Avaliações dos últimos 30 dias com a nota de 0 a 10, as do NPS. */
                 total: number;
-                /** @description Respostas do mês com NPS 9 ou 10. */
+                /** @description Respostas do período com NPS 9 ou 10. */
                 promotores: number;
-                /** @description Respostas do mês com NPS 7 ou 8. */
+                /** @description Respostas do período com NPS 7 ou 8. */
                 neutros: number;
-                /** @description Respostas do mês com NPS de 0 a 6. */
+                /** @description Respostas do período com NPS de 0 a 6. */
                 detratores: number;
                 /**
-                 * @description Média das notas de 1 a 5 de todas as perguntas de escala respondidas no mês, com uma casa decimal; `null` sem nenhuma nota.
+                 * @description Média das notas de 1 a 5 de todas as perguntas de escala respondidas no período, com uma casa decimal; `null` sem nenhuma nota.
                  * @example 4.3
                  */
                 mediaEscala: number | null;
             };
-            /** @description O NPS de cada setor com respostas no mês, do maior para o menor; no empate, o de mais respostas e depois a ordem alfabética. */
+            /** @description O NPS de cada setor com notas de 0 a 10 nos últimos 30 dias, do maior para o menor; no empate, o de mais notas e depois a ordem alfabética. */
             npsPorSetor: {
                 /** @description O nome do setor, também se ele estiver desativado. */
                 setor: string;
                 /**
-                 * @description % de promotores (9 e 10) menos % de detratores (0 a 6), arredondado, de -100 a 100; `null` sem respostas.
+                 * @description % de promotores (9 e 10) menos % de detratores (0 a 6), arredondado, de -100 a 100, só com as avaliações que chegaram à nota de 0 a 10; `null` sem nenhuma.
                  * @example 42
                  */
                 nps: number | null;
-                /** @description Respostas do setor no mês. */
+                /** @description Avaliações do setor nos últimos 30 dias com a nota de 0 a 10, as do NPS. */
                 total: number;
             }[];
             /** @description O NPS de cada semana (de segunda a domingo) nas últimas 12, da mais antiga até a atual, que vai até hoje, pela data do atendimento; as semanas sem resposta vêm com `nps` `null` e `total` 0. */
@@ -7600,6 +10210,11 @@ export interface components {
             valorNumero?: number;
             /** @description No sim ou não, `SIM` ou `NAO`; na múltipla escolha, uma das opções, como veio na pesquisa; no texto livre, a resposta, não vazia e dentro do `textoLimiteCaracteres` (os espaços das pontas saem). */
             valorTexto?: string;
+            /**
+             * @description Só na escala de 1 a 5, com a nota até o `motivo.ateNota` da pergunta: o que não foi bom, não vazio e dentro do `textoLimiteCaracteres` (os espaços das pontas saem). Opcional: a pessoa pode pular.
+             * @example Esperei muito para ser chamado.
+             */
+            motivo?: string;
         };
         /** @description Um ponto avaliado: um setor numa categoria. */
         ItemRanking: {
@@ -7637,6 +10252,8 @@ export interface components {
              * @enum {string|null}
              */
             classificacao: "NORMAL" | "BAIXA" | "BAIXISSIMA" | null;
+            /** @description O que não foi bom, na nota de 1 a 5 até o limite do motivo, escrito pelo paciente; `null` quando ele pulou ou nos outros tipos. A API sempre o manda. */
+            motivo?: string | null;
         };
         /** @description Paginação de uma lista. */
         Meta: {
@@ -7647,17 +10264,32 @@ export interface components {
             /** @description Total de itens, somando todas as páginas. */
             total: number;
         };
-        /** @description O NPS de um setor no período, com o número de respostas. */
+        /** @description Um campo que a ação mudou ou, numa criação, um campo do que foi criado. */
+        MudancaDaAcao: {
+            campo: components["schemas"]["CampoDaMudanca"];
+            /** @description O valor de antes; `null` numa criação. */
+            antes: string | number | boolean | string[] | null;
+            depois: components["schemas"]["ValorDaMudanca"];
+        };
+        /** @description A nota de 0 a 10, que conclui a avaliação. */
+        NotaDaAvaliacao: {
+            /**
+             * @description A nota de 0 a 10, obrigatória.
+             * @example 6
+             */
+            nps: number;
+        };
+        /** @description O NPS de um setor no período, com o número de avaliações que chegaram à nota de 0 a 10. */
         NpsSetor: {
             setorId: number;
             /** @description O nome do setor, também se ele estiver desativado. */
             setor: string;
             /**
-             * @description % de promotores (9 e 10) menos % de detratores (0 a 6), arredondado, de -100 a 100; `null` sem respostas.
+             * @description % de promotores (9 e 10) menos % de detratores (0 a 6), arredondado, de -100 a 100, só com as avaliações que chegaram à nota de 0 a 10; `null` sem nenhuma.
              * @example 42
              */
             nps: number | null;
-            /** @description Respostas do setor no período. */
+            /** @description Avaliações do setor no período com a nota de 0 a 10, as que entram no NPS. */
             total: number;
         };
         /** @description Um paciente que pediu para o hospital ligar. */
@@ -7710,6 +10342,14 @@ export interface components {
             tipo: components["schemas"]["TipoPergunta"];
             /** @description As opções da múltipla escolha, na ordem em que aparecem; `null` nos outros tipos. */
             opcoes: string[] | null;
+            /**
+             * @description As frases prontas do motivo da nota ruim, na ordem em que a pesquisa as mostra; só na escala de 1 a 5, e vazia nos outros tipos. Lista vazia: sem sugestões. A API sempre a manda; é opcional no contrato só para não quebrar quem já usava a pergunta.
+             * @example [
+             *       "Esperei muito tempo",
+             *       "Faltou informação"
+             *     ]
+             */
+            sugestoes?: string[];
             /** @description Posição na pesquisa do setor: o paciente vê as ativas nesta ordem. A nova entra no fim. */
             ordem: number;
             /** @description Só as ativas aparecem na pesquisa. Desativar não apaga nada: as respostas continuam. */
@@ -7724,6 +10364,22 @@ export interface components {
             tipo: components["schemas"]["TipoPergunta"];
             /** @description As opções da múltipla escolha, na ordem em que aparecem; `null` nos outros tipos. */
             opcoes: string[] | null;
+            /** @description Na escala de 1 a 5, até qual nota perguntar o motivo e as sugestões dele; `null` nos outros tipos. */
+            motivo?: {
+                /**
+                 * @description Até esta nota (incluída), a pesquisa pergunta o motivo, numa caixa de texto que dá para pular. Vem da configuração `escala_motivo_ate_nota`: o front não decide sozinho o que é nota ruim.
+                 * @example 2
+                 */
+                ateNota: number;
+                /**
+                 * @description As frases prontas que quem cadastrou a pergunta escolheu, na ordem, para a pessoa tocar e pôr na caixa do motivo, onde dá para mudá-las. Vazia: sem sugestões. A API sempre a manda.
+                 * @example [
+                 *       "Esperei muito tempo",
+                 *       "Faltou informação"
+                 *     ]
+                 */
+                sugestoes?: string[];
+            } | null;
         };
         /**
          * @description O que a pessoa pode fazer no painel. O mapa de cada perfil existe só na API; o front usa a lista do `/auth/me` para esconder menus.
@@ -7759,6 +10415,7 @@ export interface components {
             setor: {
                 nome: string;
                 slug: string;
+                sugestoesDoComentario?: components["schemas"]["SugestoesDoComentario"];
             };
             /** @description Só as ativas, na ordem da pesquisa. */
             perguntas: components["schemas"]["PerguntaPublica"][];
@@ -7788,6 +10445,11 @@ export interface components {
                 inatividadeSegundos: number;
             };
         };
+        /** @description Alguém que aparece como autor nas ações que a pessoa logada pode ver. */
+        PessoaDaAuditoria: {
+            id: number;
+            nome: string;
+        };
         /** @description Um ponto da evolução do NPS. */
         PontoEvolucao: {
             /**
@@ -7796,12 +10458,157 @@ export interface components {
              */
             periodo: string;
             /**
-             * @description % de promotores (9 e 10) menos % de detratores (0 a 6), arredondado, de -100 a 100; `null` sem respostas.
+             * @description % de promotores (9 e 10) menos % de detratores (0 a 6), arredondado, de -100 a 100, só com as avaliações que chegaram à nota de 0 a 10; `null` sem nenhuma.
              * @example 42
              */
             nps: number | null;
-            /** @description Respostas no período; 0 no período sem resposta. */
+            /** @description Avaliações com a nota de 0 a 10 no período, as que entram no NPS; 0 no período sem nenhuma. */
             total: number;
+        };
+        /** @description O que a planilha vai mudar, antes de mudar: nada é gravado até a confirmação, além do rascunho com a prévia. */
+        PreviaDaEscala: {
+            /** @description O rascunho, que vai na confirmação. */
+            id: number;
+            arquivoNome: string;
+            tipo: components["schemas"]["TipoEscala"];
+            /** Format: date-time */
+            importadoEm: string;
+            /** @description Na escala com datas, o primeiro e o último dia. Na semanal, `null`: a data de início é escolhida na confirmação. */
+            periodo: {
+                vigenteDesde: string | null;
+                vigenteAte: string | null;
+            };
+            resumo: {
+                /** @description As linhas preenchidas da aba da escala. */
+                linhas: number;
+                /** @description As que ficam de fora, em `problemas`. */
+                linhasComProblema: number;
+                /** @description Os plantões, com as mudanças propostas aplicadas: o de 12 horas conta em cada turno. */
+                plantoes: number;
+                profissionaisNovos: number;
+                profissionaisExistentes: number;
+                /** @description Os plantões por setor e turno, por nome. */
+                setores: {
+                    /** @description O setor; `null` no setor que a confirmação cria. */
+                    id: number | null;
+                    nome: string;
+                    plantoes: number;
+                    /** @description Os plantões por turno, na ordem dos turnos. */
+                    turnos: {
+                        /** @description O turno; `null` no turno que a confirmação cria. */
+                        id: number | null;
+                        nome: string;
+                        plantoes: number;
+                    }[];
+                }[];
+            };
+            /** @description Só para o Super Admin; na prévia do Gestor, as listas vêm vazias. */
+            propostas: {
+                turnos: components["schemas"]["PropostaDeTurno"][];
+                setoresNovos: components["schemas"]["PropostaDeSetor"][];
+                setoresAusentes: components["schemas"]["SetorForaDaPlanilha"][];
+            };
+            profissionais: {
+                novos: {
+                    /** @description O profissional que já existe; `null` no novo. */
+                    id: number | null;
+                    nome: string;
+                    funcao: string | null;
+                    registro: string | null;
+                }[];
+                existentes: {
+                    /** @description O profissional que já existe; `null` no novo. */
+                    id: number | null;
+                    nome: string;
+                    funcao: string | null;
+                    registro: string | null;
+                }[];
+            };
+            problemas: components["schemas"]["ProblemaDaLinha"][];
+            avisos: components["schemas"]["AvisoDaEscala"][];
+        };
+        /** @description Um problema que deixa a linha de fora. */
+        ProblemaDaLinha: {
+            /**
+             * @description O número da linha na planilha; o cabeçalho é a 1.
+             * @example 12
+             */
+            linha: number;
+            /** @example Sem o profissional. */
+            mensagem: string;
+        };
+        /** @description Um setor da planilha que o sistema não tem. */
+        PropostaDeSetor: {
+            /**
+             * @description Identifica a proposta na confirmação.
+             * @example utiadulto
+             */
+            chave: string;
+            /**
+             * @description O nome como está na planilha.
+             * @example UTI Adulto
+             */
+            nome: string;
+            /** @description A unidade da aba Setores, se houver. */
+            unidade: string | null;
+            /** @description A descrição da aba Setores, que vai para o setor criado. */
+            descricao: string | null;
+            /** @description As linhas da planilha com este setor. */
+            linhas: number;
+            /** @description Juntar ao setor do sistema com o nome da unidade da aba Setores, se houver; senão, criar o setor, desativado. */
+            sugestao: {
+                /** @enum {string} */
+                acao: "CRIAR" | "JUNTAR";
+                /** @description O setor a que juntar; `null` ao criar. */
+                setorId: number | null;
+                /** @description O nome desse setor; `null` ao criar. */
+                nome: string | null;
+            };
+        };
+        /** @description Ajustar o horário de um turno ou criar um turno. Aplicada por padrão; o turno novo aparece na pesquisa. */
+        PropostaDeTurno: {
+            /**
+             * @description Identifica a proposta na confirmação.
+             * @example turno-1
+             */
+            chave: string;
+            /**
+             * @description `AJUSTAR`: o turno existe com outro horário. `CRIAR`: o turno não existe no sistema.
+             * @enum {string}
+             */
+            tipo: "AJUSTAR" | "CRIAR";
+            /** @description O turno ajustado; `null` no turno novo. */
+            turnoId: number | null;
+            /** @description O nome do turno: o do sistema, ou o da planilha no turno novo. */
+            nome: string;
+            /** @description O horário de hoje no sistema; `null` no turno novo. */
+            sistema: {
+                /**
+                 * @description HH:mm.
+                 * @example 07:00
+                 */
+                inicio: string;
+                /**
+                 * @description HH:mm; menor que o início quando passa da meia-noite.
+                 * @example 13:00
+                 */
+                fim: string;
+            } | null;
+            /** @description O horário que mais aparece nas linhas do turno na planilha. */
+            planilha: {
+                /**
+                 * @description HH:mm.
+                 * @example 07:00
+                 */
+                inicio: string;
+                /**
+                 * @description HH:mm; menor que o início quando passa da meia-noite.
+                 * @example 13:00
+                 */
+                fim: string;
+            };
+            /** @description As linhas da planilha com este horário. */
+            linhas: number;
         };
         /** @description Onde o hospital está melhor e onde está pior. */
         Ranking: {
@@ -7810,15 +10617,17 @@ export interface components {
             /** @description Até 3 pontos, do pior para cima, entre os que não estão em `melhores`: com poucos pontos avaliados, a lista fica curta ou vazia. */
             piores: components["schemas"]["ItemRanking"][];
         };
-        /** @description A avaliação gravada. */
+        /** @description A avaliação gravada, com a classificação pelo que ela tem até aqui. */
         RespostaCriada: {
             id: number;
             classificacao: components["schemas"]["Classificacao"];
-            /** @description Para anexar o comentário e o telefone, no cabeçalho `X-Complemento-Token`, uma vez só. Um reenvio com a mesma chave recebe outro, que substitui este. */
+            /** @description A avaliação tem a nota de 0 a 10: as respostas não mudam mais, e falta só o complemento. A API sempre o manda; é opcional no contrato só para não quebrar quem já usava a resposta. */
+            concluida?: boolean;
+            /** @description O token da avaliação, no cabeçalho `X-Complemento-Token`: grava as próximas respostas, a nota de 0 a 10 e, depois dela, o comentário e o telefone, uma vez só. Um reenvio com a mesma chave recebe outro, que substitui este. */
             tokenComplemento: string;
             /**
              * Format: date-time
-             * @description Até quando o token vale: 30 minutos depois do envio.
+             * @description Até quando o token vale: 30 minutos depois da última gravação.
              */
             expiraEm: string;
         };
@@ -7828,15 +10637,38 @@ export interface components {
             slug: string;
             id: number;
             classificacao: components["schemas"]["Classificacao"];
-            /** @description Para anexar o comentário e o telefone, no cabeçalho `X-Complemento-Token`, uma vez só. Um reenvio com a mesma chave recebe outro, que substitui este. */
+            /** @description A avaliação tem a nota de 0 a 10: as respostas não mudam mais, e falta só o complemento. A API sempre o manda; é opcional no contrato só para não quebrar quem já usava a resposta. */
+            concluida?: boolean;
+            /** @description O token da avaliação, no cabeçalho `X-Complemento-Token`: grava as próximas respostas, a nota de 0 a 10 e, depois dela, o comentário e o telefone, uma vez só. Um reenvio com a mesma chave recebe outro, que substitui este. */
             tokenComplemento: string;
             /**
              * Format: date-time
-             * @description Até quando o token vale: 30 minutos depois do envio.
+             * @description Até quando o token vale: 30 minutos depois da última gravação.
              */
             expiraEm: string;
         };
-        /** @description Uma avaliação inteira: o resumo, as perguntas, o comentário e o pedido de retorno. */
+        /**
+         * @description A resposta de uma pergunta, gravada na hora, com as mesmas regras de valor do envio.
+         * @example {
+         *       "valorNumero": 2,
+         *       "motivo": "Esperei muito para ser chamado."
+         *     }
+         */
+        RespostaDaPergunta: {
+            /**
+             * @description Na escala de 1 a 5: a nota, inteira, de 1 a 5.
+             * @example 4
+             */
+            valorNumero?: number;
+            /** @description No sim ou não, `SIM` ou `NAO`; na múltipla escolha, uma das opções, como veio na pesquisa; no texto livre, a resposta, não vazia e dentro do `textoLimiteCaracteres` (os espaços das pontas saem). */
+            valorTexto?: string;
+            /**
+             * @description Só na escala de 1 a 5, com a nota até o `motivo.ateNota` da pergunta: o que não foi bom, não vazio e dentro do `textoLimiteCaracteres` (os espaços das pontas saem). Opcional: a pessoa pode pular.
+             * @example Esperei muito para ser chamado.
+             */
+            motivo?: string;
+        };
+        /** @description Uma avaliação inteira: o resumo, as perguntas, o comentário, o pedido de retorno e quem estava no plantão. */
         RespostaDetalhe: {
             id: number;
             setorId: number;
@@ -7851,18 +10683,22 @@ export interface components {
             /** @description O nome do turno do atendimento. */
             turno: string;
             /**
-             * @description A nota de 0 a 10.
+             * @description A nota de 0 a 10; `null` na avaliação que parou antes dela.
              * @example 9
              */
-            nps: number;
+            nps: number | null;
             classificacao: components["schemas"]["Classificacao"];
             /**
              * Format: date-time
-             * @description O instante do envio da avaliação, em UTC.
+             * @description O instante da primeira resposta da avaliação, em UTC: desde o ticket 30, cada resposta é gravada na hora, e a avaliação nasce na primeira.
              */
             enviadoEm: string;
+            /** @description A pessoa chegou à nota de 0 a 10. `false` na avaliação interrompida, que tem só as respostas dadas até ali. A API sempre o manda; é opcional no contrato só para não quebrar quem já usava a lista. */
+            concluida?: boolean;
             /** @description O paciente deixou um comentário. */
             temComentario: boolean;
+            /** @description O paciente contou o motivo de pelo menos uma nota ruim de 1 a 5. A API sempre o manda; é opcional no contrato só para não quebrar quem já usava a lista. */
+            temMotivo?: boolean;
             /** @description O paciente deixou o telefone para o hospital ligar. */
             pediuRetorno: boolean;
             /** @description As perguntas, na ordem em que o paciente as viu. */
@@ -7883,6 +10719,7 @@ export interface components {
                 telefoneMascarado: string;
                 status: components["schemas"]["StatusRetorno"];
             } | null;
+            equipe?: components["schemas"]["EquipeDoPlantao"];
         };
         /** @description Uma avaliação na lista de respostas. */
         RespostaResumo: {
@@ -7899,42 +10736,48 @@ export interface components {
             /** @description O nome do turno do atendimento. */
             turno: string;
             /**
-             * @description A nota de 0 a 10.
+             * @description A nota de 0 a 10; `null` na avaliação que parou antes dela.
              * @example 9
              */
-            nps: number;
+            nps: number | null;
             classificacao: components["schemas"]["Classificacao"];
             /**
              * Format: date-time
-             * @description O instante do envio da avaliação, em UTC.
+             * @description O instante da primeira resposta da avaliação, em UTC: desde o ticket 30, cada resposta é gravada na hora, e a avaliação nasce na primeira.
              */
             enviadoEm: string;
+            /** @description A pessoa chegou à nota de 0 a 10. `false` na avaliação interrompida, que tem só as respostas dadas até ali. A API sempre o manda; é opcional no contrato só para não quebrar quem já usava a lista. */
+            concluida?: boolean;
             /** @description O paciente deixou um comentário. */
             temComentario: boolean;
+            /** @description O paciente contou o motivo de pelo menos uma nota ruim de 1 a 5. A API sempre o manda; é opcional no contrato só para não quebrar quem já usava a lista. */
+            temMotivo?: boolean;
             /** @description O paciente deixou o telefone para o hospital ligar. */
             pediuRetorno: boolean;
         };
         /** @description Os números principais da pesquisa no período e nos filtros pedidos. */
         Resumo: {
             /**
-             * @description % de promotores (9 e 10) menos % de detratores (0 a 6), arredondado, de -100 a 100; `null` sem respostas.
+             * @description % de promotores (9 e 10) menos % de detratores (0 a 6), arredondado, de -100 a 100, só com as avaliações que chegaram à nota de 0 a 10; `null` sem nenhuma.
              * @example 42
              */
             nps: number | null;
-            /** @description Respostas no período. */
+            /** @description Avaliações que chegaram à nota de 0 a 10 no período: as que entram no NPS. As que pararam antes são `avaliacoes` menos `total`. */
             total: number;
-            /** @description Respostas com NPS 9 ou 10. */
+            /** @description Todas as avaliações no período, concluídas ou interrompidas antes da nota de 0 a 10. A API sempre o manda; é opcional no contrato só para não quebrar quem já usava o resumo. */
+            avaliacoes?: number;
+            /** @description Avaliações com NPS 9 ou 10. */
             promotores: number;
-            /** @description Respostas com NPS 7 ou 8. */
+            /** @description Avaliações com NPS 7 ou 8. */
             neutros: number;
-            /** @description Respostas com NPS de 0 a 6. */
+            /** @description Avaliações com NPS de 0 a 6. */
             detratores: number;
-            /** @description Respostas com classificação baixa ou baixíssima: a pior entre o NPS e as notas de 1 a 5, com os limites das configurações do momento do envio. */
+            /** @description Avaliações com classificação baixa ou baixíssima, concluídas ou não: a pior entre o NPS, se houver, e as notas de 1 a 5, com os limites das configurações do momento da última gravação. */
             notasBaixas: number;
-            /** @description Respostas com classificação baixíssima. */
+            /** @description Avaliações com classificação baixíssima, concluídas ou não. */
             baixissimas: number;
             /**
-             * @description Média das notas de 1 a 5 de todas as perguntas de escala respondidas, com uma casa decimal; `null` sem nenhuma nota.
+             * @description Média das notas de 1 a 5 de todas as perguntas de escala respondidas, também nas avaliações que pararam antes da nota de 0 a 10, com uma casa decimal; `null` sem nenhuma nota.
              * @example 4.3
              */
             mediaEscala: number | null;
@@ -7981,6 +10824,11 @@ export interface components {
             /** @description Setor inativo sai da pesquisa pública, mas o histórico dele continua nos indicadores. */
             ativo: boolean;
         };
+        /** @description Um setor que a ação envolve, com o nome de hoje. */
+        SetorDaAcao: {
+            id: number;
+            nome: string;
+        };
         /** @description Um setor que a pessoa pode escolher na pesquisa geral, com as perguntas dele. */
         SetorDaPesquisa: {
             nome: string;
@@ -7990,12 +10838,54 @@ export interface components {
             descricao: string | null;
             /** @description Só as ativas, na ordem da pesquisa do setor. Pode ser vazia. */
             perguntas: components["schemas"]["PerguntaPublica"][];
+            sugestoesDoComentario?: components["schemas"]["SugestoesDoComentario"];
         };
+        /** @description Um setor ativo do sistema que não aparece na planilha. Dá para desativá-lo; o padrão é manter. */
+        SetorForaDaPlanilha: {
+            setorId: number;
+            nome: string;
+        };
+        /**
+         * @description `RASCUNHO`: só a prévia, que não vale para nada. `CONFIRMADA`: gravada, com os plantões.
+         * @enum {string}
+         */
+        StatusEscala: "RASCUNHO" | "CONFIRMADA";
         /**
          * @description Onde está o retorno ao paciente. No MVP, todo pedido fica `NOVO`; os outros status são do fluxo da fase 2.
          * @enum {string}
          */
         StatusRetorno: "NOVO" | "PENDENTE" | "EM_ATENDIMENTO" | "RESOLVIDO";
+        /** @description As frases prontas do comentário no fim da pesquisa, uma lista para cada tipo de comentário (elogio, reclamação, sugestão e outro), escolhidas para o setor. A frase escolhida vai para a caixa de texto, onde a pessoa pode mudá-la: o comentário continua texto livre. Nas pesquisas públicas, vêm no setor; o campo é opcional lá só para não quebrar quem já usava a pesquisa, e a API sempre o manda. */
+        SugestoesDoComentario: {
+            /**
+             * @description As frases prontas deste tipo de comentário, na ordem em que a pesquisa as mostra. Vazia: sem sugestões.
+             * @example [
+             *       "A equipe foi muito atenciosa",
+             *       "O atendimento foi rápido"
+             *     ]
+             */
+            ELOGIO: string[];
+            /**
+             * @description As frases prontas deste tipo de comentário, na ordem em que a pesquisa as mostra. Vazia: sem sugestões.
+             * @example [
+             *       "Esperei muito tempo",
+             *       "Faltou informação sobre o atendimento"
+             *     ]
+             */
+            RECLAMACAO: string[];
+            /**
+             * @description As frases prontas deste tipo de comentário, na ordem em que a pesquisa as mostra. Vazia: sem sugestões.
+             * @example [
+             *       "Avisar quanto tempo falta para ser chamado"
+             *     ]
+             */
+            SUGESTAO: string[];
+            /**
+             * @description As frases prontas deste tipo de comentário, na ordem em que a pesquisa as mostra. Vazia: sem sugestões.
+             * @example []
+             */
+            OUTRO: string[];
+        };
         /** @description Uma TV do hospital, com o seu link. */
         TelaTv: {
             id: number;
@@ -8011,6 +10901,16 @@ export interface components {
         };
         /** @enum {string} */
         TipoComentario: "ELOGIO" | "RECLAMACAO" | "SUGESTAO" | "OUTRO";
+        /**
+         * @description O registro da ação. A nova ordem das perguntas e as sugestões do comentário são sobre o `setor`; a revelação do telefone, sobre a `resposta` do pedido de retorno.
+         * @enum {string}
+         */
+        TipoDoAlvo: "usuario" | "pergunta" | "setor" | "categoria" | "turno" | "tela_de_tv" | "resposta";
+        /**
+         * @description `SEMANAL`: a planilha tem o dia da semana, e a semana se repete a partir da data de início. `DATAS`: a planilha tem a data de cada plantão, e a escala vale do primeiro ao último dia dela.
+         * @enum {string}
+         */
+        TipoEscala: "SEMANAL" | "DATAS";
         /**
          * @description Escala de 1 a 5 (com os rostinhos), sim ou não, múltipla escolha ou texto livre. Uma pergunta que já tem respostas não muda de tipo.
          * @enum {string}
@@ -8052,6 +10952,8 @@ export interface components {
              */
             ultimoLoginEm: string | null;
         };
+        /** @description O valor de um campo antes ou depois da ação: texto, número, sim ou não, uma lista de textos (as opções, as sugestões, os setores ou a ordem das perguntas) ou `null`, quando o campo não tinha valor. */
+        ValorDaMudanca: string | number | boolean | string[] | null;
     };
     responses: never;
     parameters: never;

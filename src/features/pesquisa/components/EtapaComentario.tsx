@@ -1,22 +1,26 @@
 import { useId, useState, type ReactNode } from 'react'
-import type { TipoComentario } from '@/lib/api/tipos'
+import type { SugestoesDoComentario, TipoComentario } from '@/lib/api/tipos'
 import { ROTULO_COMENTARIO } from '@/lib/rotulos'
 import { cn } from '@/lib/utils'
 import type { Comentario } from '../fluxo'
+import { sugestoesDoTipo } from '../sugestoes'
 import { BotaoDiscreto, BotaoPrincipal } from './botoes'
 import { Aviso, Titulo } from './Moldura'
+import { SugestoesDeResposta } from './SugestoesDeResposta'
 
 // Elogio vem primeiro e tem o mesmo tamanho dos outros: bom atendimento também merece registro.
 const TIPOS: TipoComentario[] = ['ELOGIO', 'RECLAMACAO', 'SUGESTAO', 'OUTRO']
 
 /**
  * Comentário opcional, depois que a avaliação já foi gravada. A pergunta muda conforme
- * a avaliação, mas a pessoa nunca vê termos internos como "nota baixa".
+ * a avaliação, mas a pessoa nunca vê termos internos como "nota baixa". As frases prontas mudam com o tipo
+ * escolhido e, na pesquisa geral, com o setor do comentário; o texto escrito fica quando o tipo muda.
  */
 export function EtapaComentario({
   avaliacaoBaixa,
   telefoneDepois,
   escolhaDoSetor,
+  sugestoes,
   inicial,
   limite,
   enviando,
@@ -29,6 +33,8 @@ export function EtapaComentario({
   telefoneDepois: boolean
   /** pesquisa geral com mais de um setor: "Sobre qual setor?" */
   escolhaDoSetor?: ReactNode
+  /** as frases prontas do setor que recebe o comentário, por tipo */
+  sugestoes?: SugestoesDoComentario
   inicial: Comentario | null
   limite: number
   enviando: boolean
@@ -74,6 +80,13 @@ export function EtapaComentario({
           </button>
         ))}
       </div>
+
+      <SugestoesDeResposta
+        frases={sugestoesDoTipo(sugestoes, tipo)}
+        texto={texto}
+        limite={limite}
+        aoColocar={setTexto}
+      />
 
       <label htmlFor={idTexto} className="mt-5 block font-semibold">
         Seu comentário

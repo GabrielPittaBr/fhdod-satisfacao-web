@@ -42,7 +42,7 @@
 
 ## ✨ Sobre
 
-O paciente avalia o atendimento pelo celular, lendo o QR Code do setor, ou pelo totem, sem login. A gestão acompanha os indicadores, as respostas e os pedidos de retorno no painel, e a TV da recepção mostra os números do mês. **Este repositório é o front-end**, um site estático em React; tudo o que ele mostra vem da [API](https://github.com/GabrielPittaBr/fhdod-satisfacao-api/tree/develop).
+O paciente avalia o atendimento pelo celular, lendo o QR Code do setor, ou pelo totem, sem login. A gestão acompanha os indicadores, as respostas e os pedidos de retorno no painel, e a TV da recepção mostra os números dos últimos 30 dias. **Este repositório é o front-end**, um site estático em React; tudo o que ele mostra vem da [API](https://github.com/GabrielPittaBr/fhdod-satisfacao-api/tree/develop).
 
 <table>
   <tr>
@@ -57,7 +57,7 @@ O paciente avalia o atendimento pelo celular, lendo o QR Code do setor, ou pelo 
   </tr>
   <tr>
     <td align="center">
-      <img src="docs/imagens/tv.png" alt="TV Wall: o NPS do mês e a média das notas de 1 a 5" width="500"><br>
+      <img src="docs/imagens/tv.png" alt="TV Wall: o NPS dos últimos 30 dias, a média das notas de 1 a 5 e o QR Code da pesquisa geral" width="500"><br>
       <sub><b>📺 TV Wall</b> da recepção</sub>
     </td>
   </tr>
@@ -65,9 +65,9 @@ O paciente avalia o atendimento pelo celular, lendo o QR Code do setor, ou pelo 
 
 | | Área | Para quem | O que faz |
 | :---: | --- | --- | --- |
-| 📱 | **Pesquisa** | O paciente, no celular, no tablet e no totem | Pelo QR Code do setor ou pelo link geral (`/avaliar`), em que a pessoa escolhe os setores. Os rostinhos de 1 a 5 e a nota de 0 a 10, com comentário e telefone para retorno opcionais. No totem, reinicia sozinha para o próximo paciente |
-| 📊 | **Painel** | A gestão, no computador e no celular | Indicadores em seções (visão geral, desempenho, comparação entre setores e comentários), com ajuda em cada um; respostas, pedidos de retorno, cadastros, usuários, telas de TV e exportações, com o menu de cada perfil |
-| 📺 | **TV Wall** | A recepção, numa TV em tela cheia | Os números do mês em três visões que se leem de longe, sem ninguém tocar na tela, renovados a cada 30 segundos e sem nenhum dado pessoal |
+| 📱 | **Pesquisa** | O paciente, no celular, no tablet e no totem | Pelo QR Code do setor ou pelo link geral (`/avaliar`), em que a pessoa escolhe os setores. Os rostinhos de 1 a 5, com o motivo da nota ruim opcional, e a nota de 0 a 10, com comentário e telefone para retorno opcionais. No motivo e no comentário, frases prontas para tocar em vez de escrever. Cada resposta é gravada na hora: quem para no meio já deixou as respostas que deu. No totem, reinicia sozinha para o próximo paciente |
+| 📊 | **Painel** | A gestão, no computador e no celular | Indicadores em seções (visão geral, desempenho, comparação entre setores e comentários), com ajuda em cada um; respostas, pedidos de retorno, cadastros, usuários, escalas (a planilha do hospital e quem estava no plantão de cada avaliação), telas de TV, exportações e o registro de ações (quem fez o quê e quando). O menu de cada perfil fica em grupos (Resultados, Pesquisa e Administração), com a Ajuda no fim |
+| 📺 | **TV Wall** | A recepção, numa TV em tela cheia | Os números dos últimos 30 dias em três visões que se leem de longe, sem ninguém tocar na tela, renovados a cada 30 segundos e sem nenhum dado pessoal. Ao lado delas, parado, o QR Code da pesquisa geral, para quem espera avaliar o atendimento pelo celular |
 | ♿ | **Acessibilidade** | Quem usa a pesquisa, o login e o painel | O menu "Acessibilidade" no topo, com o tamanho do texto em três níveis e a tradução para Libras pelo VLibras, do governo federal |
 
 ## 🧭 Como funciona
@@ -82,7 +82,18 @@ flowchart LR
 - **Tudo vem da API.** O front não tem dados simulados: para ter o que mostrar, a API precisa estar no ar, de preferência com os dados de demonstração dela.
 - **Quem decide é a API.** O front não calcula a classificação da nota, o NPS nem as permissões: só exibe o que chega pronto.
 - **Os tipos vêm do contrato.** O `pnpm api:tipos` gera o `schema.d.ts` a partir do `openapi.json` da API, e o TypeScript confere cada chamada.
-- **Nada da pesquisa fica no navegador**, nem a chave da avaliação: no totem, o próximo paciente não vê nada do anterior.
+- **Cada resposta é gravada na hora**, em segundo plano, sem o paciente esperar. A nota de 0 a 10 conclui a avaliação; quem para antes dela aparece no painel com o selo "Parou antes da nota de 0 a 10", e as notas de 1 a 5 dessa pessoa contam nas médias, mas não no NPS.
+- **Nada da pesquisa fica no navegador**, nem a chave e o token da avaliação: no totem, o próximo paciente não vê nada do anterior.
+
+## ▲ Demonstração pública
+
+Para testar sem instalar nada: **https://fhdod-satisfacao.vercel.app**, com os dados inventados da demonstração da API.
+
+- **Painel:** no login, "Testar sem senha" tem um botão por perfil (Super Admin, Gestor de setor, Ouvidoria e Visualizador), que entra sem pedir a senha. As contas de demonstração não podem ser alteradas; para testar o cadastro de usuários, crie outra conta.
+- **Paciente:** https://fhdod-satisfacao.vercel.app/avaliar (a pesquisa geral) ou o link de um setor, como https://fhdod-satisfacao.vercel.app/s/laboratorio.
+- **TV:** https://fhdod-satisfacao.vercel.app/tv#demo-recepcao-fhdod.
+
+O site e a API ficam na Vercel, e o banco, no Supabase. O `vercel.json` repassa o `/api` para a API, como o Caddy faz no servidor. A entrada sem senha só existe na demonstração: quem a liga é a API (`DEMO_LOGIN_ENABLED`, no README de lá, em "Demonstração pública na Vercel").
 
 ## 🚀 Como rodar
 
@@ -128,7 +139,11 @@ O `pnpm dev` repassa tudo o que começa com `/api` para a API em `http://localho
 | Endereço | O que abre |
 | --- | --- |
 | <http://localhost:5173/login> | O painel: entre com uma das contas abaixo |
-| <http://localhost:5173/painel/ajuda> | A Ajuda do painel, para todos os perfis: o menu, os indicadores, a pesquisa, a senha, como colocar a TV no ar e o contato de quem desenvolveu o sistema |
+| <http://localhost:5173/painel/ajuda> | A Ajuda do painel, para todos os perfis: o menu, os indicadores, a pesquisa, a senha, as escalas, como colocar a TV no ar, o registro de ações e o contato de quem desenvolveu o sistema |
+| <http://localhost:5173/painel/perguntas> | As perguntas da pesquisa, com a escolha do setor no topo; o setor escolhido fica no endereço (`/painel/perguntas?setor=1`). O Super Admin escolhe entre todos os setores, e o gestor, entre os seus. O endereço de antes, `/painel/setores/1/perguntas`, leva à página nova. Os setores, os QR Codes e o link geral ficam em `/painel/setores`, só para o Super Admin |
+| <http://localhost:5173/painel/auditoria> | O registro de ações, no grupo Administração do menu: quem fez o quê no painel e quando, com o antes e o depois de cada mudança. O Super Admin vê tudo, com o IP; o Gestor, as ações das pessoas dos seus setores |
+| <http://localhost:5173/painel/escalas> | As escalas, no grupo Administração do menu (o Super Admin e o Gestor): o envio da planilha de escala, a prévia com as mudanças propostas, a confirmação e as escalas importadas, com o modelo da planilha para baixar. Com a escala, o detalhe de cada avaliação, em Respostas, mostra quem estava no plantão. Para testar, as planilhas de `../fhdod-satisfacao-api/docs/modelos/` têm só nomes inventados |
+| <http://localhost:5173/painel/categorias> e <http://localhost:5173/painel/turnos> | As categorias e os turnos, cada um na sua página, no grupo Pesquisa do menu (só o Super Admin). O endereço de antes, `/painel/cadastros`, leva às categorias |
 | <http://localhost:5173/avaliar> | A pesquisa geral, no lugar do link do Google Forms: a pessoa escolhe os setores e responde só as perguntas deles |
 | <http://localhost:5173/s/pronto-atendimento> | A pesquisa do setor, para onde o QR Code leva |
 | <http://localhost:5173/totem/pronto-atendimento> | A mesma pesquisa no modo totem |
@@ -136,7 +151,7 @@ O `pnpm dev` repassa tudo o que começa com `/api` para a API em `http://localho
 | `/tv#demo-corredor-desativada` | Uma tela desativada: mostra que a tela não está ativa |
 | `/s/<setor>` de um setor desativado ou que não existe | A mensagem de pesquisa indisponível |
 
-As contas de demonstração são as do README da API, uma de cada perfil. No primeiro acesso, o painel pede a troca da senha provisória antes de abrir.
+As contas de demonstração são as do README da API, uma de cada perfil. No primeiro acesso, o painel pede uma senha nova antes de abrir: só a nova e a confirmação, porque a provisória acabou de ser digitada no login. A entrada com a senha provisória vale por 30 minutos.
 
 | Conta | Perfil | Senha na sua máquina |
 | --- | --- | --- |
@@ -154,7 +169,8 @@ Os dados de demonstração ficam só na API: o front não tem nenhum. O `pnpm db
 - os 6 setores, com as perguntas de cada um na ordem da jornada (o `pronto-atendimento` abre os links acima; a Maternidade está desativada);
 - uma conta de cada perfil, as da tabela acima;
 - as duas telas de TV dos endereços acima;
-- cerca de quatro meses de avaliações até hoje, com comentários e pedidos de retorno. Tudo é inventado.
+- cerca de quatro meses de avaliações até hoje, com comentários e pedidos de retorno;
+- uma escala semanal confirmada da Internação e do Pronto Atendimento, com as avaliações ligadas à equipe do plantão. Tudo é inventado, os nomes dos profissionais também.
 
 O código fica em [`prisma/seeds/demonstracao/`](https://github.com/GabrielPittaBr/fhdod-satisfacao-api/tree/develop/prisma/seeds/demonstracao), no repositório da API. Rodar de novo substitui os dados de demonstração, sem duplicar nada, e gera as avaliações até a data de hoje. O comando nunca roda em produção; o README da API explica por quê.
 
@@ -165,7 +181,7 @@ O código fica em [`prisma/seeds/demonstracao/`](https://github.com/GabrielPitta
 
 Cadastre pelo próprio painel, com o Super Admin que o `pnpm db:seed` cria (o `SEED_ADMIN_EMAIL` e a senha provisória `SEED_ADMIN_PASSWORD` do `.env` da API), o que a pesquisa e os outros perfis precisam:
 
-- para a pesquisa abrir, um setor com perguntas, em "Setores e perguntas". Com o endereço `pronto-atendimento`, os links acima abrem a pesquisa;
+- para a pesquisa abrir, um setor, em "Setores", com perguntas, em "Perguntas". Com o endereço `pronto-atendimento`, os links acima abrem a pesquisa;
 - para entrar com os outros perfis, os usuários, em "Usuários": a senha provisória aparece uma vez só, ao criar a conta ou ao redefinir a senha, com o botão de copiar;
 - para o dashboard, as respostas, os pedidos de retorno e a TV terem o que mostrar, avaliações respondidas na pesquisa. O telefone para retorno é oferecido na avaliação baixa;
 - para a TV, uma tela, em "Telas de TV": o link dela, com o token depois do `#`, aparece uma vez só, ao criar a tela.
@@ -181,7 +197,9 @@ O passo a passo também está dentro do sistema, na Ajuda (`/painel/ajuda#tv`), 
 2. Copie o link, que aparece uma vez só. Se quem instala a TV é outra pessoa (a TI, por exemplo), o link vai para ela por e-mail ou pelo chat interno: ela não precisa de acesso ao painel nem ao GitHub.
 3. Abra o link no navegador da TV e toque uma vez na tela, para ela ficar em tela cheia.
 4. Confira em "Telas de TV" o "Último acesso", que mostra que a TV abriu.
-5. Se o link se perder ou vazar: "Desativar" e criar outra tela.
+5. Para tirar a TV do ar por um tempo: "Desativar", e o mesmo link volta a abrir com "Ativar de novo". Se o link se perder ou vazar: "Excluir" e criar outra tela; o link da tela excluída nunca mais abre.
+
+A TV mostra, ao lado das visões, o QR Code da pesquisa geral (`/avaliar`), o mesmo link geral de "Setores", com o endereço escrito embaixo. O código usa o endereço pelo qual a TV abriu o sistema: abra a TV pelo mesmo endereço que o paciente usa no celular, e não por um endereço interno da rede.
 
 O mais simples é um computador pequeno ou uma TV box ligada à TV, com o Chrome em modo quiosque (`chrome --kiosk <link>`) abrindo o link ao ligar e o descanso de tela desligado. Numa Smart TV só com o controle remoto, um teclado USB ou Bluetooth resolve a digitação do link.
 

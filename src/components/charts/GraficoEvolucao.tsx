@@ -19,14 +19,16 @@ function Dica({ ponto, granularidade }: { ponto: PontoEvolucao; granularidade: G
   return (
     <div className="rounded-md border bg-popover px-3 py-2 text-sm text-popover-foreground">
       <p className="text-xs text-muted-foreground">{rotuloDoPeriodo(ponto.periodo, granularidade, true)}</p>
-      <p className="font-semibold">NPS {ponto.nps === null ? 'sem respostas' : npsComSinal(ponto.nps)}</p>
-      <p className="text-muted-foreground">{numero(ponto.total)} respostas</p>
+      <p className="font-semibold">NPS {ponto.nps === null ? 'sem notas' : npsComSinal(ponto.nps)}</p>
+      <p className="text-muted-foreground">
+        {numero(ponto.total)} {ponto.total === 1 ? 'nota' : 'notas'} de 0 a 10
+      </p>
     </div>
   )
 }
 
 /**
- * Evolução do NPS (linha) e, logo abaixo, o volume de respostas de cada período (colunas).
+ * Evolução do NPS (linha) e, logo abaixo, quantas notas de 0 a 10 cada período teve (colunas).
  * São dois gráficos alinhados, cada um com o seu eixo: nota e volume nunca dividem a mesma escala.
  * Os mesmos números ficam na tabela ao lado, então o desenho é escondido do leitor de tela.
  */

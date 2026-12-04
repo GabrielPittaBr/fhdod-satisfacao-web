@@ -2,15 +2,19 @@ import { describe, expect, it } from 'vitest'
 import type { RespostaCriada } from '@/lib/api/tipos'
 import {
   estadoInicial,
+  limitesDoMotivo,
+  montarConclusao,
   montarEnvio,
   novaChave,
   progresso,
+  proximaGravacaoDoSetor,
   redutor,
   telefoneDepoisDoComentario,
   turnoDoHorario,
   type AcaoFluxo,
   type EstadoFluxo,
 } from './fluxo'
+import type { Gravacao } from './gravacao'
 
 const aplicar = (estado: EstadoFluxo, ...acoes: AcaoFluxo[]) => acoes.reduce(redutor, estado)
 const criada = (classificacao: RespostaCriada['classificacao']): RespostaCriada => ({
@@ -268,5 +272,356 @@ describe('apoio', () => {
     const [a, b] = [novaChave(), novaChave()]
     expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
     expect(a).not.toBe(b)
+  })
+})
+
+describe('motivo da nota baixa', () => {
+  // As perguntas 11 e 13 são de rostinhos e perguntam o motivo até a nota 2; a 12 é de sim ou não.
+  const comMotivo = () => estadoInicial([11, 12, 13], 'chave-1', { limitesDoMotivo: { 11: 2, 13: 2 } })
+  const nasPerguntas = () => aplicar(comMotivo(), ...ateAsPerguntas)
+  const nota = (perguntaId: number, valorNumero: number): AcaoFluxo => ({
+    tipo: 'RESPONDER',
+    item: { perguntaId, valorNumero },
+  })
+  const escrever = (motivo: string): AcaoFluxo => ({ tipo: 'ESCREVER_MOTIVO', motivo })
+  const ateOEnvio: AcaoFluxo[] = [
+    { tipo: 'RESPONDER', item: { perguntaId: 12, valorTexto: 'SIM' } },
+    nota(13, 5),
+    { tipo: 'SELECIONAR_NPS', nps: 3 },
+  ]
+
+  it('o limite vem da API e vale só nas perguntas de 1 a 5 com o motivo', () => {
+    expect(
+      limitesDoMotivo([
+        { id: 11, tipo: 'ESCALA_1_5', motivo: { ateNota: 2 } },
+        { id: 12, tipo: 'SIM_NAO', motivo: null },
+        { id: 13, tipo: 'ESCALA_1_5', motivo: null },
+        { id: 14, tipo: 'ESCALA_1_5' },
+        { id: 15, tipo: 'ESCALA_1_5', motivo: { ateNota: 3 } },
+      ]),
+    ).toEqual({ 11: 2, 15: 3 })
+  })
+
+  it('a nota até o limite abre a etapa do motivo, na mesma pergunta; a nota acima avança como antes', () => {
+    for (const valor of [1, 2]) {
+      const e = aplicar(nasPerguntas(), nota(11, valor))
+      expect([e.etapa, e.indice]).toEqual(['motivo', 0])
+      expect(e.respostas[11]).toEqual({ perguntaId: 11, valorNumero: valor })
+    }
+    for (const valor of [3, 4, 5]) {
+      const e = aplicar(nasPerguntas(), nota(11, valor))
+      expect([e.etapa, e.indice]).toEqual(['pergunta', 1])
+    }
+  })
+
+  it('sem o limite da API, a pergunta não abre a etapa do motivo', () => {
+    const e = aplicar(estadoInicial([11, 12], 'chave-1'), ...ateAsPerguntas, nota(11, 1))
+    expect([e.etapa, e.indice]).toEqual(['pergunta', 1])
+  })
+
+  it('o motivo escrito vai no item do envio, sem os espaços das pontas', () => {
+    let e = aplicar(nasPerguntas(), nota(11, 1), escrever('  Esperei muito '), { tipo: 'CONTINUAR' })
+    expect([e.etapa, e.indice]).toEqual(['pergunta', 1])
+    e = aplicar(e, ...ateOEnvio)
+    expect(montarEnvio(e, 'WEB')?.itens).toEqual([
+      { perguntaId: 11, valorNumero: 1, motivo: 'Esperei muito' },
+      { perguntaId: 12, valorTexto: 'SIM' },
+      { perguntaId: 13, valorNumero: 5 },
+    ])
+  })
+
+  it('pular, ou continuar com a caixa vazia, mantém a nota e segue sem motivo', () => {
+    for (const sair of [{ tipo: 'PULAR' }, { tipo: 'CONTINUAR' }] as const) {
+      const texto = sair.tipo === 'PULAR' ? 'Escrevi e desisti' : '   '
+      const e = aplicar(nasPerguntas(), nota(11, 2), escrever(texto), sair, ...ateOEnvio)
+      expect(montarEnvio(e, 'WEB')?.itens[0]).toEqual({ perguntaId: 11, valorNumero: 2 })
+    }
+  })
+
+  it('voltar leva aos rostinhos; outra nota baixa mantém o texto, e uma acima do limite o apaga', () => {
+    let e = aplicar(nasPerguntas(), nota(11, 2), escrever('A sala estava fria'), { tipo: 'VOLTAR' })
+    expect([e.etapa, e.indice]).toEqual(['pergunta', 0])
+
+    e = aplicar(e, nota(11, 1))
+    expect([e.etapa, e.respostas[11]]).toEqual([
+      'motivo',
+      { perguntaId: 11, valorNumero: 1, motivo: 'A sala estava fria' },
+    ])
+
+    e = aplicar(e, { tipo: 'VOLTAR' }, nota(11, 4))
+    expect([e.etapa, e.indice]).toEqual(['pergunta', 1])
+    expect(e.respostas[11]).toEqual({ perguntaId: 11, valorNumero: 4 })
+  })
+
+  it('voltar para uma pergunta que teve a etapa do motivo mostra o texto escrito', () => {
+    let e = aplicar(nasPerguntas(), nota(11, 1), escrever('Ninguém me explicou'), { tipo: 'CONTINUAR' })
+    e = aplicar(e, { tipo: 'VOLTAR' })
+    expect([e.etapa, e.indice, e.respostas[11]?.motivo]).toEqual(['motivo', 0, 'Ninguém me explicou'])
+    e = aplicar(e, { tipo: 'VOLTAR' })
+    expect([e.etapa, e.indice]).toEqual(['pergunta', 0])
+
+    // da nota de recomendação, a última pergunta com nota baixa também passa pela etapa do motivo
+    e = aplicar(nasPerguntas(), nota(11, 5), { tipo: 'PULAR' }, nota(13, 2), { tipo: 'PULAR' })
+    expect(e.etapa).toBe('nps')
+    e = aplicar(e, { tipo: 'VOLTAR' })
+    expect([e.etapa, e.indice]).toEqual(['motivo', 2])
+
+    // a pergunta com nota acima do limite volta direto aos rostinhos
+    e = aplicar(nasPerguntas(), nota(11, 4), { tipo: 'VOLTAR' })
+    expect([e.etapa, e.indice]).toEqual(['pergunta', 0])
+  })
+
+  it('a barra de progresso não anda na etapa do motivo', () => {
+    const naPergunta = nasPerguntas()
+    const noMotivo = aplicar(naPergunta, nota(11, 1))
+    expect(progresso(noMotivo)).toBe(progresso(naPergunta))
+    expect(progresso(aplicar(noMotivo, { tipo: 'CONTINUAR' }))).toBeGreaterThan(progresso(naPergunta))
+  })
+
+  it('escrever fora da etapa do motivo não muda nada', () => {
+    const e = nasPerguntas()
+    expect(aplicar(e, escrever('texto'), { tipo: 'CONTINUAR' })).toBe(e)
+  })
+
+  it('o reinício apaga o motivo do paciente anterior e mantém os limites', () => {
+    const e = aplicar(nasPerguntas(), nota(11, 1), escrever('Demorou'), {
+      tipo: 'REINICIAR',
+      chaveIdempotencia: 'chave-2',
+    })
+    expect(e).toEqual(estadoInicial([11, 12, 13], 'chave-2', { limitesDoMotivo: { 11: 2, 13: 2 } }))
+  })
+})
+
+describe('gravação de cada resposta', () => {
+  const SLUG = 'pronto-atendimento'
+  const AVALIACAO = { id: 845, token: 'token-845' }
+  const proxima = (e: EstadoFluxo) => proximaGravacaoDoSetor(e, SLUG)
+  /** A API confirma a gravação; na criação, devolve a avaliação. */
+  const gravou = (gravacao: Gravacao | null, avaliacao = AVALIACAO): AcaoFluxo => ({
+    tipo: 'GRAVADA',
+    gravacao: gravacao!,
+    avaliacao: gravacao?.tipo === 'criar' ? avaliacao : undefined,
+  })
+  /** Grava tudo o que falta, como a fila faria com a API respondendo. */
+  const gravarTudo = (e: EstadoFluxo) => {
+    for (let g = proxima(e); g; g = proxima(e)) e = redutor(e, gravou(g))
+    return e
+  }
+  const responder = (perguntaId: number, valorNumero: number): AcaoFluxo => ({
+    tipo: 'RESPONDER',
+    item: { perguntaId, valorNumero },
+  })
+
+  it('a primeira resposta cria a avaliação, e as seguintes vão pelo token', () => {
+    let e = aplicar(inicio(), ...ateAsPerguntas)
+    // quem ainda não respondeu nada não deixa avaliação
+    expect(proxima(e)).toBeNull()
+
+    e = aplicar(e, responder(11, 4))
+    // o toque já avançou: a gravação corre por trás
+    expect([e.etapa, e.indice]).toEqual(['pergunta', 1])
+    const criar = proxima(e)
+    expect(criar).toEqual({
+      tipo: 'criar',
+      slug: SLUG,
+      chave: 'chave-1',
+      dataAtendimento: '2026-11-09',
+      turnoId: 2,
+      itens: [{ perguntaId: 11, valorNumero: 4 }],
+    })
+
+    e = aplicar(e, gravou(criar))
+    expect(proxima(e)).toBeNull()
+
+    e = aplicar(e, { tipo: 'RESPONDER', item: { perguntaId: 12, valorTexto: 'SIM' } })
+    expect(proxima(e)).toEqual({
+      tipo: 'gravar',
+      avaliacao: AVALIACAO,
+      item: { perguntaId: 12, valorTexto: 'SIM' },
+    })
+  })
+
+  it('as respostas dadas antes da criação voltar vão juntas nela, na ordem das perguntas', () => {
+    const e = aplicar(inicio(), ...ateAsPerguntas, responder(11, 4), responder(12, 2))
+    expect(proxima(e)).toMatchObject({
+      tipo: 'criar',
+      itens: [
+        { perguntaId: 11, valorNumero: 4 },
+        { perguntaId: 12, valorNumero: 2 },
+      ],
+    })
+  })
+
+  it('"Pular" numa pergunta já respondida apaga a resposta, e "Voltar" com outra nota grava a nova', () => {
+    let e = gravarTudo(aplicar(inicio(), ...ateAsPerguntas, responder(11, 4), responder(12, 5)))
+
+    e = aplicar(e, { tipo: 'VOLTAR' }, { tipo: 'PULAR' })
+    expect(proxima(e)).toEqual({ tipo: 'apagar', avaliacao: AVALIACAO, perguntaId: 12 })
+    e = aplicar(e, gravou(proxima(e)))
+    expect(proxima(e)).toBeNull()
+
+    e = aplicar(e, { tipo: 'VOLTAR' }, { tipo: 'VOLTAR' }, responder(11, 3))
+    expect(proxima(e)).toEqual({
+      tipo: 'gravar',
+      avaliacao: AVALIACAO,
+      item: { perguntaId: 11, valorNumero: 3 },
+    })
+  })
+
+  it('a resposta antiga que chega depois não vale mais que a nova: a nova é gravada em seguida', () => {
+    let e = gravarTudo(aplicar(inicio(), ...ateAsPerguntas, responder(11, 4)))
+    e = aplicar(e, responder(12, 5))
+    const antiga = proxima(e)
+
+    // enquanto a gravação ia, a pessoa voltou e trocou a nota
+    e = aplicar(e, { tipo: 'VOLTAR' }, responder(12, 1))
+    e = aplicar(e, gravou(antiga))
+    expect(proxima(e)).toEqual({
+      tipo: 'gravar',
+      avaliacao: AVALIACAO,
+      item: { perguntaId: 12, valorNumero: 1 },
+    })
+  })
+
+  it('o motivo não vai a cada letra: a nota vai no toque, e o texto quando a pessoa continua', () => {
+    const comMotivo = estadoInicial([11, 12, 13], 'chave-1', { limitesDoMotivo: { 11: 2 } })
+    let e = aplicar(comMotivo, ...ateAsPerguntas, responder(11, 2))
+    expect(e.etapa).toBe('motivo')
+    e = aplicar(e, gravou(proxima(e)))
+
+    e = aplicar(e, { tipo: 'ESCREVER_MOTIVO', motivo: 'Esperei mu' })
+    expect(proxima(e)).toBeNull()
+
+    e = aplicar(e, { tipo: 'ESCREVER_MOTIVO', motivo: '  Esperei muito  ' }, { tipo: 'CONTINUAR' })
+    expect(proxima(e)).toEqual({
+      tipo: 'gravar',
+      avaliacao: AVALIACAO,
+      item: { perguntaId: 11, valorNumero: 2, motivo: 'Esperei muito' },
+    })
+    e = aplicar(e, gravou(proxima(e)))
+
+    // de volta aos rostinhos, outra nota baixa é gravada no toque, com o motivo que já estava gravado
+    e = aplicar(e, { tipo: 'VOLTAR' }, { tipo: 'VOLTAR' }, responder(11, 1))
+    expect(e.etapa).toBe('motivo')
+    expect(proxima(e)).toMatchObject({ item: { perguntaId: 11, valorNumero: 1, motivo: 'Esperei muito' } })
+  })
+
+  it('a gravação que falhou continua na fila, e a nota a leva no envio com tudo de uma vez', () => {
+    let e = gravarTudo(aplicar(inicio(), ...ateAsPerguntas, responder(11, 4)))
+    e = aplicar(e, responder(12, 2))
+    e = aplicar(e, { tipo: 'GRAVACAO_FALHOU', gravacao: proxima(e)!, tokenRecusado: false })
+    expect(proxima(e)).toMatchObject({ tipo: 'gravar', item: { perguntaId: 12, valorNumero: 2 } })
+
+    e = aplicar(e, { tipo: 'PULAR' }, { tipo: 'SELECIONAR_NPS', nps: 7 }, { tipo: 'ENVIAR', isca: '' })
+    expect(montarConclusao(e, SLUG, 'WEB')).toEqual({
+      nota: null,
+      corpo: {
+        chaveIdempotencia: 'chave-1',
+        canal: 'WEB',
+        dataAtendimento: '2026-11-09',
+        turnoId: 2,
+        itens: [
+          { perguntaId: 11, valorNumero: 4 },
+          { perguntaId: 12, valorNumero: 2 },
+        ],
+        nps: 7,
+        site: '',
+      },
+    })
+  })
+
+  it('com tudo gravado, a nota vai pelo PUT, com o envio com tudo como plano B', () => {
+    let e = gravarTudo(aplicar(inicio(), ...ateAsPerguntas, responder(11, 4), responder(12, 5)))
+    e = aplicar(e, { tipo: 'PULAR' }, { tipo: 'SELECIONAR_NPS', nps: 9 }, { tipo: 'ENVIAR', isca: '' })
+    const conclusao = montarConclusao(e, SLUG, 'WEB')
+    expect(conclusao?.nota).toEqual({ id: 845, token: 'token-845', nps: 9 })
+    expect(conclusao?.corpo.itens).toHaveLength(2)
+  })
+
+  it('quem pulou todas as perguntas cria a avaliação com a nota', () => {
+    const e = aplicar(
+      inicio(),
+      ...ateAsPerguntas,
+      { tipo: 'PULAR' },
+      { tipo: 'PULAR' },
+      { tipo: 'PULAR' },
+      { tipo: 'SELECIONAR_NPS', nps: 10 },
+    )
+    expect(proxima(e)).toBeNull()
+    expect(montarConclusao(e, SLUG, 'WEB')).toMatchObject({ nota: null, corpo: { itens: [], nps: 10 } })
+  })
+
+  it('com o campo isca preenchido, a nota vai sempre pelo envio com tudo, que a API recusa', () => {
+    let e = gravarTudo(aplicar(inicio(), ...ateAsPerguntas, responder(11, 4)))
+    e = aplicar(e, { tipo: 'PULAR' }, { tipo: 'PULAR' }, { tipo: 'SELECIONAR_NPS', nps: 9 })
+    e = aplicar(e, { tipo: 'ENVIAR', isca: 'robo.com' })
+    expect(montarConclusao(e, SLUG, 'WEB')).toMatchObject({ nota: null, corpo: { site: 'robo.com' } })
+  })
+
+  it('o token recusado pede outro pela mesma chave, com as respostas da tela', () => {
+    let e = gravarTudo(aplicar(inicio(), ...ateAsPerguntas, responder(11, 4)))
+    e = aplicar(e, responder(12, 2))
+    e = aplicar(e, { tipo: 'GRAVACAO_FALHOU', gravacao: proxima(e)!, tokenRecusado: true })
+    const criar = proxima(e)
+    expect(criar).toMatchObject({
+      tipo: 'criar',
+      chave: 'chave-1',
+      itens: [{ perguntaId: 11 }, { perguntaId: 12 }],
+    })
+
+    e = aplicar(e, gravou(criar, { id: 845, token: 'token-novo' }))
+    expect(e.gravados[SLUG]).toMatchObject({ id: 845, token: 'token-novo' })
+    expect(proxima(e)).toBeNull()
+  })
+
+  it('trocar o turno depois da primeira resposta recomeça a avaliação, e as respostas da antiga saem', () => {
+    let e = gravarTudo(aplicar(inicio(), ...ateAsPerguntas, responder(11, 4)))
+    e = aplicar(e, { tipo: 'VOLTAR' }, { tipo: 'VOLTAR' }, { tipo: 'DEFINIR_TURNO', turnoId: 3 })
+    expect(proxima(e)).toEqual({ tipo: 'recomecar', slug: SLUG })
+
+    e = aplicar(e, { tipo: 'RECOMECAR_GRAVACAO', slug: SLUG, chave: 'chave-2' })
+    expect(e.chaveIdempotencia).toBe('chave-2')
+    const criar = proxima(e)
+    expect(criar).toMatchObject({ tipo: 'criar', chave: 'chave-2', turnoId: 3, itens: [{ perguntaId: 11 }] })
+
+    e = aplicar(e, gravou(criar, { id: 846, token: 'token-846' }))
+    expect(proxima(e)).toEqual({ tipo: 'apagar', avaliacao: AVALIACAO, perguntaId: 11 })
+    e = aplicar(e, gravou(proxima(e)))
+    expect([proxima(e), e.descartados]).toEqual([null, []])
+  })
+
+  it('com a nota a caminho, não dá para voltar nem trocar a nota; se ela falhar, as respostas continuam', () => {
+    let e = aplicar(inicio(), ...ateAsPerguntas, { tipo: 'PULAR' }, { tipo: 'PULAR' }, { tipo: 'PULAR' })
+    e = aplicar(e, { tipo: 'SELECIONAR_NPS', nps: 8 }, { tipo: 'ENVIAR', isca: '' })
+    expect(e.enviando).toBe(true)
+    expect(aplicar(e, { tipo: 'VOLTAR' }, { tipo: 'SELECIONAR_NPS', nps: 2 })).toBe(e)
+
+    e = aplicar(e, { tipo: 'ENVIO_FALHOU' })
+    expect([e.enviando, e.etapa, e.nps]).toEqual([false, 'nps', 8])
+  })
+
+  it('depois da nota, as respostas não são mais gravadas: a avaliação está concluída', () => {
+    let e = aplicar(inicio(), ...ateAsPerguntas, responder(11, 4), { tipo: 'PULAR' }, { tipo: 'PULAR' })
+    e = aplicar(e, { tipo: 'SELECIONAR_NPS', nps: 8 }, { tipo: 'ENVIAR', isca: '' })
+    expect(proxima(e)).not.toBeNull()
+    e = aplicar(e, { tipo: 'ENVIADA', criada: criada('NORMAL') })
+    expect([e.etapa, e.enviando, proxima(e)]).toEqual(['comentario', false, null])
+  })
+
+  it('o reinício não reenvia nada, e a criação da pesquisa anterior não muda a nova', () => {
+    let e = aplicar(
+      inicio(),
+      { tipo: 'COMECAR', atendimento: { dataAtendimento: '2026-11-10', turnoId: 1 } },
+      responder(11, 2),
+    )
+    const criar = proxima(e)
+    e = gravarTudo(aplicar(e, gravou(criar), responder(12, 1)))
+    e = aplicar(e, responder(13, 5))
+    expect(proxima(e)).not.toBeNull()
+
+    e = aplicar(e, { tipo: 'REINICIAR', chaveIdempotencia: 'chave-2' })
+    expect([proxima(e), e.gravados, e.descartados]).toEqual([null, {}, []])
+    // a resposta da criação anterior chega atrasada
+    expect(redutor(e, gravou(criar))).toBe(e)
   })
 })

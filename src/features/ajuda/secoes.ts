@@ -21,7 +21,9 @@ export const SECOES_DA_AJUDA = [
   { id: 'retornos', titulo: 'Pedidos de retorno', permissoes: ['contatos:ver'] },
   { id: 'exportacoes', titulo: 'Exportações', permissoes: ['exportacao:resumo', 'exportacao:detalhada'] },
   { id: 'senha', titulo: 'Senha' },
+  { id: 'escalas', titulo: 'Escalas', permissoes: ['escalas:gerenciar'] },
   { id: 'tv', titulo: 'Como colocar a TV no ar', permissoes: ['tvwall:gerenciar'] },
+  { id: 'registro', titulo: 'Registro de ações', permissoes: ['auditoria:ver'] },
   { id: 'contato', titulo: 'Contato com quem desenvolveu o sistema' },
 ] as const satisfies readonly SecaoDaAjuda[]
 
