@@ -18,10 +18,10 @@ function useTamanhoDoTexto() {
 
 /**
  * O botão do VLibras entra depois que a tela já abriu, quando o navegador está livre, para não atrasar a
- * pesquisa. Fica fora da TV, que ninguém toca, e do totem, que não pode guardar nada entre um paciente e outro.
+ * pesquisa. Fica fora da TV, que ninguém toca.
  */
 function useVLibrasNaPagina() {
-  const semVLibras = /^\/(tv|totem)(\/|$)/.test(useLocation().pathname)
+  const semVLibras = /^\/tv(\/|$)/.test(useLocation().pathname)
   useEffect(() => {
     if (semVLibras) return
     const carregar = () => void carregarVLibras().catch(() => undefined)

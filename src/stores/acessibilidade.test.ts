@@ -33,12 +33,17 @@ describe('tamanho do texto', () => {
   // O Raiz.tsx põe o nível no data-texto do <html>, e o globals.css aplica a escala: um nível sem a regra no CSS
   // apareceria no menu sem mudar nada na tela.
   it.each(TAMANHOS_DO_TEXTO.filter((t) => t.valor !== 'normal'))(
-    'o globals.css aplica o nível $rotulo ($escala) fora da TV e do totem',
+    'o globals.css aplica o nível $rotulo ($escala)',
     ({ valor, escala }) => {
-      const regra = new RegExp(
-        `html\\[data-texto='${valor}'\\]:not\\(\\.tv, \\.totem\\) \\{\\s*font-size: ${Math.round(escala * 100)}%;`,
-      )
-      expect(css).toMatch(regra)
+      expect(css).toMatch(new RegExp(`html\\[data-texto='${valor}'\\] \\{\\s*--escala-do-texto: ${escala};`))
     },
   )
+
+  // A escala vale na pesquisa, no painel e também no totem, multiplicando a escala própria dele; a TV fica de fora.
+  it('o globals.css usa a escala fora da TV e no totem', () => {
+    expect(css).toMatch(
+      /html:not\(\.tv, \.totem\) \{\s*font-size: calc\(100% \* var\(--escala-do-texto, 1\)\);/,
+    )
+    expect(css).toMatch(/html\.totem \{\s*font-size: calc\(clamp\([^;]+\) \* var\(--escala-do-texto, 1\)\);/)
+  })
 })

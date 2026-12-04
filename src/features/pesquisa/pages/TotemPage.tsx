@@ -1,4 +1,5 @@
 import type { PesquisaPublica } from '@/lib/api/tipos'
+import { useAcessibilidade } from '@/stores/acessibilidade'
 import { AberturaDoSetor } from '../components/AberturaDoSetor'
 import { BotaoDiscreto, BotaoPrincipal } from '../components/botoes'
 import { CarregaPesquisa } from '../components/CarregaPesquisa'
@@ -26,9 +27,11 @@ function Totem({ pesquisa, aoReiniciar }: { pesquisa: PesquisaPublica; aoReinici
   const emAndamento = fluxo.estado.etapa !== 'abertura' && fluxo.estado.etapa !== 'agradecimento'
   const inatividade = useInatividade(emAndamento, pesquisa.totem.inatividadeSegundos)
 
-  // Reiniciar apaga todo o estado: o próximo paciente não vê nada do anterior.
+  // Reiniciar apaga todo o estado: o próximo paciente não vê nada do anterior, nem o tamanho do texto que ele
+  // escolheu em "Acessibilidade".
   function reiniciar() {
     inatividade.continuar()
+    useAcessibilidade.getState().mudarTamanhoDoTexto('normal')
     fluxo.reiniciar()
     aoReiniciar()
   }
