@@ -272,6 +272,96 @@ function SecaoSenha() {
   )
 }
 
+function SecaoEscalas() {
+  const ajustaCadastros = usePode('setores:gerenciar', 'turnos:gerenciar')
+  const todosSetores = useSessao((s) => s.sessao?.todosSetores ?? false)
+  const linkEscalas = (
+    <Link to="/painel/escalas" className={classeDoLink}>
+      Escalas
+    </Link>
+  )
+  return (
+    <div className="grid gap-5">
+      <Topico>
+        <p>
+          A escala diz quem trabalha em cada setor, dia e turno. Com ela no sistema, o detalhe de cada
+          avaliação, em{' '}
+          <Link to="/painel/respostas" className={classeDoLink}>
+            Respostas
+          </Link>
+          , mostra quem estava no plantão do setor, no dia e no turno do atendimento.
+        </p>
+      </Topico>
+      <Topico titulo="Como importar">
+        <ol className="grid list-decimal gap-2 pl-5 marker:font-semibold marker:text-foreground">
+          <li>
+            Em {linkEscalas}, escolha a planilha de escala (.xlsx) e toque em &quot;Ler a planilha&quot;. Vale
+            a planilha como o hospital a mantém, com todos os setores numa só.
+          </li>
+          <li>
+            Confira a prévia: os plantões de cada setor e turno, os profissionais novos e as linhas com
+            problema, cada uma com o número dela na planilha e o que corrigir. Nada muda antes de confirmar.
+          </li>
+          <li>
+            Na escala semanal, escolha a partir de que dia ela vale: a semana da planilha se repete a partir
+            dali. A escala com datas vale só nos dias dela.
+          </li>
+          <li>
+            Toque em &quot;Confirmar a escala&quot;. As linhas com problema ficam de fora, e o resto é
+            gravado: um erro de digitação não trava a escala inteira. Corrija a planilha e importe de novo
+            quando quiser.
+          </li>
+        </ol>
+      </Topico>
+      <Topico titulo="A planilha">
+        <p>
+          A importação acha as colunas pelo nome da primeira linha, em qualquer ordem: Dia da semana (ou
+          Data), Turno, Início, Término, Setor e Profissional (ou Médico responsável), mais a Função e o
+          Registro no conselho, se houver. Quem não tem planilha começa pelo modelo, no botão &quot;Baixar o
+          modelo&quot;, com as colunas e as listas dos dias e dos turnos.
+        </p>
+        <p>
+          O plantão de 12 horas, das 7h às 19h, vale para a manhã e para a tarde. O arquivo enviado não fica
+          guardado: o sistema grava só o que a escala precisa.
+        </p>
+      </Topico>
+      <Topico titulo="Turnos e setores">
+        {ajustaCadastros ? (
+          <p>
+            Os turnos e os setores do sistema acompanham a planilha. A prévia propõe ajustar o horário de um
+            turno ou criar um turno, criar um setor (desativado) ou juntar as linhas dele a um setor que já
+            existe, e desativar um setor que não aparece na planilha. Você escolhe o que aplicar, e cada
+            mudança fica no registro de ações.
+          </p>
+        ) : (
+          <p>
+            Os turnos e os setores são do Super Admin: a sua prévia não propõe mudanças neles.
+            {!todosSetores &&
+              ' Você importa só as linhas dos seus setores, e as outras ficam de fora, com um aviso.'}
+          </p>
+        )}
+      </Topico>
+      <Topico titulo="A avaliação é da equipe, não de um profissional">
+        <p>
+          A pesquisa é anônima e não pergunta quem atendeu. Por isso a avaliação fica ligada à equipe que
+          estava escalada no plantão, e nunca a um profissional sozinho. Na avaliação da noite aparece também
+          quem estava na noite anterior, porque o paciente pode ter sido atendido de madrugada.
+        </p>
+        <p>
+          A escala diz quem estava escalado, e não quem veio trabalhar: trocas, folgas e faltas não estão na
+          planilha.
+        </p>
+      </Topico>
+      <Topico titulo="Importar de novo">
+        <p>
+          Cada importação cria outra escala, sem apagar a anterior. Para cada setor e dia, vale a escala
+          confirmada mais recente; as avaliações de antes da data de início continuam com a escala da época.
+        </p>
+      </Topico>
+    </div>
+  )
+}
+
 const PASSOS_DA_TV = [
   <>
     Em{' '}
@@ -360,7 +450,7 @@ function SecaoRegistro() {
           </Link>{' '}
           fica quem fez o quê no painel e quando, no horário de Brasília: as entradas no painel e as trocas de
           senha, as mudanças nas perguntas, nos usuários, nos setores, nas categorias, nos turnos e nas telas
-          de TV, as exportações e cada vez que alguém revelou um telefone.
+          de TV, as escalas enviadas e confirmadas, as exportações e cada vez que alguém revelou um telefone.
         </p>
         <p>
           Nas mudanças, &quot;O que mudou&quot; mostra o antes e o depois de cada campo; nas criações, o que
@@ -414,6 +504,7 @@ const CONTEUDO: Record<IdDaSecao, () => ReactNode> = {
   retornos: SecaoRetornos,
   exportacoes: SecaoExportacoes,
   senha: SecaoSenha,
+  escalas: SecaoEscalas,
   tv: SecaoTv,
   registro: SecaoRegistro,
   contato: SecaoContato,
