@@ -23,6 +23,7 @@ export const GRUPOS_DE_ACOES: readonly { titulo: string; acoes: readonly AcaoDaA
       'reordenacao_de_perguntas',
       'alteracao_de_status_de_pergunta',
       'edicao_de_sugestoes_do_comentario',
+      'edicao_da_pergunta_nps',
     ],
   },
   {

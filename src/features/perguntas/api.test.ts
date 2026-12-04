@@ -186,3 +186,21 @@ describe('limite do motivo, para a prévia', () => {
     await expect(perguntas.buscarLimiteDoMotivo()).resolves.toBeNull()
   })
 })
+
+describe('pergunta de 0 a 10', () => {
+  const CAMINHO = '/api/v1/pergunta-nps'
+  const NPS = { texto: 'De 0 a 10, qual a probabilidade de você recomendar o hospital a alguém?' }
+
+  it('lê o texto, o mesmo em todos os setores', async () => {
+    falsa.rotas.set(`GET ${CAMINHO}`, () => json(200, { data: NPS }))
+    await expect(perguntas.buscarPerguntaNps()).resolves.toEqual(NPS)
+    await falsa.conferirChamada(`GET ${CAMINHO}`)
+  })
+
+  it('grava o texto novo e devolve como ficou', async () => {
+    const novo = { texto: 'De 0 a 10, quanto você indicaria o hospital a um amigo?' }
+    falsa.rotas.set(`PUT ${CAMINHO}`, () => json(200, { data: novo }))
+    await expect(perguntas.salvarPerguntaNps(novo)).resolves.toEqual(novo)
+    await falsa.conferirChamada(`PUT ${CAMINHO}`, novo)
+  })
+})
