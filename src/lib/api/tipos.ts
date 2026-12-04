@@ -49,6 +49,8 @@ export type Usuario = Contrato['Usuario']
 
 /** Quem está logado, o que o perfil permite e quais setores enxerga (`setores` vazio com `todosSetores`). */
 export type Sessao = Contrato['Sessao']
+/** Uma conta da entrada de demonstração, em que se entra sem a senha (só na demonstração pública). */
+export type ContaDeDemonstracao = Contrato['ContaDeDemonstracao']
 
 // ---------- Pesquisa pública: do contrato gerado ----------
 

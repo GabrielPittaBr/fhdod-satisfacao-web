@@ -84,6 +84,16 @@ flowchart LR
 - **Os tipos vêm do contrato.** O `pnpm api:tipos` gera o `schema.d.ts` a partir do `openapi.json` da API, e o TypeScript confere cada chamada.
 - **Nada da pesquisa fica no navegador**, nem a chave da avaliação: no totem, o próximo paciente não vê nada do anterior.
 
+## ▲ Demonstração pública
+
+Para testar sem instalar nada: **https://fhdod-satisfacao.vercel.app**, com os dados inventados da demonstração da API.
+
+- **Painel:** no login, "Testar sem senha" tem um botão por perfil (Super Admin, Gestor de setor, Ouvidoria e Visualizador), que entra sem pedir a senha. As contas de demonstração não podem ser alteradas; para testar o cadastro de usuários, crie outra conta.
+- **Paciente:** https://fhdod-satisfacao.vercel.app/avaliar (a pesquisa geral) ou o link de um setor, como https://fhdod-satisfacao.vercel.app/s/laboratorio.
+- **TV:** https://fhdod-satisfacao.vercel.app/tv#demo-recepcao-fhdod.
+
+O site e a API ficam na Vercel, e o banco, no Supabase. O `vercel.json` repassa o `/api` para a API, como o Caddy faz no servidor. A entrada sem senha só existe na demonstração: quem a liga é a API (`DEMO_LOGIN_ENABLED`, no README de lá, em "Demonstração pública na Vercel").
+
 ## 🚀 Como rodar
 
 | Precisa de | Versão | Para conferir |
