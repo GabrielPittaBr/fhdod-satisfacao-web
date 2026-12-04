@@ -89,9 +89,40 @@ export type FiltrosRespostas = ConsultaDe<'/api/v1/respostas'>
 export type RespostaResumo = Contrato['RespostaResumo']
 /** A `classificacao` vem pronta da API, só nas notas de 1 a 5. */
 export type ItemResposta = Contrato['ItemResposta']
-/** O telefone do `contato` vem mascarado; o número completo, só no "Revelar telefone". */
+/**
+ * O telefone do `contato` vem mascarado; o número completo, só no "Revelar telefone". A `equipe` diz quem estava
+ * no plantão do atendimento, pela escala importada.
+ */
 export type RespostaDetalhe = Contrato['RespostaDetalhe']
 export type PedidoRetorno = Contrato['PedidoRetorno']
+
+// ---------- Escalas: do contrato gerado ----------
+
+/**
+ * Uma importação da planilha de escala: semanal, que se repete a partir de `vigenteDesde`, ou com datas, que vale
+ * só nos dias dela. O rascunho é a prévia que ainda não foi confirmada e não vale para nada.
+ */
+export type Escala = Contrato['Escala']
+export type TipoEscala = Contrato['TipoEscala']
+export type StatusEscala = Contrato['StatusEscala']
+/** O que a planilha vai mudar, antes de mudar: os plantões, as propostas, os profissionais e os problemas. */
+export type PreviaDaEscala = Contrato['PreviaDaEscala']
+/** Ajustar o horário de um turno ou criar um turno; aplicada se a confirmação não disser o contrário. */
+export type PropostaDeTurno = Contrato['PropostaDeTurno']
+/** Um setor da planilha que o sistema não tem: criar, juntar a um setor que existe ou deixar de fora. */
+export type PropostaDeSetor = Contrato['PropostaDeSetor']
+/** Um setor ativo que não aparece na planilha: pode ser desativado, e o padrão é manter. */
+export type SetorForaDaPlanilha = Contrato['SetorForaDaPlanilha']
+/** Uma linha que fica de fora, com o que corrigir na planilha. */
+export type ProblemaDaLinha = Contrato['ProblemaDaLinha']
+/** Um aviso que não deixa nada de fora; `linha` é `null` no aviso geral. */
+export type AvisoDaEscala = Contrato['AvisoDaEscala']
+/** As escolhas da prévia, pela chave de cada proposta, e a data de início da escala semanal. */
+export type ConfirmacaoDaEscala = CorpoDe<'/api/v1/escalas/{id}/confirmar', 'post'>
+/** A escala gravada, com as linhas que ficaram de fora e quantas avaliações ela ligou. */
+export type EscalaConfirmada = Contrato['EscalaConfirmada']
+/** Quem estava no plantão do atendimento: a equipe, nunca um profissional sozinho. `null` sem escala no dia. */
+export type EquipeDoPlantao = Contrato['EquipeDoPlantao']
 
 // ---------- Registro de ações: do contrato gerado ----------
 

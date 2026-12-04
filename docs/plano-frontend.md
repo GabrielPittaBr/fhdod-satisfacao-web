@@ -167,6 +167,7 @@ Nenhum dado real: nomes, telefones e comentários são inventados.
 | `/painel/cadastros` | Categorias e turnos | Super Admin |
 | `/painel/usuarios` | Usuários e seus setores | Super Admin |
 | `/painel/tv` | Telas de TV Wall | Super Admin |
+| `/painel/escalas` | Escalas: importar a planilha e ver as importadas (ticket 23) | Super Admin e Gestor, nos seus setores |
 
 Também precisam existir: troca de senha (tela ou modal, obrigatória no primeiro acesso), página 404, página de acesso negado e a tela de setor inexistente ou inativo na pesquisa.
 
@@ -257,7 +258,7 @@ Atende principalmente a Renata (Ouvidoria): ela domina planilhas e filtros, mas 
 ### Respostas (`/painel/respostas`)
 
 - Lista em cartões (ticket 22), com filtros, "Ordenar por" e paginação: setor, data do atendimento e turno, NPS em destaque, classificação, canal, se tem comentário e se pediu retorno. O cartão inteiro abre o detalhe, e a grade se arruma pela largura da lista (`@container`), também com o texto aumentado.
-- Detalhe de cada resposta (página, painel lateral ou modal): perguntas e notas como o paciente viu, comentário e telefone mascarado.
+- Detalhe de cada resposta (página, painel lateral ou modal): perguntas e notas como o paciente viu, comentário, telefone mascarado e quem estava no plantão, pela escala importada (ticket 23).
 
 ### Pedidos de retorno (`/painel/contatos`)
 
@@ -283,6 +284,7 @@ Atende principalmente a Renata (Ouvidoria): ela domina planilhas e filtros, mas 
 - **Categorias e turnos** (`/painel/cadastros`): listar, criar, editar e desativar.
 - **Usuários** (`/painel/usuarios`): criar com senha provisória (mostrada uma vez), editar nome e perfil, escolher setores, ativar e desativar, redefinir senha.
 - **Telas de TV** (`/painel/tv`): criar uma tela mostra o link com o token **uma única vez**, com botão de copiar; desativar faz o link parar de funcionar até a tela ser ativada de novo, e excluir tira a tela da lista e faz o link nunca mais abrir (ticket 17).
+- **Escalas** (`/painel/escalas`): enviar a planilha de escala do hospital, conferir a prévia (plantões por setor e turno, profissionais, linhas com problema e as mudanças propostas nos turnos e nos setores), escolher o que aplicar e confirmar; baixar o modelo da planilha; ver as escalas importadas. A avaliação fica ligada à equipe do plantão, nunca a um profissional sozinho (ticket 23).
 
 ## 10. TV Wall (`/tv#<token>`)
 

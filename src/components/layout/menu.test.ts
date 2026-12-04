@@ -1,3 +1,4 @@
+import { CalendarDays } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 import { PERMISSOES_DOS_PERFIS } from '@/test/permissoes-dos-perfis'
 import { gruposDoMenu, MENU } from './menu'
@@ -11,13 +12,13 @@ describe('menu do painel', () => {
     expect(menuDe(PERMISSOES_DOS_PERFIS.SUPER_ADMIN)).toEqual([
       ['Resultados', ['Indicadores', 'Respostas', 'Pedidos de retorno']],
       ['Pesquisa', ['Setores', 'Perguntas', 'Categorias', 'Turnos']],
-      ['Administração', ['Usuários', 'Telas de TV', 'Registro de ações']],
+      ['Administração', ['Usuários', 'Escalas', 'Telas de TV', 'Registro de ações']],
       [null, ['Ajuda']],
     ])
     expect(menuDe(PERMISSOES_DOS_PERFIS.GESTOR)).toEqual([
       ['Resultados', ['Indicadores', 'Respostas']],
       ['Pesquisa', ['Perguntas']],
-      ['Administração', ['Registro de ações']],
+      ['Administração', ['Escalas', 'Registro de ações']],
       [null, ['Ajuda']],
     ])
     expect(menuDe(PERMISSOES_DOS_PERFIS.OUVIDORIA)).toEqual([
@@ -86,6 +87,25 @@ describe('menu do painel', () => {
     expect(veORegistro(PERMISSOES_DOS_PERFIS.GESTOR)).toBe(true)
     expect(veORegistro(PERMISSOES_DOS_PERFIS.OUVIDORIA)).toBe(false)
     expect(veORegistro(PERMISSOES_DOS_PERFIS.VISUALIZADOR)).toBe(false)
+  })
+
+  it('as Escalas ficam em Administração, para o Super Admin e o Gestor', () => {
+    const administracao = MENU.find((grupo) => grupo.titulo === 'Administração')!.itens
+    expect(administracao.find((item) => item.rotulo === 'Escalas')).toMatchObject({
+      para: '/painel/escalas',
+      icone: CalendarDays,
+      permissoes: ['escalas:gerenciar'],
+    })
+    const veAsEscalas = (permissoes: Parameters<typeof gruposDoMenu>[0]) =>
+      gruposDoMenu(permissoes).some((grupo) => grupo.itens.some((item) => item.para === '/painel/escalas'))
+    expect(veAsEscalas(PERMISSOES_DOS_PERFIS.SUPER_ADMIN)).toBe(true)
+    expect(veAsEscalas(PERMISSOES_DOS_PERFIS.GESTOR)).toBe(true)
+    expect(veAsEscalas(PERMISSOES_DOS_PERFIS.OUVIDORIA)).toBe(false)
+    expect(veAsEscalas(PERMISSOES_DOS_PERFIS.VISUALIZADOR)).toBe(false)
+    expect(menuDe(['escalas:gerenciar'])).toEqual([
+      ['Administração', ['Escalas']],
+      [null, ['Ajuda']],
+    ])
   })
 
   it.each(Object.entries(PERMISSOES_DOS_PERFIS))(

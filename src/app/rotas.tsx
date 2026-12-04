@@ -20,6 +20,7 @@ const PerguntasPage = lazy(() => import('@/features/perguntas/pages/PerguntasPag
 const CategoriasPage = lazy(() => import('@/features/cadastros/pages/CategoriasPage'))
 const TurnosPage = lazy(() => import('@/features/cadastros/pages/TurnosPage'))
 const UsuariosPage = lazy(() => import('@/features/usuarios/pages/UsuariosPage'))
+const EscalasPage = lazy(() => import('@/features/escalas/pages/EscalasPage'))
 const TelasTvPage = lazy(() => import('@/features/tv-wall/pages/TelasTvPage'))
 const AuditoriaPage = lazy(() => import('@/features/auditoria/pages/AuditoriaPage'))
 const AjudaPage = lazy(() => import('@/features/ajuda/pages/AjudaPage'))
@@ -71,6 +72,7 @@ export const rotas: RouteObject[] = [
               { path: 'categorias', element: com(['categorias:gerenciar'], <CategoriasPage />) },
               { path: 'turnos', element: com(['turnos:gerenciar'], <TurnosPage />) },
               { path: 'usuarios', element: com(['usuarios:gerenciar'], <UsuariosPage />) },
+              { path: 'escalas', element: com(['escalas:gerenciar'], <EscalasPage />) },
               { path: 'tv', element: com(['tvwall:gerenciar'], <TelasTvPage />) },
               { path: 'auditoria', element: com(['auditoria:ver'], <AuditoriaPage />) },
               // a ajuda é de todos os perfis: cada seção aparece pelas permissões de quem lê

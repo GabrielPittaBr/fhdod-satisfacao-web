@@ -27,6 +27,14 @@ describe('seções da Ajuda', () => {
     expect(ids(PERMISSOES_DOS_PERFIS.VISUALIZADOR)).not.toContain('registro')
   })
 
+  it('as escalas só para quem importa a planilha: o Super Admin e o Gestor', () => {
+    expect(ids(['escalas:gerenciar'])).toContain('escalas')
+    expect(ids(PERMISSOES_DOS_PERFIS.SUPER_ADMIN)).toContain('escalas')
+    expect(ids(PERMISSOES_DOS_PERFIS.GESTOR)).toContain('escalas')
+    expect(ids(PERMISSOES_DOS_PERFIS.OUVIDORIA)).not.toContain('escalas')
+    expect(ids(PERMISSOES_DOS_PERFIS.VISUALIZADOR)).not.toContain('escalas')
+  })
+
   it('cada perfil vê os assuntos das suas permissões, na ordem da página', () => {
     expect(ids(PERMISSOES_DOS_PERFIS.SUPER_ADMIN)).toEqual([
       'menu',
@@ -35,6 +43,7 @@ describe('seções da Ajuda', () => {
       'retornos',
       'exportacoes',
       'senha',
+      'escalas',
       'tv',
       'registro',
       'contato',
@@ -45,6 +54,7 @@ describe('seções da Ajuda', () => {
       'pesquisa',
       'exportacoes',
       'senha',
+      'escalas',
       'registro',
       'contato',
     ])
