@@ -49,8 +49,8 @@ export const sugestoesDoTipo = (sugestoes: SugestoesDoComentario | undefined, ti
   sugestoes?.[tipo] ?? []
 
 /**
- * Pesquisa geral: as sugestões do comentário do setor que recebe o comentário (o de "Sobre qual setor?"). Cada
- * setor tem as suas.
+ * Pesquisa geral: as sugestões do comentário do setor que recebe o comentário (o de "Sobre qual setor?"). Hoje a
+ * API manda as mesmas em todos os setores, mas cada setor as traz.
  */
 export const sugestoesDoSetor = (
   setores: Pick<SetorDaPesquisa, 'slug' | 'sugestoesDoComentario'>[],

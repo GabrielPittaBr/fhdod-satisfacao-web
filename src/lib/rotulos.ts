@@ -70,7 +70,7 @@ export const ROTULO_ACAO: Record<AcaoDaAuditoria, string> = {
   edicao_de_pergunta: 'Editou a pergunta',
   reordenacao_de_perguntas: 'Mudou a ordem das perguntas do setor',
   alteracao_de_status_de_pergunta: 'Mudou a situação da pergunta',
-  edicao_de_sugestoes_do_comentario: 'Mudou as sugestões do comentário do setor',
+  edicao_de_sugestoes_do_comentario: 'Mudou as sugestões do comentário',
   exportacao_de_resumo: 'Exportou o resumo em Excel',
   exportacao_de_resumo_em_pdf: 'Exportou o resumo em PDF',
   exportacao_de_respostas: 'Exportou as respostas em Excel',
