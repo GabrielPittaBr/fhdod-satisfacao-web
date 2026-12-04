@@ -2,7 +2,7 @@ import { Mail } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Bloco, Pagina } from '@/components/layout/Pagina'
-import { gruposDoMenu } from '@/components/layout/menu'
+import { barraDoCelular, gruposDoMenu } from '@/components/layout/menu'
 import { AJUDA, type AssuntoDaAjuda } from '@/features/dashboard/ajuda'
 import { usePode, useSessao } from '@/stores/sessao'
 import { CONTATOS, secoesVisiveis, type IdDaSecao } from '../secoes'
@@ -34,12 +34,16 @@ function TopicoDosIndicadores({ assunto }: { assunto: AssuntoDaAjuda }) {
 /** Os itens do menu de quem lê, nos mesmos grupos e com os mesmos títulos do menu. */
 function SecaoMenu() {
   const permissoes = useSessao((s) => s.sessao?.permissoes ?? SEM_PERMISSOES)
+  // a barra do celular de quem lê: com o "Menu" no fim, quando nem tudo cabe nela
+  const comMenu = barraDoCelular(permissoes).noMenu.length > 0
   return (
     <div className="grid gap-5">
       <Topico>
         <p>
-          No computador, o menu fica à esquerda; no celular, no botão de menu, no alto da tela. Ele mostra só
-          o que o seu perfil pode abrir, em grupos:
+          {comMenu
+            ? 'No computador, o menu fica à esquerda. No celular e no tablet, as páginas mais usadas ficam na barra embaixo da tela, e o menu inteiro abre pelo "Menu", no fim dela, ou pelo botão de menu, no alto.'
+            : 'No computador, o menu fica à esquerda. No celular e no tablet, todas as suas páginas ficam na barra embaixo da tela, e o menu também abre pelo botão de menu, no alto.'}{' '}
+          O menu mostra só o que o seu perfil pode abrir, em grupos:
         </p>
       </Topico>
       {gruposDoMenu(permissoes).map(({ titulo, itens }) => (
