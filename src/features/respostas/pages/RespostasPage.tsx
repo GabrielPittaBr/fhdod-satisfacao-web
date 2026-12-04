@@ -16,6 +16,7 @@ import { dataCurta, dataHora, numero } from '@/lib/format'
 import { ROTULO_CANAL } from '@/lib/rotulos'
 import { usePode } from '@/stores/sessao'
 import { buscarResposta, listarRespostas } from '../api'
+import { QuemEstavaNoPlantao } from '../components/QuemEstavaNoPlantao'
 import { ORDENACOES, ordenacaoPedida } from '../ordenacao'
 
 const POR_PAGINA = 20
@@ -83,7 +84,10 @@ function CartaoDaResposta({ resposta, aoAbrir }: { resposta: RespostaResumo; aoA
   )
 }
 
-/** Detalhe de uma resposta: as perguntas e notas como o paciente viu, o comentário e o telefone mascarado. */
+/**
+ * Detalhe de uma resposta: as perguntas e notas como o paciente viu, o comentário, o telefone mascarado e quem estava
+ * no plantão, pela escala importada.
+ */
 function Detalhe({ id, aoFechar }: { id: number | null; aoFechar: () => void }) {
   const consulta = useQuery({
     queryKey: ['respostas', 'detalhe', id],
@@ -201,6 +205,8 @@ function Detalhe({ id, aoFechar }: { id: number | null; aoFechar: () => void }) 
                     )}
                   </section>
                 )}
+
+                <QuemEstavaNoPlantao equipe={r.equipe} />
               </div>
             )}
           </Consulta>
