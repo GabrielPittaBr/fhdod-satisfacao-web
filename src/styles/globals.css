@@ -146,7 +146,7 @@
 
   /* Totem: tudo maior e sem zoom, seleção ou rolagem acidental (só nesta rota). */
   html.totem {
-    font-size: clamp(18px, 1.2vw + 1.2vh, 28px);
+    font-size: calc(clamp(18px, 1.2vw + 1.2vh, 28px) * var(--escala-do-texto, 1));
     touch-action: pan-y;
     overscroll-behavior: none;
     -webkit-user-select: none;
@@ -167,20 +167,23 @@
   }
 
   /* Tamanho do texto escolhido em "Acessibilidade". Como o Tailwind mede tudo em rem, texto, espaços, campos e
-     botões crescem ou diminuem juntos. A TV e o totem têm a própria escala e ficam de fora. */
-  html[data-texto='pequeno']:not(.tv, .totem) {
-    font-size: 90%;
+     botões crescem ou diminuem juntos. No totem, a escala multiplica a dele (acima); a TV fica de fora. */
+  html[data-texto='pequeno'] {
+    --escala-do-texto: 0.9;
   }
-  html[data-texto='grande']:not(.tv, .totem) {
-    font-size: 115%;
+  html[data-texto='grande'] {
+    --escala-do-texto: 1.15;
   }
-  html[data-texto='muito-grande']:not(.tv, .totem) {
-    font-size: 130%;
+  html[data-texto='muito-grande'] {
+    --escala-do-texto: 1.3;
+  }
+  html:not(.tv, .totem) {
+    font-size: calc(100% * var(--escala-do-texto, 1));
   }
 
-  /* O botão do VLibras não aparece na TV, que ninguém toca, nem no totem, que não guarda nada entre pacientes. */
-  html:is(.tv, .totem) #vlibras-access-wrapper,
-  html:is(.tv, .totem) #vlibras-app-root {
+  /* O botão do VLibras não aparece na TV, que ninguém toca. */
+  html.tv #vlibras-access-wrapper,
+  html.tv #vlibras-app-root {
     display: none !important;
   }
   /* No celular, o botão flutuante do VLibras ficaria em cima das opções da pesquisa: lá, ele abre pelo menu
