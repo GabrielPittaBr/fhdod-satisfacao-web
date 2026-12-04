@@ -1,14 +1,16 @@
 import { useId } from 'react'
 import { NIVEIS } from '@/lib/escala'
 import { BotaoPrincipal } from './botoes'
+import { SugestoesDeResposta } from './SugestoesDeResposta'
 
 /** O título da etapa do motivo, na pesquisa e na prévia do painel. Sem termos internos, como "nota baixa". */
 export const PERGUNTA_DO_MOTIVO = 'Quer contar o que não foi bom?'
 
 /**
  * A etapa do motivo, depois de uma nota até o limite que a API manda numa pergunta de rostinhos. Mostra a pergunta
- * e o rostinho escolhido, para a pessoa ver o que marcou, e a caixa de texto. Escrever é opcional: "Continuar" com
- * a caixa vazia segue sem motivo. O título fica com quem usa: na pesquisa, o `Titulo`, que recebe o foco.
+ * e o rostinho escolhido, para a pessoa ver o que marcou, as sugestões que quem cadastrou a pergunta escolheu e a
+ * caixa de texto. Escrever é opcional: "Continuar" com a caixa vazia segue sem motivo. O título fica com quem usa:
+ * na pesquisa, o `Titulo`, que recebe o foco.
  */
 export function EtapaMotivo({
   pergunta,
@@ -16,6 +18,7 @@ export function EtapaMotivo({
   nota,
   valor,
   limite,
+  sugestoes = [],
   aoEscrever,
   aoContinuar,
 }: {
@@ -25,6 +28,8 @@ export function EtapaMotivo({
   nota: number | undefined
   valor: string
   limite: number
+  /** as frases prontas da pergunta (`motivo.sugestoes`); sem elas, só a caixa de texto */
+  sugestoes?: readonly string[]
   aoEscrever: (texto: string) => void
   aoContinuar: () => void
 }) {
@@ -58,6 +63,8 @@ export function EtapaMotivo({
           </p>
         </div>
       )}
+
+      <SugestoesDeResposta frases={sugestoes} texto={valor} limite={limite} aoColocar={aoEscrever} />
 
       <label htmlFor={idTexto} className="mt-5 block font-semibold">
         Conte com suas palavras

@@ -11,6 +11,7 @@ import {
   setorDaPergunta,
   type SetorEscolhido,
 } from '../fluxo-geral'
+import { sugestoesDoSetor } from '../sugestoes'
 import { useComplemento } from './useComplemento'
 import type { FluxoDasEtapas } from './useFluxoPesquisa'
 
@@ -48,6 +49,8 @@ export function useFluxoPesquisaGeral(pesquisa: PesquisaGeral) {
     progresso: progresso(base),
     perguntaAtual: base.etapa === 'pergunta' ? pergunta : undefined,
     perguntaDoMotivo: base.etapa === 'motivo' ? pergunta : undefined,
+    // as do setor que recebe o comentário: mudam com a escolha de "Sobre qual setor?"
+    sugestoesDoComentario: sugestoesDoSetor(pesquisa.setores, estado.alvo),
 
     definirData: (dataAtendimento: string) => despachar({ tipo: 'DEFINIR_DATA', dataAtendimento }),
     definirTurno: (turnoId: number) => despachar({ tipo: 'DEFINIR_TURNO', turnoId }),
