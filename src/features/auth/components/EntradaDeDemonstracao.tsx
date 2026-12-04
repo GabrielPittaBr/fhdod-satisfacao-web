@@ -46,7 +46,8 @@ export function EntradaDeDemonstracao() {
               <button
                 type="button"
                 disabled={ocupado}
-                aria-describedby={`perfil-${conta.perfil}`}
+                aria-labelledby={`perfil-${conta.perfil}`}
+                aria-describedby={`perfil-${conta.perfil}-descricao`}
                 onClick={() => entrada.mutate(conta.perfil)}
                 className={cn(
                   'block min-h-12 w-full rounded-lg border border-border bg-background px-4 py-3 text-left transition-colors outline-none',
@@ -55,10 +56,10 @@ export function EntradaDeDemonstracao() {
                   esta && 'border-primary bg-secondary disabled:opacity-100',
                 )}
               >
-                <span className="block font-semibold text-primary">
+                <span id={`perfil-${conta.perfil}`} className="block font-semibold text-primary">
                   {esta ? `Entrando como ${ROTULO_PERFIL[conta.perfil]}…` : ROTULO_PERFIL[conta.perfil]}
                 </span>
-                <span id={`perfil-${conta.perfil}`} className="mt-0.5 block text-sm">
+                <span id={`perfil-${conta.perfil}-descricao`} className="mt-0.5 block text-sm">
                   {O_QUE_O_PERFIL_FAZ[conta.perfil]}
                   <span className="mt-0.5 block text-muted-foreground">{quemEntra(conta)}.</span>
                 </span>
