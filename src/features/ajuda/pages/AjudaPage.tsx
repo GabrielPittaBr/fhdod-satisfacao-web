@@ -41,8 +41,8 @@ function SecaoMenu() {
       <Topico>
         <p>
           {comMenu
-            ? 'No computador, o menu fica à esquerda. No celular e no tablet, as páginas mais usadas ficam na barra embaixo da tela, e o "Menu", no fim dela, abre todas.'
-            : 'No computador, o menu fica à esquerda; no celular e no tablet, na barra embaixo da tela.'}{' '}
+            ? 'No computador, o menu fica à esquerda. No celular e no tablet, as páginas mais usadas ficam na barra embaixo da tela, e o menu inteiro abre pelo "Menu", no fim dela, ou pelo botão de menu, no alto.'
+            : 'No computador, o menu fica à esquerda. No celular e no tablet, todas as suas páginas ficam na barra embaixo da tela, e o menu também abre pelo botão de menu, no alto.'}{' '}
           O menu mostra só o que o seu perfil pode abrir, em grupos:
         </p>
       </Topico>
