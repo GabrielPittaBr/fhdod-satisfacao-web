@@ -33,6 +33,7 @@ import {
 } from '../api'
 import { ComentarioNoFim } from '../components/ComentarioNoFim'
 import { EscolhaDeSugestoes } from '../components/EscolhaDeSugestoes'
+import { PerguntaNps } from '../components/PerguntaNps'
 import { enderecoDasPerguntas, GERAIS, setorDaPagina } from '../setor'
 import { CATALOGO_DO_MOTIVO } from '../sugestoes'
 
@@ -507,11 +508,9 @@ function PerguntasDoSetor({
           <Consulta
             consulta={consulta}
             altura="h-96"
-            vazio={(lista) => lista.length === 0}
+            vazio={(lista) => lista.length === 0 && setorId !== null}
             textoVazio={
-              setorId === null
-                ? 'Ainda não há perguntas gerais. A pergunta geral aparece na pesquisa de todos os setores, depois das perguntas de cada um.'
-                : 'Este setor ainda não tem perguntas. A pesquisa mostra só as perguntas gerais e a nota de recomendação.'
+              'Este setor ainda não tem perguntas. A pesquisa mostra só as perguntas gerais e a nota de recomendação.'
             }
           >
             {(lista) => {
@@ -529,7 +528,7 @@ function PerguntasDoSetor({
                       </Faixa>
                     </div>
                   )}
-                  {editavel && (
+                  {editavel && lista.length > 1 && (
                     <p className="mb-3 text-sm text-muted-foreground">
                       Para mudar a ordem, arraste a pergunta ou use as setas.
                     </p>
@@ -618,6 +617,8 @@ function PerguntasDoSetor({
                       </li>
                     ))}
                   </ol>
+                  {/* a nota de 0 a 10 fecha a pesquisa de todos os setores: entra no fim das gerais */}
+                  {setorId === null && <PerguntaNps numero={lista.length + 1} />}
                 </>
               )
             }}
