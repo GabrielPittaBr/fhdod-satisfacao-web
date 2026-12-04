@@ -1,6 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { format, parseISO } from 'date-fns'
-import { ptBR } from 'date-fns/locale/pt-BR'
 import { WifiOff } from 'lucide-react'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useLocation } from 'react-router'
@@ -29,26 +27,27 @@ const respostas = (total: number) => `${numero(total)} ${total === 1 ? 'resposta
 /** A ordem de um item na entrada da visão: um depois do outro, de cima para baixo. */
 const naOrdem = (ordem: number) => ({ '--ordem': ordem }) as CSSProperties
 
-/** "Novembro de 2026": o mês dos números, pelo horário em que a API os gerou. */
-const mesDosNumeros = (geradoEm: string) => {
-  const mes = format(parseISO(geradoEm), "MMMM 'de' yyyy", { locale: ptBR })
-  return mes.charAt(0).toUpperCase() + mes.slice(1)
+/**
+ * As três visões contam os últimos 30 dias até hoje, e não o mês corrente: assim a TV tem números também nos
+ * primeiros dias do mês, quando o mês ainda não tem nenhuma resposta.
+ */
+const PERIODO = 'Últimos 30 dias'
+
+function subtituloDaVisao(visao: Visao) {
+  if (visao.tipo === 'destaques') return `${PERIODO} · o ponto mais bem avaliado de cada setor`
+  return visao.tipo === 'geral' ? `${PERIODO} · todos os setores` : `${PERIODO} · do maior para o menor`
 }
 
-function subtituloDaVisao(visao: Visao, dados: IndicadoresTv) {
-  if (visao.tipo === 'destaques') return 'Últimos 30 dias · o ponto mais bem avaliado de cada setor'
-  const mes = mesDosNumeros(dados.geradoEm)
-  return visao.tipo === 'geral' ? `${mes} · todos os setores` : `${mes} · do maior para o menor`
-}
+const SEM_RESPOSTAS = 'Ainda não há respostas nos últimos 30 dias.'
 
 function VisaoGeral({ mes }: { mes: IndicadoresTv['mes'] }) {
   if (mes.total === 0 || mes.nps === null)
-    return <p className="text-[3rem] text-muted-foreground">Ainda não há respostas neste mês.</p>
+    return <p className="text-[3rem] text-muted-foreground">{SEM_RESPOSTAS}</p>
   const nivel = mes.mediaEscala === null ? null : nivelDaMedia(mes.mediaEscala)
   return (
     <div className="grid w-full grid-cols-[auto_1fr] items-center gap-[4rem]">
       <div className="tv-item" style={naOrdem(0)}>
-        <p className="text-[2.5rem] text-muted-foreground">NPS deste mês</p>
+        <p className="text-[2.5rem] text-muted-foreground">NPS dos últimos 30 dias</p>
         <p className="numeros text-[17rem]/[1] font-bold tracking-tight">{npsComSinal(mes.nps)}</p>
         {/* a nota vem sempre com o tamanho da amostra */}
         <p className="mt-[1rem] text-[3rem]">em {respostas(mes.total)}</p>
@@ -97,8 +96,7 @@ function VisaoGeral({ mes }: { mes: IndicadoresTv['mes'] }) {
 }
 
 function PorSetor({ setores, minimo }: { setores: IndicadoresTv['npsPorSetor']; minimo: number }) {
-  if (setores.length === 0)
-    return <p className="text-[3rem] text-muted-foreground">Ainda não há respostas neste mês.</p>
+  if (setores.length === 0) return <p className="text-[3rem] text-muted-foreground">{SEM_RESPOSTAS}</p>
   return (
     // As colunas têm largura fixa, a mesma em todas as partes, para as barras continuarem comparáveis entre elas. O
     // nome tem 26 rem: "Pronto Atendimento" cabe numa linha, e sete nomes de duas linhas ainda cabem na altura. Os
@@ -282,7 +280,7 @@ export default function TvPage() {
           </span>
           <div key={passo} className={cn('tv-titulo text-right', saindo && 'tv-saindo')}>
             <h1 className="text-[3rem]/[1.2] font-bold">{tituloDaVisao(visao)}</h1>
-            <p className="text-[1.75rem] text-muted-foreground">{subtituloDaVisao(visao, dados)}</p>
+            <p className="text-[1.75rem] text-muted-foreground">{subtituloDaVisao(visao)}</p>
           </div>
         </header>
 
