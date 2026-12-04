@@ -5,12 +5,14 @@ import type {
   Complemento,
   EnvioResposta,
   ItemEnvio,
+  PerguntaPublica,
   PesquisaPublica,
   RespostaCriada,
 } from '@/lib/api/tipos'
 
+/** `motivo`: a caixa "Quer contar o que não foi bom?", depois da nota baixa numa pergunta de 1 a 5. */
 export type Etapa =
-  'abertura' | 'data' | 'turno' | 'pergunta' | 'nps' | 'comentario' | 'contato' | 'agradecimento'
+  'abertura' | 'data' | 'turno' | 'pergunta' | 'motivo' | 'nps' | 'comentario' | 'contato' | 'agradecimento'
 export type Comentario = NonNullable<Complemento['comentario']>
 
 export interface EstadoFluxo {
@@ -22,8 +24,10 @@ export interface EstadoFluxo {
   semDataTurno: boolean
   dataAtendimento: string | null
   turnoId: number | null
-  /** perguntaId → resposta. Pergunta pulada não entra aqui. */
+  /** perguntaId → resposta, com o motivo da nota baixa quando a pessoa escreveu. Pergunta pulada não entra aqui. */
   respostas: Record<number, ItemEnvio>
+  /** perguntaId → até qual nota perguntar o motivo, como a API mandou; a pergunta sem motivo não entra aqui */
+  limitesDoMotivo: Record<number, number>
   nps: number | null
   /** gerada no início de cada pesquisa e reaproveitada se o envio falhar */
   chaveIdempotencia: string
@@ -39,6 +43,8 @@ export type AcaoFluxo =
   | { tipo: 'DEFINIR_DATA'; dataAtendimento: string }
   | { tipo: 'DEFINIR_TURNO'; turnoId: number }
   | { tipo: 'RESPONDER'; item: ItemEnvio }
+  | { tipo: 'ESCREVER_MOTIVO'; motivo: string }
+  | { tipo: 'CONTINUAR' }
   | { tipo: 'PULAR' }
   | { tipo: 'VOLTAR' }
   | { tipo: 'SELECIONAR_NPS'; nps: number }
@@ -50,7 +56,10 @@ export type AcaoFluxo =
 export const estadoInicial = (
   perguntaIds: number[],
   chaveIdempotencia: string,
-  { telefoneSempre = false }: { telefoneSempre?: boolean } = {},
+  {
+    telefoneSempre = false,
+    limitesDoMotivo = {},
+  }: { telefoneSempre?: boolean; limitesDoMotivo?: Record<number, number> } = {},
 ): EstadoFluxo => ({
   etapa: 'abertura',
   indice: 0,
@@ -59,12 +68,48 @@ export const estadoInicial = (
   dataAtendimento: null,
   turnoId: null,
   respostas: {},
+  limitesDoMotivo,
   nps: null,
   chaveIdempotencia,
   criada: null,
   comentario: null,
   telefoneSempre,
 })
+
+/**
+ * Até qual nota cada pergunta pede o motivo: só as de 1 a 5 com o `motivo` que a API mandou. O front não decide o
+ * que é nota ruim.
+ */
+export const limitesDoMotivo = (
+  perguntas: Pick<PerguntaPublica, 'id' | 'tipo' | 'motivo'>[],
+): Record<number, number> =>
+  Object.fromEntries(
+    perguntas.flatMap(({ id, tipo, motivo }) =>
+      tipo === 'ESCALA_1_5' && motivo ? [[id, motivo.ateNota] as const] : [],
+    ),
+  )
+
+/** A nota desta resposta abre a etapa do motivo? */
+const pedeMotivo = (e: EstadoFluxo, item: ItemEnvio | undefined): boolean => {
+  const limite = item ? e.limitesDoMotivo[item.perguntaId] : undefined
+  return limite !== undefined && item?.valorNumero !== undefined && item.valorNumero <= limite
+}
+
+/** A resposta sem o motivo. */
+const semMotivo = ({ motivo: _motivo, ...item }: ItemEnvio): ItemEnvio => item
+
+/** O motivo sem os espaços das pontas; o que fica vazio sai. É assim que ele vai no envio. */
+const motivoArrumado = (item: ItemEnvio): ItemEnvio => {
+  const motivo = item.motivo?.trim()
+  return motivo ? { ...item, motivo } : semMotivo(item)
+}
+
+/** Muda o motivo da resposta da pergunta atual. */
+const mudarMotivo = (e: EstadoFluxo, arrumar: (item: ItemEnvio) => ItemEnvio): EstadoFluxo => {
+  const id = e.perguntaIds[e.indice]!
+  const atual = e.respostas[id]
+  return atual ? { ...e, respostas: { ...e.respostas, [id]: arrumar(atual) } } : e
+}
 
 /**
  * Depois do comentário vem a tela do telefone? Na web, sempre; no totem, só quando a API classificou a avaliação
@@ -98,11 +143,31 @@ export function redutor(e: EstadoFluxo, acao: AcaoFluxo): EstadoFluxo {
     case 'DEFINIR_TURNO':
       return e.etapa === 'turno' ? irPara({ ...e, turnoId: acao.turnoId }, 0) : e
 
-    case 'RESPONDER':
+    case 'RESPONDER': {
       if (e.etapa !== 'pergunta' || acao.item.perguntaId !== e.perguntaIds[e.indice]) return e
-      return irPara({ ...e, respostas: { ...e.respostas, [acao.item.perguntaId]: acao.item } }, e.indice + 1)
+      const item = semMotivo(acao.item)
+      if (!pedeMotivo(e, item)) {
+        // a nota acima do limite não tem motivo: o que foi escrito antes para esta pergunta sai
+        return irPara({ ...e, respostas: { ...e.respostas, [item.perguntaId]: item } }, e.indice + 1)
+      }
+      // outra nota baixa na mesma pergunta mantém o que a pessoa já tinha escrito
+      const anterior = e.respostas[item.perguntaId]?.motivo
+      const comMotivo = anterior === undefined ? item : { ...item, motivo: anterior }
+      return { ...e, etapa: 'motivo', respostas: { ...e.respostas, [item.perguntaId]: comMotivo } }
+    }
+
+    case 'ESCREVER_MOTIVO': {
+      if (e.etapa !== 'motivo') return e
+      return mudarMotivo(e, (item) => ({ ...item, motivo: acao.motivo }))
+    }
+
+    case 'CONTINUAR':
+      // "Continuar" com a caixa vazia é o mesmo que pular: a nota fica, sem motivo
+      return e.etapa === 'motivo' ? irPara(mudarMotivo(e, motivoArrumado), e.indice + 1) : e
 
     case 'PULAR': {
+      // na etapa do motivo, pular deixa a nota e tira só o motivo
+      if (e.etapa === 'motivo') return irPara(mudarMotivo(e, semMotivo), e.indice + 1)
       if (e.etapa !== 'pergunta') return e
       // pular também descarta uma resposta dada antes: pergunta pulada não vai no envio
       const { [e.perguntaIds[e.indice]!]: _pulada, ...respostas } = e.respostas
@@ -112,8 +177,16 @@ export function redutor(e: EstadoFluxo, acao: AcaoFluxo): EstadoFluxo {
     case 'VOLTAR':
       if (e.etapa === 'data') return { ...e, etapa: 'abertura' }
       if (e.etapa === 'turno') return { ...e, etapa: 'data' }
-      if (e.etapa === 'pergunta' || e.etapa === 'nps')
-        return e.indice > 0 ? irPara(e, e.indice - 1) : antesDasPerguntas(e)
+      // do motivo, volta aos rostinhos da mesma pergunta, para trocar a nota; o texto fica guardado
+      if (e.etapa === 'motivo') return { ...mudarMotivo(e, motivoArrumado), etapa: 'pergunta' }
+      if (e.etapa === 'pergunta' || e.etapa === 'nps') {
+        if (e.indice === 0) return antesDasPerguntas(e)
+        // a pergunta anterior teve a etapa do motivo: voltar passa por ela de novo, com o texto escrito
+        const anterior = e.respostas[e.perguntaIds[e.indice - 1]!]
+        return pedeMotivo(e, anterior)
+          ? { ...e, etapa: 'motivo', indice: e.indice - 1 }
+          : irPara(e, e.indice - 1)
+      }
       // depois do envio só dá para voltar do telefone ao comentário
       if (e.etapa === 'contato') return { ...e, etapa: 'comentario' }
       return e
@@ -137,7 +210,10 @@ export function redutor(e: EstadoFluxo, acao: AcaoFluxo): EstadoFluxo {
       return e.criada ? { ...e, etapa: 'agradecimento' } : e
 
     case 'REINICIAR':
-      return estadoInicial(e.perguntaIds, acao.chaveIdempotencia, { telefoneSempre: e.telefoneSempre })
+      return estadoInicial(e.perguntaIds, acao.chaveIdempotencia, {
+        telefoneSempre: e.telefoneSempre,
+        limitesDoMotivo: e.limitesDoMotivo,
+      })
   }
 }
 
@@ -152,13 +228,20 @@ export function montarEnvio(e: EstadoFluxo, canal: Canal, site = ''): EnvioRespo
     canal,
     dataAtendimento: e.dataAtendimento,
     turnoId: e.turnoId,
-    itens: e.perguntaIds.flatMap((id) => e.respostas[id] ?? []),
+    itens: itensDoEnvio(e, e.perguntaIds),
     nps: e.nps,
     site,
   }
 }
 
-/** Proporção já percorrida (0 a 1), sem revelar quantas perguntas existem. */
+/** As respostas destas perguntas, na ordem delas, cada uma com o motivo arrumado (ou sem ele). */
+export const itensDoEnvio = (e: EstadoFluxo, perguntaIds: number[]): ItemEnvio[] =>
+  perguntaIds.flatMap((id) => {
+    const item = e.respostas[id]
+    return item ? [motivoArrumado(item)] : []
+  })
+
+/** Proporção já percorrida (0 a 1), sem revelar quantas perguntas existem. A etapa do motivo não conta. */
 export function progresso(e: EstadoFluxo): number {
   const antes = e.semDataTurno ? 0 : 2
   const total = antes + e.perguntaIds.length + 1

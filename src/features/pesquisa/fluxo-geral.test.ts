@@ -222,3 +222,46 @@ describe('comentário e telefone', () => {
     expect(redutorGeral(e, { tipo: 'REINICIAR', chaveIdempotencia: 'nova' })).toEqual(estadoInicialGeral())
   })
 })
+
+describe('motivo da nota baixa', () => {
+  // A pergunta 21 do Raio-X e a 11 do Pronto Atendimento perguntam o motivo até a nota 2.
+  const LIMITES = { 21: 2, 11: 2 }
+
+  it('o motivo vai no setor da pergunta, e o setor aparece também na etapa do motivo', () => {
+    let e = aplicar(estadoInicialGeral(LIMITES), escolher(RAIO_X, PRONTO), ...ateAsPerguntas)
+    e = aplicar(e, { tipo: 'RESPONDER', item: { perguntaId: 21, valorNumero: 2 } })
+    expect(e.base.etapa).toBe('motivo')
+    expect(setorDaPergunta(e)).toEqual({ slug: 'raio-x', ordem: 1, primeira: false })
+
+    e = aplicar(
+      e,
+      { tipo: 'ESCREVER_MOTIVO', motivo: 'O exame atrasou' },
+      { tipo: 'CONTINUAR' },
+      { tipo: 'PULAR' },
+      { tipo: 'RESPONDER', item: { perguntaId: 11, valorNumero: 1 } },
+    )
+    expect(setorDaPergunta(e)).toEqual({ slug: 'pronto-atendimento', ordem: 2, primeira: false })
+    e = aplicar(e, { tipo: 'PULAR' }, { tipo: 'SELECIONAR_NPS', nps: 4 })
+
+    expect(montarEnvioGeral(e, 'WEB')?.setores).toEqual([
+      {
+        slug: 'raio-x',
+        chaveIdempotencia: 'chave-raio-x',
+        itens: [{ perguntaId: 21, valorNumero: 2, motivo: 'O exame atrasou' }],
+      },
+      {
+        slug: 'pronto-atendimento',
+        chaveIdempotencia: 'chave-pronto',
+        itens: [{ perguntaId: 11, valorNumero: 1 }],
+      },
+    ])
+  })
+
+  it('o reinício mantém os limites', () => {
+    const e = aplicar(estadoInicialGeral(LIMITES), escolher(RAIO_X), {
+      tipo: 'REINICIAR',
+      chaveIdempotencia: '',
+    })
+    expect(e).toEqual(estadoInicialGeral(LIMITES))
+  })
+})

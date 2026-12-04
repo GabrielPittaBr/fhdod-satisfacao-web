@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { listarCategorias } from '@/features/cadastros/api'
+import { EtapaMotivo, PERGUNTA_DO_MOTIVO } from '@/features/pesquisa/components/EtapaMotivo'
 import { Pergunta as PerguntaDaPesquisa } from '@/features/pesquisa/components/Pergunta'
 import { listarSetores } from '@/features/setores/api'
 import { LinksDoSetor } from '@/features/setores/components/LinksDaPesquisa'
@@ -21,7 +22,14 @@ import { ROTULO_TIPO_PERGUNTA } from '@/lib/rotulos'
 import { aplicarErroDaApi, useSalvar } from '@/lib/salvar'
 import { cn } from '@/lib/utils'
 import { usePode } from '@/stores/sessao'
-import { alterarStatusPergunta, criarPergunta, editarPergunta, listarPerguntas, salvarOrdem } from '../api'
+import {
+  alterarStatusPergunta,
+  buscarLimiteDoMotivo,
+  criarPergunta,
+  editarPergunta,
+  listarPerguntas,
+  salvarOrdem,
+} from '../api'
 import { setorDaPagina } from '../setor'
 
 const LIMITE_RECOMENDADO = 8
@@ -164,8 +172,69 @@ function Formulario({
   )
 }
 
+/**
+ * Uma pergunta na prévia. Na de rostinhos, a nota até o limite da API mostra a etapa do motivo, como na pesquisa;
+ * "Continuar" volta à pergunta. Nada é enviado.
+ */
+function PreviaDaPergunta({
+  pergunta,
+  limiteDoMotivo,
+}: {
+  pergunta: Pergunta
+  limiteDoMotivo: number | null
+}) {
+  const [nota, setNota] = useState<number | null>(null)
+  const [motivo, setMotivo] = useState('')
+  const pedeMotivo = (valor: number | undefined) =>
+    pergunta.tipo === 'ESCALA_1_5' &&
+    limiteDoMotivo !== null &&
+    valor !== undefined &&
+    valor <= limiteDoMotivo
+
+  return (
+    <div className="@container flex min-h-[26rem] flex-col text-lg">
+      {nota === null ? (
+        <>
+          <p className="text-[1.375rem]/[1.2] font-bold text-balance">{pergunta.texto}</p>
+          <div className="mt-5">
+            <PerguntaDaPesquisa
+              pergunta={pergunta}
+              limiteTexto={500}
+              aoResponder={({ valorNumero }) => {
+                if (pedeMotivo(valorNumero)) setNota(valorNumero ?? null)
+              }}
+            />
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="text-[1.375rem]/[1.2] font-bold text-balance">{PERGUNTA_DO_MOTIVO}</p>
+          <EtapaMotivo
+            pergunta={pergunta.texto}
+            nota={nota}
+            valor={motivo}
+            limite={500}
+            aoEscrever={setMotivo}
+            aoContinuar={() => setNota(null)}
+          />
+        </>
+      )}
+      <p className="mt-auto flex justify-between pt-5 font-semibold text-primary" aria-hidden>
+        <span>Voltar</span>
+        <span>Pular</span>
+      </p>
+    </div>
+  )
+}
+
 /** Prévia no formato do celular, com os mesmos componentes que o paciente vê. */
 function Previa({ pergunta }: { pergunta: Pergunta | undefined }) {
+  // até qual nota a pesquisa pergunta o motivo: é da API, e muda pouco
+  const limiteDoMotivo = useQuery({
+    queryKey: ['limite-do-motivo'],
+    queryFn: buscarLimiteDoMotivo,
+    staleTime: 5 * 60_000,
+  })
   return (
     <Bloco
       titulo="Prévia no celular"
@@ -178,19 +247,11 @@ function Previa({ pergunta }: { pergunta: Pergunta | undefined }) {
       >
         {pergunta ? (
           // a chave recria a prévia quando a pergunta muda de texto, tipo ou opções
-          <div
+          <PreviaDaPergunta
             key={`${pergunta.id}-${pergunta.tipo}-${pergunta.opcoes?.join('|')}`}
-            className="@container flex min-h-[26rem] flex-col text-lg"
-          >
-            <p className="text-[1.375rem]/[1.2] font-bold text-balance">{pergunta.texto}</p>
-            <div className="mt-5">
-              <PerguntaDaPesquisa pergunta={pergunta} limiteTexto={500} aoResponder={() => undefined} />
-            </div>
-            <p className="mt-auto flex justify-between pt-5 font-semibold text-primary" aria-hidden>
-              <span>Voltar</span>
-              <span>Pular</span>
-            </p>
-          </div>
+            pergunta={pergunta}
+            limiteDoMotivo={limiteDoMotivo.data ?? null}
+          />
         ) : (
           <p className="flex min-h-[26rem] items-center text-center text-muted-foreground">
             Crie a primeira pergunta para ver a prévia.

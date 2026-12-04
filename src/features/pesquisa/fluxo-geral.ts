@@ -2,7 +2,7 @@
 // depois do outro. As etapas são as da pesquisa de um setor: este redutor embrulha o de fluxo.ts e cuida só do
 // que é da escolha dos setores. Fica só na memória, como o fluxo de um setor.
 import type { Canal, EnvioGeral, RespostaCriada, RespostaCriadaDoSetor } from '@/lib/api/tipos'
-import { estadoInicial, redutor, type AcaoFluxo, type EstadoFluxo } from './fluxo'
+import { estadoInicial, itensDoEnvio, redutor, type AcaoFluxo, type EstadoFluxo } from './fluxo'
 
 /** Um setor escolhido e as perguntas dele, na ordem da pesquisa. */
 export interface SetorEscolhido {
@@ -30,8 +30,9 @@ export type AcaoGeral =
   | { tipo: 'ESCOLHER_ALVO'; slug: string }
 
 // Na pesquisa geral cada setor tem a sua chave (`chaves`): a chave única do fluxo de um setor fica vazia.
-export const estadoInicialGeral = (): EstadoGeral => ({
-  base: estadoInicial([], '', { telefoneSempre: true }),
+// `limitesDoMotivo`: os das perguntas de todos os setores, para a etapa do motivo (`limitesDoMotivo`, em fluxo.ts).
+export const estadoInicialGeral = (limitesDoMotivo: Record<number, number> = {}): EstadoGeral => ({
+  base: estadoInicial([], '', { telefoneSempre: true, limitesDoMotivo }),
   setores: [],
   chaves: {},
   enviadas: [],
@@ -81,7 +82,7 @@ export function redutorGeral(e: EstadoGeral, acao: AcaoGeral): EstadoGeral {
     }
 
     case 'REINICIAR':
-      return estadoInicialGeral()
+      return estadoInicialGeral(e.base.limitesDoMotivo)
 
     default: {
       const base = redutor(e.base, acao)
@@ -95,25 +96,29 @@ export function redutorGeral(e: EstadoGeral, acao: AcaoGeral): EstadoGeral {
  * respostas das perguntas dele. Sem a nota não há envio. `site` é o que estiver no campo isca.
  */
 export function montarEnvioGeral(e: EstadoGeral, canal: Canal, site = ''): EnvioGeral | null {
-  const { nps, dataAtendimento, turnoId, respostas } = e.base
+  const { nps, dataAtendimento, turnoId } = e.base
   if (nps === null || dataAtendimento === null || turnoId === null || e.setores.length === 0) return null
   const setores: EnvioGeral['setores'] = []
   for (const { slug, perguntaIds } of e.setores) {
     const chaveIdempotencia = e.chaves[slug]
     if (!chaveIdempotencia) return null
-    setores.push({ slug, chaveIdempotencia, itens: perguntaIds.flatMap((id) => respostas[id] ?? []) })
+    setores.push({ slug, chaveIdempotencia, itens: itensDoEnvio(e.base, perguntaIds) })
   }
   return { canal, dataAtendimento, turnoId, nps, site, setores }
 }
 
-/** O setor da pergunta na tela: a posição dele na escolha (1, 2, 3) e se esta é a primeira pergunta dele. */
+/**
+ * O setor da pergunta na tela, também na etapa do motivo dela: a posição dele na escolha (1, 2, 3) e se esta é a
+ * primeira pergunta dele (na etapa do motivo, nunca: o setor já entrou).
+ */
 export function setorDaPergunta(e: EstadoGeral): { slug: string; ordem: number; primeira: boolean } | null {
-  if (e.base.etapa !== 'pergunta') return null
+  if (e.base.etapa !== 'pergunta' && e.base.etapa !== 'motivo') return null
   const id = e.base.perguntaIds[e.base.indice]
   if (id === undefined) return null
   const posicao = e.setores.findIndex(({ perguntaIds }) => perguntaIds.includes(id))
   const setor = e.setores[posicao]
-  return setor ? { slug: setor.slug, ordem: posicao + 1, primeira: setor.perguntaIds[0] === id } : null
+  const primeira = e.base.etapa === 'pergunta' && setor?.perguntaIds[0] === id
+  return setor ? { slug: setor.slug, ordem: posicao + 1, primeira } : null
 }
 
 /** Algum setor foi classificado como baixo pela API? Decide a pergunta do comentário, que vale para a visita toda. */

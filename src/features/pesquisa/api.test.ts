@@ -32,7 +32,7 @@ describe('rotas públicas da pesquisa', () => {
     expect(chamadas[0]!.url).toBe('http://site.teste/api/v1/publico/setores/pronto-atendimento/pesquisa')
   })
 
-  it('envia a avaliação com o campo isca e devolve o que a API gravou', async () => {
+  it('envia a avaliação com o campo isca e o motivo da nota baixa, e devolve o que a API gravou', async () => {
     const criada = {
       id: 845,
       classificacao: 'BAIXA',
@@ -45,7 +45,10 @@ describe('rotas públicas da pesquisa', () => {
       canal: 'WEB' as const,
       dataAtendimento: '2026-11-10',
       turnoId: 1,
-      itens: [],
+      itens: [
+        { perguntaId: 11, valorNumero: 2, motivo: 'Esperei muito para ser chamado.' },
+        { perguntaId: 12, valorNumero: 1 },
+      ],
       nps: 6,
       site: '',
     }
@@ -97,7 +100,10 @@ describe('rotas públicas da pesquisa', () => {
         {
           slug: 'laboratorio',
           chaveIdempotencia: '9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f',
-          itens: [{ perguntaId: 21, valorNumero: 5 }],
+          itens: [
+            { perguntaId: 21, valorNumero: 5 },
+            { perguntaId: 22, valorNumero: 1, motivo: 'O resultado atrasou.' },
+          ],
         },
       ],
     }

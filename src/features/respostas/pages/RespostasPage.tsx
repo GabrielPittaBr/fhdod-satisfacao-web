@@ -164,6 +164,12 @@ function Detalhe({ id, aoFechar }: { id: number | null; aoFechar: () => void }) 
                                 item.valorTexto
                               )}
                             </p>
+                            {item.motivo && (
+                              <p className="mt-2 rounded-lg border bg-muted p-3">
+                                <span className="block text-sm font-semibold">O que não foi bom</span>
+                                {item.motivo}
+                              </p>
+                            )}
                           </li>
                         )
                       })}
