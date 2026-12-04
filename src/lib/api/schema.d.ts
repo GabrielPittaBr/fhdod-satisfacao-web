@@ -4959,6 +4959,234 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pergunta-nps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pergunta de 0 a 10
+         * @description O texto da pergunta de 0 a 10, a última da pesquisa, a mesma em todos os setores. Enquanto ninguém o muda, vem o padrão. O Gestor também lê.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description A pergunta de 0 a 10. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "texto": "De 0 a 10, qual a probabilidade de você recomendar o hospital a alguém?"
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["PerguntaNps"];
+                        };
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `perguntas:gerenciar` (Super Admin e Gestor a têm) ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem permissão para isso.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        /**
+         * Troca o texto da pergunta de 0 a 10
+         * @description Troca o texto em todos os setores, nas próximas pesquisas: as notas já dadas continuam valendo. Só quem enxerga todos os setores muda. A troca vai para a auditoria, com o antes e o depois; um pedido que não muda nada não grava.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description De 5 a 140 caracteres; os espaços das pontas saem.
+                         * @example De 0 a 10, qual a probabilidade de você recomendar o hospital a alguém?
+                         */
+                        texto: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Texto gravado, como ficou. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "texto": "De 0 a 10, qual a probabilidade de você recomendar o hospital a alguém?"
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["PerguntaNps"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: dados inválidos, com um item em `detalhes` para cada campo errado. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "texto",
+                         *             "mensagem": "Escreva a pergunta"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `perguntas:gerenciar`, para quem não enxerga todos os setores (o Gestor) ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Isto vale para todos os setores: só quem cuida de todos eles pode mudar.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/perguntas/{id}/status": {
         parameters: {
             query?: never;
@@ -10075,7 +10303,7 @@ export interface components {
          * @description O que aconteceu. `login` e `troca_de_senha` são de quem usa o painel; as de pergunta e a das sugestões do comentário, do Super Admin e do Gestor; as exportações, de quem pode exportar; `revelacao_de_telefone`, do Super Admin e da Ouvidoria; as de usuário, setor, categoria, turno e tela de TV, do Super Admin.
          * @enum {string}
          */
-        AcaoDaAuditoria: "login" | "troca_de_senha" | "criacao_de_pergunta" | "edicao_de_pergunta" | "reordenacao_de_perguntas" | "alteracao_de_status_de_pergunta" | "edicao_de_sugestoes_do_comentario" | "exportacao_de_resumo" | "exportacao_de_resumo_em_pdf" | "exportacao_de_respostas" | "revelacao_de_telefone" | "criacao_de_usuario" | "alteracao_de_nome_do_usuario" | "alteracao_de_perfil" | "alteracao_de_status_de_usuario" | "redefinicao_de_senha" | "alteracao_de_setores_do_usuario" | "criacao_de_setor" | "edicao_de_setor" | "alteracao_de_status_de_setor" | "criacao_de_categoria" | "edicao_de_categoria" | "criacao_de_turno" | "edicao_de_turno" | "criacao_de_tela_de_tv" | "alteracao_de_status_de_tela_de_tv" | "exclusao_de_tela_de_tv" | "importacao_de_escala" | "confirmacao_de_escala";
+        AcaoDaAuditoria: "login" | "troca_de_senha" | "criacao_de_pergunta" | "edicao_de_pergunta" | "reordenacao_de_perguntas" | "alteracao_de_status_de_pergunta" | "edicao_de_sugestoes_do_comentario" | "edicao_da_pergunta_nps" | "exportacao_de_resumo" | "exportacao_de_resumo_em_pdf" | "exportacao_de_respostas" | "revelacao_de_telefone" | "criacao_de_usuario" | "alteracao_de_nome_do_usuario" | "alteracao_de_perfil" | "alteracao_de_status_de_usuario" | "redefinicao_de_senha" | "alteracao_de_setores_do_usuario" | "criacao_de_setor" | "edicao_de_setor" | "alteracao_de_status_de_setor" | "criacao_de_categoria" | "edicao_de_categoria" | "criacao_de_turno" | "edicao_de_turno" | "criacao_de_tela_de_tv" | "alteracao_de_status_de_tela_de_tv" | "exclusao_de_tela_de_tv" | "importacao_de_escala" | "confirmacao_de_escala";
         /** @description Uma ação do registro: quem fez, o quê, sobre o quê, o que mudou e quando. */
         AcaoRegistrada: {
             id: number;
@@ -10693,6 +10921,14 @@ export interface components {
             ativa: boolean;
             /** @description Já foi respondida ao menos uma vez: o tipo não pode mais mudar. */
             temRespostas: boolean;
+        };
+        /** @description A pergunta de 0 a 10, a última da pesquisa, a mesma em todos os setores. Nas pesquisas públicas, o texto vem em `npsTexto`. */
+        PerguntaNps: {
+            /**
+             * @description O texto da pergunta.
+             * @example De 0 a 10, qual a probabilidade de você recomendar o hospital a alguém?
+             */
+            texto: string;
         };
         /** @description Pergunta ativa da pesquisa, como o paciente a vê. */
         PerguntaPublica: {

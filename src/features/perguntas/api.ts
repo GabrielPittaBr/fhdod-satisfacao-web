@@ -89,6 +89,14 @@ export const salvarSugestoesDoComentario = async (dados: DadosSugestoesDoComenta
   (await pedirComToken((headers) => api.PUT('/api/v1/sugestoes-do-comentario', { body: dados, headers })))
     .data
 
+/** GET /pergunta-nps (a nota de 0 a 10, a última da pesquisa, a mesma em todos os setores) */
+export const buscarPerguntaNps = async () =>
+  (await pedirComToken((headers) => api.GET('/api/v1/pergunta-nps', { headers }))).data
+
+/** PUT /pergunta-nps (o texto, para todos os setores; só quem cuida de todos eles muda) */
+export const salvarPerguntaNps = async (dados: CorpoDe<'/api/v1/pergunta-nps', 'put'>) =>
+  (await pedirComToken((headers) => api.PUT('/api/v1/pergunta-nps', { body: dados, headers }))).data
+
 /** PATCH /perguntas/:id/status */
 export const alterarStatusPergunta = async (id: number, ativa: boolean) => {
   await pedirComToken((headers) =>
