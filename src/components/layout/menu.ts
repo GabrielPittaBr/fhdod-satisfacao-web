@@ -2,6 +2,7 @@
 // vê cada item.
 import {
   Building2,
+  CalendarDays,
   ChartColumn,
   CircleQuestionMark,
   Clock,
@@ -112,6 +113,14 @@ export const MENU: GrupoDoMenu[] = [
         descricao:
           'Quem entra no painel, com o perfil e os setores de cada pessoa. Aqui também se redefine a senha.',
         permissoes: ['usuarios:gerenciar'],
+      },
+      {
+        para: '/painel/escalas',
+        rotulo: 'Escalas',
+        icone: CalendarDays,
+        descricao:
+          'A planilha de escala do hospital, com quem trabalha em cada setor, dia e turno. Com ela, o detalhe de cada avaliação mostra a equipe que estava no plantão.',
+        permissoes: ['escalas:gerenciar'],
       },
       {
         para: '/painel/tv',

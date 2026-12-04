@@ -47,6 +47,35 @@ export function CampoTexto({ rotulo, erro, dica, ...input }: BaseDoCampo & Compo
   )
 }
 
+/**
+ * Escolha de um arquivo pelo seletor do próprio navegador, que funciona com teclado, toque e leitor de tela sem
+ * código extra. O botão do seletor ganha a borda dos botões do painel, para não parecer só um texto.
+ */
+export function CampoArquivo({
+  rotulo,
+  erro,
+  dica,
+  className,
+  ...input
+}: BaseDoCampo & Omit<ComponentProps<'input'>, 'type'>) {
+  const id = useId()
+  return (
+    <Moldura id={id} rotulo={rotulo} erro={erro} dica={dica}>
+      <Input
+        id={id}
+        type="file"
+        aria-invalid={erro ? true : undefined}
+        aria-describedby={descricao(id, { erro, dica })}
+        className={cn(
+          'h-auto min-h-11 cursor-pointer py-1.5 file:mr-3 file:h-8 file:cursor-pointer file:rounded-md file:border file:border-input file:bg-muted file:px-3 file:font-semibold hover:file:bg-secondary',
+          className,
+        )}
+        {...input}
+      />
+    </Moldura>
+  )
+}
+
 export const classeDaSelecao =
   'h-10 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 md:text-sm'
 
