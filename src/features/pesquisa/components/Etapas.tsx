@@ -151,6 +151,7 @@ export function Etapas({
               nota={estado.respostas[fluxo.perguntaDoMotivo.id]?.valorNumero}
               valor={estado.respostas[fluxo.perguntaDoMotivo.id]?.motivo ?? ''}
               limite={pesquisa.textoLimiteCaracteres}
+              sugestoes={fluxo.perguntaDoMotivo.motivo?.sugestoes}
               aoEscrever={fluxo.escreverMotivo}
               aoContinuar={fluxo.continuar}
             />
@@ -193,6 +194,7 @@ export function Etapas({
             avaliacaoBaixa={baixa}
             telefoneDepois={telefoneDepoisDoComentario(estado)}
             escolhaDoSetor={escolhaDoSetor}
+            sugestoes={fluxo.sugestoesDoComentario}
             inicial={estado.comentario}
             limite={pesquisa.textoLimiteCaracteres}
             enviando={fluxo.complemento.pendente}

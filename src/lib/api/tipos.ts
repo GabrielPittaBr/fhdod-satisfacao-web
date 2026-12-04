@@ -61,6 +61,8 @@ export type ItemEnvio = Contrato['ItemEnvio']
 export type EnvioResposta = Contrato['EnvioResposta']
 export type RespostaCriada = Contrato['RespostaCriada']
 export type Complemento = Contrato['Complemento']
+/** As frases prontas do comentário no fim da pesquisa, uma lista para cada tipo, escolhidas para o setor. */
+export type SugestoesDoComentario = Contrato['SugestoesDoComentario']
 
 /** A pesquisa geral (`/avaliar`): os setores ativos, em ordem alfabética, cada um com as suas perguntas. */
 export type PesquisaGeral = Contrato['PesquisaGeral']

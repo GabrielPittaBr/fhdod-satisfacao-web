@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Pergunta } from '@/lib/api/tipos'
 import { erroDaApi, json, semConteudo, usarApiFalsa } from '@/test/api-falsa'
+import type { DadosPergunta } from './api'
 
 const PESQUISA_GERAL = 'GET /api/v1/publico/pesquisa'
 const falsa = usarApiFalsa({ semSessao: [PESQUISA_GERAL] })
@@ -16,11 +17,18 @@ const PERGUNTA: Pergunta = {
   texto: 'Como foi o atendimento na recepção?',
   tipo: 'ESCALA_1_5',
   opcoes: null,
+  sugestoes: ['Esperei muito tempo', 'Faltou informação'],
   ordem: 1,
   ativa: true,
   temRespostas: false,
 }
-const DADOS = { texto: PERGUNTA.texto, categoriaId: 2, tipo: 'ESCALA_1_5', opcoes: null } as const
+const DADOS: DadosPergunta = {
+  texto: PERGUNTA.texto,
+  categoriaId: 2,
+  tipo: 'ESCALA_1_5',
+  opcoes: null,
+  sugestoes: ['Esperei muito tempo', 'Faltou informação'],
+}
 
 describe('perguntas do setor na API', () => {
   it('lista as do setor pedido', async () => {
@@ -28,10 +36,24 @@ describe('perguntas do setor na API', () => {
     await expect(perguntas.listarPerguntas(3)).resolves.toEqual([PERGUNTA])
   })
 
-  it('cria no setor pedido', async () => {
+  it('cria no setor pedido, com as sugestões do motivo', async () => {
     falsa.rotas.set('POST /api/v1/setores/3/perguntas', () => json(201, { data: PERGUNTA }))
     await expect(perguntas.criarPergunta(3, DADOS)).resolves.toEqual(PERGUNTA)
     await falsa.conferirChamada('POST /api/v1/setores/3/perguntas', DADOS)
+  })
+
+  it('edita levando as sugestões, também a lista vazia, que tira as que a pergunta tinha', async () => {
+    falsa.rotas.set('PATCH /api/v1/perguntas/9', () => json(200, { data: { ...PERGUNTA, sugestoes: [] } }))
+    await perguntas.editarPergunta(9, { ...DADOS, sugestoes: [] })
+    await falsa.conferirChamada('PATCH /api/v1/perguntas/9', { ...DADOS, sugestoes: [] })
+  })
+
+  it('o erro das sugestões chega no campo `sugestoes`, para o formulário mostrar embaixo delas', async () => {
+    const detalhes = [{ campo: 'sugestoes', mensagem: 'As sugestões não podem se repetir' }]
+    falsa.rotas.set('POST /api/v1/setores/3/perguntas', () =>
+      erroDaApi(400, 'VALIDACAO', 'Dados inválidos', detalhes),
+    )
+    await expect(perguntas.criarPergunta(3, DADOS)).rejects.toMatchObject({ status: 400, detalhes })
   })
 
   it('salva a ordem com os IDs de todas as perguntas', async () => {
@@ -60,6 +82,46 @@ describe('perguntas do setor na API', () => {
     falsa.rotas.set('GET /api/v1/setores/4/perguntas', () => erroDaApi(403, 'SEM_PERMISSAO', mensagem))
     await expect(perguntas.listarPerguntas(4)).rejects.toMatchObject({ status: 403, message: mensagem })
     await falsa.conferirChamada('GET /api/v1/setores/4/perguntas')
+  })
+})
+
+describe('sugestões do comentário no fim da pesquisa', () => {
+  const SUGESTOES = {
+    ELOGIO: ['A equipe foi muito atenciosa'],
+    RECLAMACAO: ['Esperei muito tempo', 'A sala de espera estava cheia'],
+    SUGESTAO: [],
+    OUTRO: [],
+  }
+  const CAMINHO = '/api/v1/setores/3/sugestoes-do-comentario'
+
+  it('lê as do setor pedido', async () => {
+    falsa.rotas.set(`GET ${CAMINHO}`, () => json(200, { data: SUGESTOES }))
+    await expect(perguntas.buscarSugestoesDoComentario(3)).resolves.toEqual(SUGESTOES)
+    await falsa.conferirChamada(`GET ${CAMINHO}`)
+  })
+
+  it('grava as quatro listas juntas e devolve como ficaram', async () => {
+    const novas = { ...SUGESTOES, SUGESTAO: ['Mais cadeiras na sala de espera'] }
+    falsa.rotas.set(`PUT ${CAMINHO}`, () => json(200, { data: novas }))
+    await expect(perguntas.salvarSugestoesDoComentario(3, novas)).resolves.toEqual(novas)
+    await falsa.conferirChamada(`PUT ${CAMINHO}`, novas)
+  })
+
+  it('o erro de uma lista chega no campo do tipo do comentário', async () => {
+    const detalhes = [{ campo: 'RECLAMACAO', mensagem: 'Escolha no máximo 5 sugestões' }]
+    falsa.rotas.set(`PUT ${CAMINHO}`, () => erroDaApi(400, 'VALIDACAO', 'Dados inválidos', detalhes))
+    await expect(perguntas.salvarSugestoesDoComentario(3, SUGESTOES)).rejects.toMatchObject({ detalhes })
+  })
+
+  it('o setor de fora chega como o 403 da API', async () => {
+    const mensagem = 'Você não tem acesso a este setor.'
+    falsa.rotas.set('GET /api/v1/setores/4/sugestoes-do-comentario', () =>
+      erroDaApi(403, 'SEM_PERMISSAO', mensagem),
+    )
+    await expect(perguntas.buscarSugestoesDoComentario(4)).rejects.toMatchObject({
+      status: 403,
+      message: mensagem,
+    })
   })
 })
 
