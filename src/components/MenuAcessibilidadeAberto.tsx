@@ -55,7 +55,7 @@ export default function MenuAcessibilidadeAberto({
               className="min-h-11 gap-3 text-base"
               onSelect={(evento) => evento.preventDefault()}
             >
-              {/* o "A" de cada nível cresce mais que a escala, para a diferença ficar visível no menu */}
+              {/* o "A" de cada nível muda mais que a escala, para a diferença ficar visível no menu */}
               <span aria-hidden className="w-7 text-center leading-none font-bold">
                 <span style={{ fontSize: `${0.9 * opcao.escala ** 2}em` }}>A</span>
               </span>
