@@ -79,7 +79,7 @@ export function useFluxoPesquisa(pesquisa: PesquisaPublica, canal: Canal) {
     perguntaAtual: estado.etapa === 'pergunta' ? pesquisa.perguntas[estado.indice] : undefined,
     /** A pergunta da nota baixa, na etapa "Quer contar o que não foi bom?". */
     perguntaDoMotivo: estado.etapa === 'motivo' ? pesquisa.perguntas[estado.indice] : undefined,
-    /** As frases prontas do comentário no fim, por tipo, escolhidas para o setor. */
+    /** As frases prontas do comentário no fim, por tipo, as mesmas em todos os setores. */
     sugestoesDoComentario: pesquisa.setor.sugestoesDoComentario,
 
     comecar: () =>

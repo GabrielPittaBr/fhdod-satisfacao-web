@@ -85,40 +85,68 @@ describe('perguntas do setor na API', () => {
   })
 })
 
-describe('sugestões do comentário no fim da pesquisa', () => {
+describe('perguntas gerais, de todos os setores, na API', () => {
+  const GERAL: Pergunta = { ...PERGUNTA, id: 20, setorId: null }
+
+  it('lista as gerais, com o setor `null`', async () => {
+    falsa.rotas.set('GET /api/v1/perguntas-gerais', () => json(200, { data: [GERAL] }))
+    await expect(perguntas.listarPerguntas(null)).resolves.toEqual([GERAL])
+  })
+
+  it('cria uma geral', async () => {
+    falsa.rotas.set('POST /api/v1/perguntas-gerais', () => json(201, { data: GERAL }))
+    await expect(perguntas.criarPergunta(null, DADOS)).resolves.toEqual(GERAL)
+    await falsa.conferirChamada('POST /api/v1/perguntas-gerais', DADOS)
+  })
+
+  it('salva a ordem das gerais', async () => {
+    falsa.rotas.set('PUT /api/v1/perguntas-gerais/ordem', semConteudo)
+    await expect(perguntas.salvarOrdem(null, [21, 20])).resolves.toBeUndefined()
+    await falsa.conferirChamada('PUT /api/v1/perguntas-gerais/ordem', { ids: [21, 20] })
+  })
+
+  it('o gestor que tenta mudar uma geral recebe o 403 da API', async () => {
+    const mensagem = 'Isto vale para todos os setores: só quem cuida de todos eles pode mudar.'
+    falsa.rotas.set('POST /api/v1/perguntas-gerais', () => erroDaApi(403, 'SEM_PERMISSAO', mensagem))
+    await expect(perguntas.criarPergunta(null, DADOS)).rejects.toMatchObject({
+      status: 403,
+      message: mensagem,
+    })
+  })
+})
+
+describe('sugestões do comentário no fim da pesquisa, de todos os setores', () => {
   const SUGESTOES = {
     ELOGIO: ['A equipe foi muito atenciosa'],
     RECLAMACAO: ['Esperei muito tempo', 'A sala de espera estava cheia'],
     SUGESTAO: [],
     OUTRO: [],
   }
-  const CAMINHO = '/api/v1/setores/3/sugestoes-do-comentario'
+  const CAMINHO = '/api/v1/sugestoes-do-comentario'
 
-  it('lê as do setor pedido', async () => {
+  it('lê as de todos os setores', async () => {
     falsa.rotas.set(`GET ${CAMINHO}`, () => json(200, { data: SUGESTOES }))
-    await expect(perguntas.buscarSugestoesDoComentario(3)).resolves.toEqual(SUGESTOES)
+    await expect(perguntas.buscarSugestoesDoComentario()).resolves.toEqual(SUGESTOES)
     await falsa.conferirChamada(`GET ${CAMINHO}`)
   })
 
   it('grava as quatro listas juntas e devolve como ficaram', async () => {
     const novas = { ...SUGESTOES, SUGESTAO: ['Mais cadeiras na sala de espera'] }
     falsa.rotas.set(`PUT ${CAMINHO}`, () => json(200, { data: novas }))
-    await expect(perguntas.salvarSugestoesDoComentario(3, novas)).resolves.toEqual(novas)
+    await expect(perguntas.salvarSugestoesDoComentario(novas)).resolves.toEqual(novas)
     await falsa.conferirChamada(`PUT ${CAMINHO}`, novas)
   })
 
   it('o erro de uma lista chega no campo do tipo do comentário', async () => {
     const detalhes = [{ campo: 'RECLAMACAO', mensagem: 'Escolha no máximo 5 sugestões' }]
     falsa.rotas.set(`PUT ${CAMINHO}`, () => erroDaApi(400, 'VALIDACAO', 'Dados inválidos', detalhes))
-    await expect(perguntas.salvarSugestoesDoComentario(3, SUGESTOES)).rejects.toMatchObject({ detalhes })
+    await expect(perguntas.salvarSugestoesDoComentario(SUGESTOES)).rejects.toMatchObject({ detalhes })
   })
 
-  it('o setor de fora chega como o 403 da API', async () => {
-    const mensagem = 'Você não tem acesso a este setor.'
-    falsa.rotas.set('GET /api/v1/setores/4/sugestoes-do-comentario', () =>
-      erroDaApi(403, 'SEM_PERMISSAO', mensagem),
-    )
-    await expect(perguntas.buscarSugestoesDoComentario(4)).rejects.toMatchObject({
+  it('o gestor, que não cuida de todos os setores, recebe o 403 da API ao trocar', async () => {
+    const mensagem = 'Isto vale para todos os setores: só quem cuida de todos eles pode mudar.'
+    falsa.rotas.set(`PUT ${CAMINHO}`, () => erroDaApi(403, 'SEM_PERMISSAO', mensagem))
+    await expect(perguntas.salvarSugestoesDoComentario(SUGESTOES)).rejects.toMatchObject({
       status: 403,
       message: mensagem,
     })

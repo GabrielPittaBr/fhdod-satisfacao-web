@@ -21,7 +21,7 @@ import type { Pergunta, Setor, TipoPergunta } from '@/lib/api/tipos'
 import { ROTULO_TIPO_PERGUNTA } from '@/lib/rotulos'
 import { aplicarErroDaApi, useSalvar } from '@/lib/salvar'
 import { cn } from '@/lib/utils'
-import { usePode } from '@/stores/sessao'
+import { usePode, useSessao } from '@/stores/sessao'
 import {
   alterarStatusPergunta,
   buscarLimiteDoMotivo,
@@ -29,10 +29,11 @@ import {
   editarPergunta,
   listarPerguntas,
   salvarOrdem,
+  type SetorDasPerguntas,
 } from '../api'
 import { ComentarioNoFim } from '../components/ComentarioNoFim'
 import { EscolhaDeSugestoes } from '../components/EscolhaDeSugestoes'
-import { setorDaPagina } from '../setor'
+import { enderecoDasPerguntas, GERAIS, setorDaPagina } from '../setor'
 import { CATALOGO_DO_MOTIVO } from '../sugestoes'
 
 const LIMITE_RECOMENDADO = 8
@@ -75,15 +76,19 @@ type Dados = z.infer<typeof esquema>
 const sugestoesDoEnvio = (d: Pick<Dados, 'tipo' | 'sugerir' | 'sugestoes'>) =>
   d.tipo === 'ESCALA_1_5' && d.sugerir ? d.sugestoes : []
 
+/** O que vale para todos os setores (as perguntas gerais) só muda por quem cuida de todos eles. */
+const useCuidaDeTodos = () => useSessao((s) => s.sessao?.todosSetores ?? false)
+
 function Formulario({
   setorId,
   pergunta,
   aoFechar,
 }: {
-  setorId: number
+  setorId: SetorDasPerguntas
   pergunta: Pergunta | null
   aoFechar: () => void
 }) {
+  const geral = setorId === null
   const categorias = useQuery({ queryKey: ['categorias'], queryFn: listarCategorias })
   const form = useForm<Dados>({
     resolver: zodResolver(esquema),
@@ -127,8 +132,8 @@ function Formulario({
     <DialogoFormulario
       aberto
       aoFechar={aoFechar}
-      titulo={pergunta ? 'Editar pergunta' : 'Nova pergunta'}
-      descricao="Pergunte uma coisa só, com palavras do dia a dia. Quem responde pode pular qualquer pergunta."
+      titulo={`${pergunta ? 'Editar' : 'Nova'} pergunta${geral ? ' geral' : ''}`}
+      descricao={`Pergunte uma coisa só, com palavras do dia a dia. Quem responde pode pular qualquer pergunta.${geral ? ' A pergunta geral aparece na pesquisa de todos os setores.' : ''}`}
       rotuloSalvar={pergunta ? 'Salvar pergunta' : 'Criar pergunta'}
       salvando={salvar.isPending}
       aoEnviar={form.handleSubmit((d) => salvar.mutate(d))}
@@ -393,15 +398,18 @@ function SemSetores() {
   )
 }
 
-/** A escolha do setor, no topo. Fica fora da lista, que recomeça a cada setor: o foco não se perde na troca. */
+/**
+ * A escolha do setor, no topo, com as perguntas gerais (de todos os setores) em primeiro. Fica fora da lista, que
+ * recomeça a cada setor: o foco não se perde na troca.
+ */
 function EscolhaDoSetor({
   setores,
   escolhido,
   aoEscolher,
 }: {
   setores: Setor[]
-  /** `undefined` quando o endereço pede um setor que não está na lista */
-  escolhido: number | undefined
+  /** `null` nas gerais; `undefined` quando o endereço pede um setor que não está na lista */
+  escolhido: SetorDasPerguntas | undefined
   aoEscolher: (id: string) => void
 }) {
   const soOsSeus = !usePode('setores:gerenciar')
@@ -411,7 +419,7 @@ function EscolhaDoSetor({
         rotulo="Setor"
         name="setor"
         dica={soOsSeus ? 'Aparecem só os setores ligados a você.' : undefined}
-        value={escolhido ?? ''}
+        value={escolhido === null ? GERAIS : (escolhido ?? '')}
         onChange={(evento) => aoEscolher(evento.target.value)}
       >
         {escolhido === undefined && (
@@ -419,6 +427,7 @@ function EscolhaDoSetor({
             Escolha um setor
           </option>
         )}
+        <option value={GERAIS}>Todos os setores (perguntas gerais)</option>
         {setores.map((setor) => (
           <option key={setor.id} value={setor.id}>
             {setor.ativo ? setor.nome : `${setor.nome} (inativo)`}
@@ -429,18 +438,29 @@ function EscolhaDoSetor({
   )
 }
 
-/** As perguntas de um setor, com a ordem e a prévia. Recomeça do zero a cada setor (a página usa o ID como `key`). */
+/**
+ * As perguntas de um setor, ou as gerais (`null`), com a ordem e a prévia. Recomeça do zero a cada setor (a página
+ * usa o ID como `key`). As gerais só mudam por quem cuida de todos os setores: para os outros, a lista é só leitura.
+ */
 function PerguntasDoSetor({
   setorId,
   aoEditar,
 }: {
-  setorId: number
+  setorId: SetorDasPerguntas
   aoEditar: (pergunta: Pergunta) => void
 }) {
   const clienteDeDados = useQueryClient()
   const chave = ['perguntas', setorId]
   const consulta = useQuery({ queryKey: chave, queryFn: () => listarPerguntas(setorId) })
+  // no setor, as gerais entram na conta das perguntas da pesquisa
+  const gerais = useQuery({
+    queryKey: ['perguntas', null],
+    queryFn: () => listarPerguntas(null),
+    enabled: setorId !== null,
+  })
+  const geraisAtivas = setorId === null ? 0 : (gerais.data?.filter((p) => p.ativa).length ?? 0)
   const categorias = useQuery({ queryKey: ['categorias'], queryFn: listarCategorias })
+  const editavel = useCuidaDeTodos() || setorId !== null
 
   const [naPrevia, setNaPrevia] = useState<number | null>(null)
   const [arrastando, setArrastando] = useState<number | null>(null)
@@ -456,7 +476,7 @@ function PerguntasDoSetor({
   /** Move a pergunta e grava a nova ordem; a lista muda na hora, sem esperar a resposta. */
   function mover(de: number, para: number) {
     const lista = consulta.data
-    if (!lista || para < 0 || para >= lista.length || de === para) return
+    if (!editavel || !lista || para < 0 || para >= lista.length || de === para) return
     const nova = [...lista]
     nova.splice(para, 0, ...nova.splice(de, 1))
     clienteDeDados.setQueryData(chave, nova)
@@ -472,36 +492,53 @@ function PerguntasDoSetor({
   return (
     // A grade mede a própria largura (`@container`, em rem), e não a da tela: com o texto em 130% num notebook de
     // 1366 px, a lista ao lado da prévia ficava com uma letra por linha. A prévia só vai para o lado com espaço.
-    // Embaixo, as sugestões do comentário no fim da pesquisa, que são do setor, e não de uma pergunta.
+    // Embaixo, as sugestões do comentário no fim da pesquisa, que são de todos os setores, e não de uma pergunta.
     <div className="@container grid gap-5">
       <div className="grid gap-5 @min-[58rem]:grid-cols-[1fr_24rem]">
         <Bloco>
+          {!editavel && (
+            <div className="mb-4">
+              <Faixa>
+                As perguntas gerais aparecem na pesquisa de todos os setores, depois das perguntas de cada um.
+                Quem as muda é o Super Admin.
+              </Faixa>
+            </div>
+          )}
           <Consulta
             consulta={consulta}
             altura="h-96"
             vazio={(lista) => lista.length === 0}
-            textoVazio="Este setor ainda não tem perguntas. A pesquisa mostra só a nota de recomendação."
+            textoVazio={
+              setorId === null
+                ? 'Ainda não há perguntas gerais. A pergunta geral aparece na pesquisa de todos os setores, depois das perguntas de cada um.'
+                : 'Este setor ainda não tem perguntas. A pesquisa mostra só as perguntas gerais e a nota de recomendação.'
+            }
           >
             {(lista) => {
-              const ativas = lista.filter((p) => p.ativa).length
+              const ativas = lista.filter((p) => p.ativa).length + geraisAtivas
               return (
                 <>
                   {ativas > LIMITE_RECOMENDADO && (
                     <div className="mb-4">
                       <Faixa>
-                        Este setor tem {ativas} perguntas ativas. Acima de {LIMITE_RECOMENDADO}, mais gente
-                        desiste antes de chegar à nota final. Vale desativar as menos importantes.
+                        {setorId === null
+                          ? `Há ${ativas} perguntas gerais ativas, e elas entram na pesquisa de todos os setores.`
+                          : `A pesquisa deste setor tem ${ativas} perguntas ativas${geraisAtivas > 0 ? ', contando as gerais' : ''}.`}{' '}
+                        Acima de {LIMITE_RECOMENDADO}, mais gente desiste antes de chegar à nota final. Vale
+                        desativar as menos importantes.
                       </Faixa>
                     </div>
                   )}
-                  <p className="mb-3 text-sm text-muted-foreground">
-                    Para mudar a ordem, arraste a pergunta ou use as setas.
-                  </p>
+                  {editavel && (
+                    <p className="mb-3 text-sm text-muted-foreground">
+                      Para mudar a ordem, arraste a pergunta ou use as setas.
+                    </p>
+                  )}
                   <ol className="@container grid gap-2">
                     {lista.map((pergunta, i) => (
                       <li
                         key={pergunta.id}
-                        draggable
+                        draggable={editavel}
                         onDragStart={() => setArrastando(i)}
                         onDragEnd={() => setArrastando(null)}
                         onDragOver={(evento) => evento.preventDefault()}
@@ -515,10 +552,12 @@ function PerguntasDoSetor({
                           !pergunta.ativa && 'bg-muted',
                         )}
                       >
-                        <GripVertical
-                          aria-hidden
-                          className="mt-2.5 size-5 shrink-0 cursor-grab text-muted-foreground @lg:mt-0"
-                        />
+                        {editavel && (
+                          <GripVertical
+                            aria-hidden
+                            className="mt-2.5 size-5 shrink-0 cursor-grab text-muted-foreground @lg:mt-0"
+                          />
+                        )}
                         <button
                           type="button"
                           className="min-h-10 min-w-0 flex-1 rounded-md px-1 text-left"
@@ -539,41 +578,43 @@ function PerguntasDoSetor({
                             {!pergunta.ativa && ' (inativa: não aparece na pesquisa)'}
                           </span>
                         </button>
-                        <div className="flex w-full shrink-0 flex-wrap justify-end gap-1 @lg:w-auto">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            disabled={i === 0}
-                            aria-label={`Subir a pergunta ${i + 1}`}
-                            onClick={() => mover(i, i - 1)}
-                          >
-                            <ArrowUp aria-hidden />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            disabled={i === lista.length - 1}
-                            aria-label={`Descer a pergunta ${i + 1}`}
-                            onClick={() => mover(i, i + 1)}
-                          >
-                            <ArrowDown aria-hidden />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Editar a pergunta ${i + 1}`}
-                            onClick={() => aoEditar(pergunta)}
-                          >
-                            <Pencil aria-hidden />
-                          </Button>
-                          <Button
-                            variant="outline"
-                            disabled={status.isPending}
-                            onClick={() => status.mutate({ id: pergunta.id, ativa: !pergunta.ativa })}
-                          >
-                            {pergunta.ativa ? 'Desativar' : 'Ativar'}
-                          </Button>
-                        </div>
+                        {editavel && (
+                          <div className="flex w-full shrink-0 flex-wrap justify-end gap-1 @lg:w-auto">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              disabled={i === 0}
+                              aria-label={`Subir a pergunta ${i + 1}`}
+                              onClick={() => mover(i, i - 1)}
+                            >
+                              <ArrowUp aria-hidden />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              disabled={i === lista.length - 1}
+                              aria-label={`Descer a pergunta ${i + 1}`}
+                              onClick={() => mover(i, i + 1)}
+                            >
+                              <ArrowDown aria-hidden />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`Editar a pergunta ${i + 1}`}
+                              onClick={() => aoEditar(pergunta)}
+                            >
+                              <Pencil aria-hidden />
+                            </Button>
+                            <Button
+                              variant="outline"
+                              disabled={status.isPending}
+                              onClick={() => status.mutate({ id: pergunta.id, ativa: !pergunta.ativa })}
+                            >
+                              {pergunta.ativa ? 'Desativar' : 'Ativar'}
+                            </Button>
+                          </div>
+                        )}
                       </li>
                     ))}
                   </ol>
@@ -581,76 +622,102 @@ function PerguntasDoSetor({
               )
             }}
           </Consulta>
+          {geraisAtivas > 0 && (
+            <p className="mt-4 text-sm text-muted-foreground">
+              Depois destas, a pesquisa mostra{' '}
+              {geraisAtivas === 1
+                ? 'a pergunta geral, que vale'
+                : `as ${geraisAtivas} perguntas gerais, que valem`}{' '}
+              para todos os setores.{' '}
+              <Link
+                to={enderecoDasPerguntas(null)}
+                className="font-semibold text-primary underline underline-offset-4 hover:no-underline"
+              >
+                Ver as perguntas gerais
+              </Link>
+            </p>
+          )}
         </Bloco>
         <Previa pergunta={previa} />
       </div>
-      <ComentarioNoFim setorId={setorId} />
+      <ComentarioNoFim />
     </div>
   )
 }
 
 /**
  * /painel/perguntas?setor=3: a escolha do setor no topo e as perguntas dele, na ordem da jornada do paciente. O
- * Super Admin escolhe entre todos os setores; o gestor, entre os seus (o `GET /setores` já devolve só esses).
+ * Super Admin escolhe entre todos os setores; o gestor, entre os seus (o `GET /setores` já devolve só esses). Na
+ * escolha, primeiro, as perguntas gerais (?setor=gerais), que a pesquisa de todos os setores mostra depois das do
+ * setor: só quem cuida de todos os setores as muda.
  */
 export default function PerguntasPage() {
   const [parametros, setParametros] = useSearchParams()
   const setores = useQuery({ queryKey: ['setores'], queryFn: listarSetores })
   const setorId = setores.data ? setorDaPagina(parametros.get('setor'), setores.data) : undefined
   const setor = setores.data?.find((s) => s.id === setorId)
+  const gerais = setorId === null
+  // onde a pergunta nova entra: no setor da página, ou nas gerais, para quem pode mudá-las
+  const cuidaDeTodos = useCuidaDeTodos()
+  const daNova = setor ? setor.id : gerais && cuidaDeTodos ? null : undefined
 
   const [editando, setEditando] = useState<Pergunta | 'nova' | null>(null)
   const [links, setLinks] = useState(false)
 
   return (
     <Pagina
-      titulo={setor ? `Perguntas: ${setor.nome}` : 'Perguntas'}
-      descricao="A pesquisa mostra as perguntas ativas nesta ordem, uma por tela, e termina com a nota de recomendação de 0 a 10, que é a única obrigatória."
+      titulo={setor ? `Perguntas: ${setor.nome}` : gerais ? 'Perguntas gerais' : 'Perguntas'}
+      descricao={
+        gerais
+          ? 'Valem para todos os setores: a pesquisa de cada setor mostra as ativas nesta ordem, depois das perguntas dele, e termina com a nota de recomendação de 0 a 10, que é a única obrigatória.'
+          : 'A pesquisa mostra as perguntas ativas nesta ordem, uma por tela, depois as perguntas gerais, e termina com a nota de recomendação de 0 a 10, que é a única obrigatória.'
+      }
       acoes={
-        setor && (
+        daNova !== undefined && (
           <>
-            <Button variant="outline" onClick={() => setLinks(true)}>
-              <QrCode aria-hidden />
-              Links e QR Code
-            </Button>
+            {setor && (
+              <Button variant="outline" onClick={() => setLinks(true)}>
+                <QrCode aria-hidden />
+                Links e QR Code
+              </Button>
+            )}
             <Button onClick={() => setEditando('nova')}>
               <Plus aria-hidden />
-              Nova pergunta
+              {gerais ? 'Nova pergunta geral' : 'Nova pergunta'}
             </Button>
           </>
         )
       }
     >
       <Consulta consulta={setores} altura="h-96">
-        {(lista) =>
-          setorId === undefined ? (
-            <SemSetores />
-          ) : (
-            <div className="grid gap-5">
-              {/* com um setor só, não há o que escolher; a escolha volta se o endereço pede outro setor */}
-              {(lista.length > 1 || !setor) && (
-                <EscolhaDoSetor
-                  setores={lista}
-                  escolhido={setor?.id}
-                  // troca o endereço sem empilhar: o "Voltar" sai da página, como nos filtros do dashboard
-                  aoEscolher={(id) => setParametros({ setor: id }, { replace: true })}
-                />
-              )}
-              {setor && !setor.ativo && (
-                <Faixa>
-                  Este setor está inativo: a pesquisa dele está pausada e não recebe respostas. As perguntas
-                  continuam guardadas para quando ele voltar.
-                </Faixa>
-              )}
-              <PerguntasDoSetor key={setorId} setorId={setorId} aoEditar={setEditando} />
-            </div>
-          )
-        }
+        {(lista) => (
+          <div className="grid gap-5">
+            <EscolhaDoSetor
+              setores={lista}
+              escolhido={gerais ? null : setor?.id}
+              // troca o endereço sem empilhar: o "Voltar" sai da página, como nos filtros do dashboard
+              aoEscolher={(id) => setParametros({ setor: id }, { replace: true })}
+            />
+            {setorId === undefined ? (
+              <SemSetores />
+            ) : (
+              <>
+                {setor && !setor.ativo && (
+                  <Faixa>
+                    Este setor está inativo: a pesquisa dele está pausada e não recebe respostas. As perguntas
+                    continuam guardadas para quando ele voltar.
+                  </Faixa>
+                )}
+                <PerguntasDoSetor key={setorId ?? GERAIS} setorId={setorId} aoEditar={setEditando} />
+              </>
+            )}
+          </div>
+        )}
       </Consulta>
 
-      {setor && editando && (
+      {daNova !== undefined && editando && (
         <Formulario
-          setorId={setor.id}
+          setorId={daNova}
           pergunta={editando === 'nova' ? null : editando}
           aoFechar={() => setEditando(null)}
         />

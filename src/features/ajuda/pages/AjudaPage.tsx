@@ -175,7 +175,8 @@ function SecaoPesquisa() {
             As frases se escolhem em {linkPerguntas}, até 5 em cada lista: as do motivo, em cada pergunta de
             rostinhos, na opção &quot;Sugerir motivos para a nota ruim&quot;; as do comentário, para cada tipo
             (elogio, reclamação, sugestão e outro), no bloco &quot;Comentário no fim da pesquisa&quot;,
-            embaixo das perguntas do setor.
+            embaixo das perguntas. As do comentário valem para todos os setores, como a nota de 0 a 10, e quem
+            as muda é o Super Admin.
           </p>
         ) : (
           <p>Quem cuida das perguntas de cada setor escolhe as frases, em Perguntas.</p>
@@ -191,8 +192,17 @@ function SecaoPesquisa() {
         {podePerguntas && (
           <p>
             Em {linkPerguntas} ficam as perguntas de cada setor: a ordem, quais estão ativas e a prévia de
-            como o paciente vê cada uma no celular. Com mais de um setor, escolha o setor no topo da página
+            como o paciente vê cada uma no celular. Escolha o setor no topo da página
             {podeSetores ? '.' : '; aparecem só os setores ligados a você.'}
+          </p>
+        )}
+        {podePerguntas && (
+          <p>
+            Na mesma escolha, &quot;Todos os setores (perguntas gerais)&quot; mostra as perguntas que valem
+            para todos: a pesquisa de cada setor as mostra depois das perguntas dele.{' '}
+            {podeSetores
+              ? 'Elas se criam e se ordenam como as dos setores.'
+              : 'Quem as muda é o Super Admin.'}
           </p>
         )}
       </Topico>

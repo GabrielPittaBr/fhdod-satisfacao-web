@@ -862,7 +862,7 @@ export interface paths {
         };
         /**
          * Abre a pesquisa do setor
-         * @description Sem login. O nome do setor, as perguntas ativas na ordem, os turnos e os textos e tempos que a tela usa, lidos das configurações. As sugestões de resposta vêm prontas: as do motivo, em cada pergunta de 1 a 5 (`motivo.sugestoes`), e as do comentário, por tipo, no setor (`setor.sugestoesDoComentario`).
+         * @description Sem login. O nome do setor, as perguntas ativas na ordem (as do setor e depois as gerais, que valem para todos os setores), os turnos e os textos e tempos que a tela usa, lidos das configurações. As sugestões de resposta vêm prontas: as do motivo, em cada pergunta de 1 a 5 (`motivo.sugestoes`), e as do comentário, por tipo, no setor (`setor.sugestoesDoComentario`), as mesmas em todos os setores.
          */
         get: {
             parameters: {
@@ -1051,7 +1051,7 @@ export interface paths {
         };
         /**
          * Abre a pesquisa geral
-         * @description Sem login. A pesquisa do link geral (`/avaliar`), em que a pessoa escolhe um ou mais setores e responde só as perguntas deles: os setores ativos em ordem alfabética, cada um com a descrição e as perguntas ativas na ordem, os turnos e os textos que a tela usa. Cada setor traz as sugestões do comentário, e cada pergunta de 1 a 5, as do motivo. Sem setores ativos, a lista vem vazia.
+         * @description Sem login. A pesquisa do link geral (`/avaliar`), em que a pessoa escolhe um ou mais setores e responde só as perguntas deles: os setores ativos em ordem alfabética, cada um com a descrição e as perguntas ativas na ordem (as do setor e depois as gerais, que se repetem em todos), os turnos e os textos que a tela usa. Cada setor traz as sugestões do comentário, as mesmas em todos, e cada pergunta de 1 a 5, as do motivo. Sem setores ativos, a lista vem vazia.
          */
         get: {
             parameters: {
@@ -3554,7 +3554,7 @@ export interface paths {
         };
         /**
          * Perguntas do setor, na ordem
-         * @description Ativas e inativas, na ordem da pesquisa e sem paginação. O Gestor só lê as dos seus setores; o Super Admin, as de qualquer um.
+         * @description Ativas e inativas, na ordem da pesquisa e sem paginação. O Gestor só lê as dos seus setores; o Super Admin, as de qualquer um. As perguntas gerais, que a pesquisa mostra depois destas, vêm em `GET /perguntas-gerais`.
          */
         get: {
             parameters: {
@@ -4070,6 +4070,408 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/perguntas-gerais": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Perguntas gerais, de todos os setores, na ordem
+         * @description Ativas e inativas, na ordem e sem paginação. A pesquisa de cada setor mostra as ativas depois das perguntas do setor. O Gestor também lê, para saber o que a pesquisa dos seus setores pergunta.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description As perguntas gerais, na ordem. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": [
+                         *         {
+                         *           "id": 20,
+                         *           "setorId": null,
+                         *           "categoriaId": 9,
+                         *           "texto": "O hospital estava limpo?",
+                         *           "tipo": "ESCALA_1_5",
+                         *           "opcoes": null,
+                         *           "sugestoes": [],
+                         *           "ordem": 1,
+                         *           "ativa": true,
+                         *           "temRespostas": true
+                         *         }
+                         *       ]
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["Pergunta"][];
+                        };
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `perguntas:gerenciar` (Super Admin e Gestor a têm) ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem permissão para isso.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Cria uma pergunta geral, de todos os setores
+         * @description A pergunta nasce ativa, entra no fim da ordem das gerais e passa a aparecer na pesquisa de todos os setores. Só quem enxerga todos os setores cria. A criação vai para a auditoria.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description De 5 a 140 caracteres; os espaços das pontas saem.
+                         * @example Como foi o atendimento na recepção?
+                         */
+                        texto: string;
+                        /**
+                         * @description Uma categoria ativa. Na edição, vale também a categoria que a pergunta já tem, mesmo desativada.
+                         * @example 1
+                         */
+                        categoriaId: number;
+                        tipo: components["schemas"]["TipoPergunta"];
+                        /**
+                         * @description Só na múltipla escolha, e nela obrigatórias: de 2 a 5 opções, cada uma com até 80 caracteres, sem repetir (nem com maiúsculas diferentes); os espaços das pontas saem. Nos outros tipos, `null`, a lista vazia ou nada.
+                         * @example [
+                         *       "Sim, e entendi tudo",
+                         *       "Sim, mas fiquei com dúvidas",
+                         *       "Não"
+                         *     ]
+                         */
+                        opcoes?: string[] | null;
+                        /**
+                         * @description Só na escala de 1 a 5: as frases prontas do motivo da nota ruim, que a pesquisa mostra como botões. Até 5 frases, cada uma com até 80 caracteres, sem repetir (nem com maiúsculas diferentes); os espaços das pontas saem. A lista vazia tira as sugestões. Sem o campo, a criação fica sem sugestões e a edição mantém as que a pergunta já tem; nos outros tipos, a lista vazia ou nada.
+                         * @example [
+                         *       "Esperei muito tempo",
+                         *       "Faltou informação"
+                         *     ]
+                         */
+                        sugestoes?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Pergunta criada. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "id": 21,
+                         *         "setorId": null,
+                         *         "categoriaId": 9,
+                         *         "texto": "O hospital estava limpo?",
+                         *         "tipo": "ESCALA_1_5",
+                         *         "opcoes": null,
+                         *         "sugestoes": [],
+                         *         "ordem": 2,
+                         *         "ativa": true,
+                         *         "temRespostas": true
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["Pergunta"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: texto fora de 5 a 140 caracteres (em `texto`), categoria inexistente ou desativada (em `categoriaId`), tipo desconhecido (em `tipo`), opções erradas para o tipo (em `opcoes`) ou sugestões erradas para o tipo (em `sugestoes`). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "opcoes",
+                         *             "mensagem": "As opções não podem se repetir"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `perguntas:gerenciar`, para quem não enxerga todos os setores (o Gestor) ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Isto vale para todos os setores: só quem cuida de todos eles pode mudar.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/perguntas-gerais/ordem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Salva a nova ordem das perguntas gerais
+         * @description Recebe os IDs de todas as perguntas gerais, ativas e inativas, na ordem nova. Só quem enxerga todos os setores muda. A mudança vai para a auditoria, com a ordem de antes e a de depois.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Os IDs de todas as perguntas gerais, ativas e inativas, na nova ordem: a primeira da lista fica na posição 1.
+                         * @example [
+                         *       21,
+                         *       20
+                         *     ]
+                         */
+                        ids: number[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Ordem salva. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description `VALIDACAO`: a lista não tem todas as perguntas gerais, uma vez cada, e só elas (em `ids`). */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "ids",
+                         *             "mensagem": "A lista precisa ter todas as perguntas gerais"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `perguntas:gerenciar`, para quem não enxerga todos os setores (o Gestor) ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Isto vale para todos os setores: só quem cuida de todos eles pode mudar.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/perguntas/{id}": {
         parameters: {
             query?: never;
@@ -4085,7 +4487,7 @@ export interface paths {
         head?: never;
         /**
          * Edita o texto, a categoria, o tipo, as opções e as sugestões
-         * @description Recebe a pergunta inteira, como na criação; a ordem e a situação não mudam. Sem o campo `sugestoes`, ficam as que a pergunta já tem (e nenhuma, se ela deixar de ser de 1 a 5). As respostas antigas guardam o texto que o paciente leu. Uma pergunta que já tem respostas não muda de tipo. A edição vai para a auditoria, com o antes e o depois.
+         * @description Recebe a pergunta inteira, como na criação; a ordem e a situação não mudam. Sem o campo `sugestoes`, ficam as que a pergunta já tem (e nenhuma, se ela deixar de ser de 1 a 5). As respostas antigas guardam o texto que o paciente leu. Uma pergunta que já tem respostas não muda de tipo. A edição vai para a auditoria, com o antes e o depois. A pergunta geral só muda por quem enxerga todos os setores.
          */
         patch: {
             parameters: {
@@ -4204,7 +4606,7 @@ export interface paths {
                         "application/json": components["schemas"]["Erro"];
                     };
                 };
-                /** @description `SEM_PERMISSAO`: sem a permissão `perguntas:gerenciar` (Super Admin e Gestor a têm), num setor que não é da pessoa ou com a senha provisória. */
+                /** @description `SEM_PERMISSAO`: sem a permissão `perguntas:gerenciar`, numa pergunta de um setor que não é da pessoa, numa pergunta geral para quem não enxerga todos os setores (o Gestor) ou com a senha provisória. */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4284,7 +4686,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/v1/setores/{setorId}/sugestoes-do-comentario": {
+    "/api/v1/sugestoes-do-comentario": {
         parameters: {
             query?: never;
             header?: never;
@@ -4292,21 +4694,19 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Sugestões do comentário no fim da pesquisa do setor
-         * @description As frases prontas que a pesquisa do setor oferece no comentário depois da nota de 0 a 10, uma lista para cada tipo de comentário. O setor que nunca as escolheu vem com as quatro listas vazias. O Gestor só lê as dos seus setores.
+         * Sugestões do comentário no fim da pesquisa
+         * @description As frases prontas que a pesquisa oferece no comentário depois da nota de 0 a 10, uma lista para cada tipo de comentário. São as mesmas em todos os setores, como a nota. Enquanto ninguém as escolhe, vêm as quatro listas vazias. O Gestor também lê.
          */
         get: {
             parameters: {
                 query?: never;
                 header?: never;
-                path: {
-                    setorId: number;
-                };
+                path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description As sugestões do comentário do setor. */
+                /** @description As sugestões do comentário. */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -4335,30 +4735,6 @@ export interface paths {
                         };
                     };
                 };
-                /** @description `VALIDACAO`: dados inválidos, com um item em `detalhes` para cada campo errado. */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "erro": {
-                         *         "codigo": "VALIDACAO",
-                         *         "mensagem": "Dados inválidos",
-                         *         "detalhes": [
-                         *           {
-                         *             "campo": "contato.telefone",
-                         *             "mensagem": "Telefone com DDD, só números"
-                         *           }
-                         *         ],
-                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
-                         *       }
-                         *     }
-                         */
-                        "application/json": components["schemas"]["Erro"];
-                    };
-                };
                 /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
                 401: {
                     headers: {
@@ -4378,7 +4754,7 @@ export interface paths {
                         "application/json": components["schemas"]["Erro"];
                     };
                 };
-                /** @description `SEM_PERMISSAO`: sem a permissão `perguntas:gerenciar` (Super Admin e Gestor a têm), num setor que não é da pessoa ou com a senha provisória. */
+                /** @description `SEM_PERMISSAO`: sem a permissão `perguntas:gerenciar` (Super Admin e Gestor a têm) ou com a senha provisória. */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4388,26 +4764,7 @@ export interface paths {
                          * @example {
                          *       "erro": {
                          *         "codigo": "SEM_PERMISSAO",
-                         *         "mensagem": "Você não tem acesso a este setor.",
-                         *         "detalhes": [],
-                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
-                         *       }
-                         *     }
-                         */
-                        "application/json": components["schemas"]["Erro"];
-                    };
-                };
-                /** @description `NAO_ENCONTRADO`: não existe setor com este ID. */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "erro": {
-                         *         "codigo": "NAO_ENCONTRADO",
-                         *         "mensagem": "Setor não encontrado.",
+                         *         "mensagem": "Você não tem permissão para isso.",
                          *         "detalhes": [],
                          *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
                          *       }
@@ -4438,16 +4795,14 @@ export interface paths {
             };
         };
         /**
-         * Troca as sugestões do comentário no fim da pesquisa do setor
-         * @description Recebe as quatro listas, que substituem as do setor inteiras: a lista vazia tira as sugestões daquele tipo. A frase escolhida na pesquisa vai para a caixa de texto, e o comentário continua texto livre. A troca vai para a auditoria, com o antes e o depois; um pedido que não muda nada não grava.
+         * Troca as sugestões do comentário no fim da pesquisa
+         * @description Recebe as quatro listas, que substituem as atuais inteiras, em todos os setores: a lista vazia tira as sugestões daquele tipo. Só quem enxerga todos os setores muda. A frase escolhida na pesquisa vai para a caixa de texto, e o comentário continua texto livre. A troca vai para a auditoria, com o antes e o depois; um pedido que não muda nada não grava.
          */
         put: {
             parameters: {
                 query?: never;
                 header?: never;
-                path: {
-                    setorId: number;
-                };
+                path?: never;
                 cookie?: never;
             };
             requestBody: {
@@ -4557,7 +4912,7 @@ export interface paths {
                         "application/json": components["schemas"]["Erro"];
                     };
                 };
-                /** @description `SEM_PERMISSAO`: sem a permissão `perguntas:gerenciar` (Super Admin e Gestor a têm), num setor que não é da pessoa ou com a senha provisória. */
+                /** @description `SEM_PERMISSAO`: sem a permissão `perguntas:gerenciar`, para quem não enxerga todos os setores (o Gestor) ou com a senha provisória. */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -4567,26 +4922,7 @@ export interface paths {
                          * @example {
                          *       "erro": {
                          *         "codigo": "SEM_PERMISSAO",
-                         *         "mensagem": "Você não tem acesso a este setor.",
-                         *         "detalhes": [],
-                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
-                         *       }
-                         *     }
-                         */
-                        "application/json": components["schemas"]["Erro"];
-                    };
-                };
-                /** @description `NAO_ENCONTRADO`: não existe setor com este ID. */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "erro": {
-                         *         "codigo": "NAO_ENCONTRADO",
-                         *         "mensagem": "Setor não encontrado.",
+                         *         "mensagem": "Isto vale para todos os setores: só quem cuida de todos eles pode mudar.",
                          *         "detalhes": [],
                          *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
                          *       }
@@ -4708,7 +5044,7 @@ export interface paths {
                         "application/json": components["schemas"]["Erro"];
                     };
                 };
-                /** @description `SEM_PERMISSAO`: sem a permissão `perguntas:gerenciar` (Super Admin e Gestor a têm), num setor que não é da pessoa ou com a senha provisória. */
+                /** @description `SEM_PERMISSAO`: sem a permissão `perguntas:gerenciar`, numa pergunta de um setor que não é da pessoa, numa pergunta geral para quem não enxerga todos os setores (o Gestor) ou com a senha provisória. */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -10333,10 +10669,11 @@ export interface components {
          * @enum {string}
          */
         Perfil: "SUPER_ADMIN" | "GESTOR" | "OUVIDORIA" | "VISUALIZADOR";
-        /** @description Pergunta da pesquisa de um setor. */
+        /** @description Pergunta da pesquisa de um setor, ou geral, de todos os setores. */
         Pergunta: {
             id: number;
-            setorId: number;
+            /** @description O setor da pergunta; `null` na pergunta geral, que entra na pesquisa de todos os setores, depois das perguntas de cada um. */
+            setorId: number | null;
             categoriaId: number;
             texto: string;
             tipo: components["schemas"]["TipoPergunta"];
@@ -10350,7 +10687,7 @@ export interface components {
              *     ]
              */
             sugestoes?: string[];
-            /** @description Posição na pesquisa do setor: o paciente vê as ativas nesta ordem. A nova entra no fim. */
+            /** @description Posição entre as perguntas do setor, ou entre as gerais: o paciente vê as ativas nesta ordem. A nova entra no fim. */
             ordem: number;
             /** @description Só as ativas aparecem na pesquisa. Desativar não apaga nada: as respostas continuam. */
             ativa: boolean;
@@ -10855,7 +11192,7 @@ export interface components {
          * @enum {string}
          */
         StatusRetorno: "NOVO" | "PENDENTE" | "EM_ATENDIMENTO" | "RESOLVIDO";
-        /** @description As frases prontas do comentário no fim da pesquisa, uma lista para cada tipo de comentário (elogio, reclamação, sugestão e outro), escolhidas para o setor. A frase escolhida vai para a caixa de texto, onde a pessoa pode mudá-la: o comentário continua texto livre. Nas pesquisas públicas, vêm no setor; o campo é opcional lá só para não quebrar quem já usava a pesquisa, e a API sempre o manda. */
+        /** @description As frases prontas do comentário no fim da pesquisa, uma lista para cada tipo de comentário (elogio, reclamação, sugestão e outro). São as mesmas em todos os setores, como a nota de 0 a 10. A frase escolhida vai para a caixa de texto, onde a pessoa pode mudá-la: o comentário continua texto livre. Nas pesquisas públicas, vêm no setor; o campo é opcional lá só para não quebrar quem já usava a pesquisa, e a API sempre o manda. */
         SugestoesDoComentario: {
             /**
              * @description As frases prontas deste tipo de comentário, na ordem em que a pesquisa as mostra. Vazia: sem sugestões.
