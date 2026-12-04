@@ -10,15 +10,15 @@ import { contagem, periodoDaEscala } from '../textos'
 
 const POR_PAGINA = 10
 
-/** Uma importação: o arquivo, se vale ou é só um rascunho, quando vale, os setores, quem importou e quando. */
+/**
+ * Uma importação: o arquivo, se vale, quando vale, os setores, quem enviou e quando. O rascunho, a prévia que
+ * ninguém confirmou, ocupa uma linha só: cada envio sem confirmar deixa um, e ele não vale para nada.
+ */
 function LinhaDaEscala({ escala }: { escala: Escala }) {
   const rascunho = escala.status === 'RASCUNHO'
-  // no rascunho, o setor que a confirmação criaria ainda não existe
-  const setores = listaPorExtenso(
-    escala.setores.map(({ id, nome }) => (id === null ? `${nome} (novo)` : nome)),
-  )
+  const enviada = `Enviada por ${escala.importadoPor.nome} em ${dataHoraDeBrasilia(escala.importadoEm)}`
   return (
-    <li className={cn('grid gap-1 rounded-lg border p-4', rascunho && 'bg-muted')}>
+    <li className={cn('grid gap-1 rounded-lg border p-4', rascunho && 'bg-muted py-3')}>
       <h3 className="flex flex-wrap items-center gap-2 font-semibold">
         <span className="min-w-0 wrap-anywhere">{escala.arquivoNome}</span>
         <span
@@ -30,19 +30,23 @@ function LinhaDaEscala({ escala }: { escala: Escala }) {
           {rascunho ? 'Rascunho: não vale' : 'Confirmada'}
         </span>
       </h3>
-      <p>{periodoDaEscala(escala)}</p>
-      <p className="text-sm text-muted-foreground">
-        {contagem(escala.plantoes, 'plantão', 'plantões')}
-        {setores && ` em ${setores}`}.
-      </p>
-      <p className="numeros text-sm text-muted-foreground">
-        Enviada por {escala.importadoPor.nome} em {dataHoraDeBrasilia(escala.importadoEm)}
-        {escala.confirmadoEm && `, confirmada em ${dataHoraDeBrasilia(escala.confirmadoEm)}`}.
-      </p>
-      {rascunho && (
-        <p className="text-sm">
-          A prévia não foi confirmada. Para gravar esta escala, envie a planilha de novo e confirme.
+      {rascunho ? (
+        <p className="numeros text-sm text-muted-foreground">
+          {enviada}, sem confirmar. Para gravar esta escala, envie a planilha de novo e confirme.
         </p>
+      ) : (
+        <>
+          <p>{periodoDaEscala(escala)}</p>
+          <p className="text-sm text-muted-foreground">
+            {contagem(escala.plantoes, 'plantão', 'plantões')}
+            {escala.setores.length > 0 && ` em ${listaPorExtenso(escala.setores.map((setor) => setor.nome))}`}
+            .
+          </p>
+          <p className="numeros text-sm text-muted-foreground">
+            {enviada}
+            {escala.confirmadoEm && `, confirmada em ${dataHoraDeBrasilia(escala.confirmadoEm)}`}.
+          </p>
+        </>
       )}
     </li>
   )
