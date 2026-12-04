@@ -19,4 +19,10 @@ describe('ajuda do dashboard', () => {
     expect(AJUDA.notasBaixas.paragrafos.join(' ')).toContain('6 ou menos')
     expect(AJUDA.ranking.paragrafos.join(' ')).toContain('5 notas ou mais')
   })
+
+  it('o NPS conta só quem deu a nota de 0 a 10, e as notas de 1 a 5 contam mesmo sem ela', () => {
+    expect(AJUDA.nps.paragrafos.join(' ')).toContain('só quem chegou à nota de 0 a 10')
+    expect(AJUDA.media.paragrafos.join(' ')).toContain('quem parou antes da nota de 0 a 10')
+    expect(AJUDA.notasBaixas.paragrafos.join(' ')).toContain('parou antes da nota de 0 a 10 também conta')
+  })
 })
