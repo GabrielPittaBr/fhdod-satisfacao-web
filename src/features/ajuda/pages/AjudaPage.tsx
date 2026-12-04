@@ -69,8 +69,17 @@ function SecaoIndicadores() {
     <div className="grid gap-5">
       <Topico>
         <p>
-          No painel, o NPS aparece sempre com o número de respostas ao lado: com poucas respostas, ele muda
+          No painel, o NPS aparece sempre com o número de notas de 0 a 10 ao lado: com poucas notas, ele muda
           muito a cada avaliação. O sistema faz todas as contas; o painel só mostra o resultado.
+        </p>
+        <p>
+          Cada resposta da pesquisa é gravada na hora. Quem para no meio deixa as notas de 1 a 5 que deu, e
+          elas contam nas médias e nas notas baixas, mesmo sem a nota de 0 a 10. O NPS conta só quem deu essa
+          nota. Em{' '}
+          <Link to="/painel/respostas" className={classeDoLink}>
+            Respostas
+          </Link>
+          , essas avaliações têm o selo &quot;Parou antes da nota de 0 a 10&quot; e o filtro Situação.
         </p>
       </Topico>
       <TopicoDosIndicadores assunto="nps" />
@@ -149,6 +158,11 @@ function SecaoPesquisa() {
           No fim, o paciente pode deixar um comentário e um telefone para o hospital retornar. No totem, o
           telefone só é oferecido quando a avaliação é baixa.
         </p>
+        <p>
+          Cada resposta é gravada no momento em que o paciente toca, sem ele esperar: se ele parar no meio, as
+          respostas que deu já contam. A pesquisa termina com a nota de 0 a 10; depois dela, as respostas não
+          mudam mais.
+        </p>
       </Topico>
       <Topico titulo="Os setores e as perguntas">
         {podeSetores && (
@@ -217,7 +231,8 @@ function SecaoExportacoes() {
         <Topico titulo="Todas as respostas, em Excel">
           <p>
             As respostas (uma linha por avaliação), os itens (uma linha por pergunta respondida) e os
-            comentários, em abas ligadas pelo código da resposta.
+            comentários, em abas ligadas pelo código da resposta. As avaliações que pararam antes da nota de 0
+            a 10 também vão, com a nota vazia e a coluna &quot;Concluída&quot;.
           </p>
         </Topico>
       )}
