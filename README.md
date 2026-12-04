@@ -65,7 +65,7 @@ O paciente avalia o atendimento pelo celular, lendo o QR Code do setor, ou pelo 
 
 | | Área | Para quem | O que faz |
 | :---: | --- | --- | --- |
-| 📱 | **Pesquisa** | O paciente, no celular, no tablet e no totem | Pelo QR Code do setor ou pelo link geral (`/avaliar`), em que a pessoa escolhe os setores. Os rostinhos de 1 a 5, com o motivo da nota ruim opcional, e a nota de 0 a 10, com comentário e telefone para retorno opcionais. No totem, reinicia sozinha para o próximo paciente |
+| 📱 | **Pesquisa** | O paciente, no celular, no tablet e no totem | Pelo QR Code do setor ou pelo link geral (`/avaliar`), em que a pessoa escolhe os setores. Os rostinhos de 1 a 5, com o motivo da nota ruim opcional, e a nota de 0 a 10, com comentário e telefone para retorno opcionais. Cada resposta é gravada na hora: quem para no meio já deixou as respostas que deu. No totem, reinicia sozinha para o próximo paciente |
 | 📊 | **Painel** | A gestão, no computador e no celular | Indicadores em seções (visão geral, desempenho, comparação entre setores e comentários), com ajuda em cada um; respostas, pedidos de retorno, cadastros, usuários, escalas (a planilha do hospital e quem estava no plantão de cada avaliação), telas de TV, exportações e o registro de ações (quem fez o quê e quando). O menu de cada perfil fica em grupos (Resultados, Pesquisa e Administração), com a Ajuda no fim |
 | 📺 | **TV Wall** | A recepção, numa TV em tela cheia | Os números dos últimos 30 dias em três visões que se leem de longe, sem ninguém tocar na tela, renovados a cada 30 segundos e sem nenhum dado pessoal. Ao lado delas, parado, o QR Code da pesquisa geral, para quem espera avaliar o atendimento pelo celular |
 | ♿ | **Acessibilidade** | Quem usa a pesquisa, o login e o painel | O menu "Acessibilidade" no topo, com o tamanho do texto em três níveis e a tradução para Libras pelo VLibras, do governo federal |
@@ -82,7 +82,8 @@ flowchart LR
 - **Tudo vem da API.** O front não tem dados simulados: para ter o que mostrar, a API precisa estar no ar, de preferência com os dados de demonstração dela.
 - **Quem decide é a API.** O front não calcula a classificação da nota, o NPS nem as permissões: só exibe o que chega pronto.
 - **Os tipos vêm do contrato.** O `pnpm api:tipos` gera o `schema.d.ts` a partir do `openapi.json` da API, e o TypeScript confere cada chamada.
-- **Nada da pesquisa fica no navegador**, nem a chave da avaliação: no totem, o próximo paciente não vê nada do anterior.
+- **Cada resposta é gravada na hora**, em segundo plano, sem o paciente esperar. A nota de 0 a 10 conclui a avaliação; quem para antes dela aparece no painel com o selo "Parou antes da nota de 0 a 10", e as notas de 1 a 5 dessa pessoa contam nas médias, mas não no NPS.
+- **Nada da pesquisa fica no navegador**, nem a chave e o token da avaliação: no totem, o próximo paciente não vê nada do anterior.
 
 ## 🚀 Como rodar
 
