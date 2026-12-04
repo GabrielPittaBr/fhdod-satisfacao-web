@@ -28,7 +28,7 @@
 - **Dashboard:** o NPS vem "em 206 notas de 0 a 10"; sem nenhuma nota no período, o cartão diz que ninguém chegou a ela, e a média e as notas baixas continuam. Embaixo, quantas avaliações pararam antes da nota, com "Ver as interrompidas". As notas baixas viram um percentual de todas as avaliações. A evolução, o NPS por setor e a tabela falam em notas de 0 a 10.
 - **TV:** "em 206 notas de 0 a 10" na visão geral e "em 26 notas" na lista por setor.
 - **Textos:** `dashboard/ajuda.ts` (filtros, NPS, média, notas baixas, evolução, categorias e NPS por setor) e a Ajuda do painel (indicadores, a pesquisa e a exportação das respostas). `AGENTS.md`, README e o plano do front contam a regra nova.
-- **Testes:** 28 novos: 14 em `fluxo.test.ts`, 4 em `fluxo-geral.test.ts`, 1 em `dashboard/ajuda.test.ts`, 7 no `api.test.ts` da pesquisa, refeito na API de mentira com as rotas novas, e 2 no das respostas (o filtro `situacao` e o detalhe da interrompida). São 335 testes em 41 arquivos.
+- **Testes:** 28 novos: 14 em `fluxo.test.ts`, 4 em `fluxo-geral.test.ts`, 1 em `dashboard/ajuda.test.ts`, 7 no `api.test.ts` da pesquisa, refeito na API de mentira com as rotas novas, e 2 no das respostas (o filtro `situacao` e o detalhe da interrompida). São 335 testes em 41 arquivos nesta entrega, e 385 em 45 depois do merge da `develop`, com as sugestões de resposta (ticket 19) e a demonstração pública.
 
 ## Decisões e por quê
 
@@ -55,7 +55,7 @@
 
 ## Como foi verificado
 
-- `pnpm lint`, `pnpm typecheck`, `pnpm test` (335 testes) e `pnpm build` passaram.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` (335 testes) e `pnpm build` passaram, e cada commit passa sozinho no typecheck. Depois do merge da `develop` (sugestões de resposta e demonstração pública), os quatro passaram de novo, com 385 testes, e o `schema.d.ts` gerado do `openapi.json` da `develop` da API saiu igual ao do merge. As sugestões do motivo escrevem pela mesma ação da digitação: tocar numa não grava nada, e o motivo vai quando a pessoa continua.
 - **Pesquisa de um setor, em 375×812:** a primeira resposta criou a avaliação (`POST`, `concluida: false`); a nota baixa gravou no toque, nenhuma letra do motivo saiu, e "Continuar" gravou o motivo; "Voltar" + "Pular" mandou o `DELETE`. Com a API parada, a resposta seguinte foi tentada três vezes (502) e a tela avançou sem aviso; com a API de volta, a nota foi pelo envio com tudo e concluiu a mesma avaliação com a resposta que tinha faltado. O complemento gravou com o token novo. No banco, cada passo bateu com a tela.
 - **Navegador offline (Playwright, 360×740):** a resposta tocada sem rede foi tentada três vezes, a nota ficou em "Enviando…" enquanto o navegador estava offline e, com a rede de volta, a avaliação foi concluída com as duas respostas e a nota.
 - **Pesquisa geral (`/avaliar`):** Raio-X e Pronto Atendimento ganharam cada um a sua avaliação na primeira resposta, e o envio geral concluiu as duas com a nota, sem duplicar.
@@ -77,4 +77,4 @@
 - **Sem rede, cada toque recomeça as tentativas:** é o que faz a resposta gravar assim que a rede volta, mas um paciente que pula várias perguntas offline gera uma rodada de tentativas por toque, uma de cada vez.
 - **Onde as pessoas desistem:** o indicador com a pergunta em que as avaliações param ficou fora, como no ticket 30 da API.
 - A revisão da skill `web-design-guidelines` não foi feita: as telas mudadas usam os mesmos componentes e padrões de antes (selo com ícone e texto, seletor com rótulo, a nota vazia com texto para o leitor de tela).
-- Outra branch local usa o número 24 (`feat/24-demonstracao-publica`); o ticket 24 é este, como a issue #38 diz.
+- **Dois tickets 24:** a demonstração pública (issue #49, aberta depois da #38) entrou na `develop` como ticket 24 (`24-demonstracao-publica.md`). Este ficou com o 24, como a issue #38 define; vale o time decidir se um deles muda de número.
