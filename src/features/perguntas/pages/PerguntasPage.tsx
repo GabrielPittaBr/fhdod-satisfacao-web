@@ -30,7 +30,10 @@ import {
   listarPerguntas,
   salvarOrdem,
 } from '../api'
+import { ComentarioNoFim } from '../components/ComentarioNoFim'
+import { EscolhaDeSugestoes } from '../components/EscolhaDeSugestoes'
 import { setorDaPagina } from '../setor'
+import { CATALOGO_DO_MOTIVO } from '../sugestoes'
 
 const LIMITE_RECOMENDADO = 8
 const TIPOS = Object.keys(ROTULO_TIPO_PERGUNTA) as TipoPergunta[]
@@ -50,6 +53,10 @@ const esquema = z
     categoriaId: z.string().min(1, 'Escolha uma categoria'),
     tipo: z.enum(['ESCALA_1_5', 'SIM_NAO', 'MULTIPLA_ESCOLHA', 'TEXTO']),
     opcoes: z.string(),
+    /** só na de rostinhos: "Sugerir motivos para a nota ruim" */
+    sugerir: z.boolean(),
+    /** as frases do motivo, na ordem em que foram marcadas; as regras da lista ficam na `EscolhaDeSugestoes` */
+    sugestoes: z.array(z.string()),
   })
   .refine(
     (d) => d.tipo !== 'MULTIPLA_ESCOLHA' || (linhas(d.opcoes).length >= 2 && linhas(d.opcoes).length <= 5),
@@ -58,7 +65,15 @@ const esquema = z
       message: 'Escreva de 2 a 5 opções, uma por linha',
     },
   )
+  .refine((d) => d.tipo !== 'ESCALA_1_5' || !d.sugerir || d.sugestoes.length > 0, {
+    path: ['sugestoes'],
+    message: 'Marque ou escreva ao menos uma frase, ou desligue as sugestões',
+  })
 type Dados = z.infer<typeof esquema>
+
+/** As sugestões que vão para a API: as marcadas, só na pergunta de rostinhos com a opção ligada. */
+const sugestoesDoEnvio = (d: Pick<Dados, 'tipo' | 'sugerir' | 'sugestoes'>) =>
+  d.tipo === 'ESCALA_1_5' && d.sugerir ? d.sugestoes : []
 
 function Formulario({
   setorId,
@@ -77,10 +92,15 @@ function Formulario({
       categoriaId: pergunta ? String(pergunta.categoriaId) : '',
       tipo: pergunta?.tipo ?? 'ESCALA_1_5',
       opcoes: pergunta?.opcoes?.join('\n') ?? '',
+      // desligado por padrão; a pergunta que já tem sugestões abre com elas marcadas
+      sugerir: (pergunta?.sugestoes?.length ?? 0) > 0,
+      sugestoes: pergunta?.sugestoes ?? [],
     },
   })
   const erros = form.formState.errors
   const tipo = useWatch({ control: form.control, name: 'tipo' })
+  const sugerir = useWatch({ control: form.control, name: 'sugerir' })
+  const sugestoes = useWatch({ control: form.control, name: 'sugestoes' })
   const tipoTravado = pergunta?.temRespostas ?? false
 
   const salvar = useSalvar(
@@ -90,6 +110,8 @@ function Formulario({
         categoriaId: Number(d.categoriaId),
         tipo: d.tipo,
         opcoes: d.tipo === 'MULTIPLA_ESCOLHA' ? linhas(d.opcoes) : null,
+        // sempre vai: sem o campo, a edição manteria as sugestões que a pergunta já tem
+        sugestoes: sugestoesDoEnvio(d),
       }
       return pergunta ? editarPergunta(pergunta.id, corpo) : criarPergunta(setorId, corpo)
     },
@@ -167,6 +189,40 @@ function Formulario({
           )}
         </div>
       )}
+      {tipo === 'ESCALA_1_5' && (
+        <div className="grid gap-3 rounded-lg border p-3">
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              aria-describedby="sugerir-dica"
+              className="mt-1 size-4 shrink-0 accent-primary"
+              {...form.register('sugerir', { onChange: () => form.clearErrors('sugestoes') })}
+            />
+            <span className="grid gap-0.5">
+              <span className="font-medium">Sugerir motivos para a nota ruim</span>
+              <span id="sugerir-dica" className="text-sm text-muted-foreground">
+                Na pergunta &quot;Quer contar o que não foi bom?&quot;, a pessoa toca numa frase pronta e ela
+                vai para a caixa de texto, onde dá para mudar.
+              </span>
+            </span>
+          </label>
+          {sugerir && (
+            <EscolhaDeSugestoes
+              legenda="Frases para o motivo"
+              catalogo={CATALOGO_DO_MOTIVO}
+              valor={sugestoes}
+              erro={erros.sugestoes?.message}
+              aoMudar={(lista) => {
+                form.setValue('sugestoes', lista, { shouldDirty: true })
+                form.clearErrors('sugestoes')
+              }}
+            />
+          )}
+          {!sugerir && erros.sugestoes?.message && (
+            <p className="text-sm font-medium text-destructive">{erros.sugestoes.message}</p>
+          )}
+        </div>
+      )}
       <ErroDoFormulario mensagem={erros.root?.message} />
     </DialogoFormulario>
   )
@@ -214,6 +270,7 @@ function PreviaDaPergunta({
             nota={nota}
             valor={motivo}
             limite={500}
+            sugestoes={pergunta.sugestoes}
             aoEscrever={setMotivo}
             aoContinuar={() => setNota(null)}
           />
@@ -246,9 +303,9 @@ function Previa({ pergunta }: { pergunta: Pergunta | undefined }) {
         aria-label="Prévia da pergunta"
       >
         {pergunta ? (
-          // a chave recria a prévia quando a pergunta muda de texto, tipo ou opções
+          // a chave recria a prévia quando a pergunta muda de texto, tipo, opções ou sugestões
           <PreviaDaPergunta
-            key={`${pergunta.id}-${pergunta.tipo}-${pergunta.opcoes?.join('|')}`}
+            key={`${pergunta.id}-${pergunta.tipo}-${pergunta.opcoes?.join('|')}-${pergunta.sugestoes?.join('|')}`}
             pergunta={pergunta}
             limiteDoMotivo={limiteDoMotivo.data ?? null}
           />
@@ -415,7 +472,8 @@ function PerguntasDoSetor({
   return (
     // A grade mede a própria largura (`@container`, em rem), e não a da tela: com o texto em 130% num notebook de
     // 1366 px, a lista ao lado da prévia ficava com uma letra por linha. A prévia só vai para o lado com espaço.
-    <div className="@container">
+    // Embaixo, as sugestões do comentário no fim da pesquisa, que são do setor, e não de uma pergunta.
+    <div className="@container grid gap-5">
       <div className="grid gap-5 @min-[58rem]:grid-cols-[1fr_24rem]">
         <Bloco>
           <Consulta
@@ -526,6 +584,7 @@ function PerguntasDoSetor({
         </Bloco>
         <Previa pergunta={previa} />
       </div>
+      <ComentarioNoFim setorId={setorId} />
     </div>
   )
 }
