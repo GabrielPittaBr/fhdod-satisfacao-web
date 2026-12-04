@@ -167,7 +167,10 @@
   }
 
   /* Tamanho do texto escolhido em "Acessibilidade". Como o Tailwind mede tudo em rem, texto, espaços, campos e
-     botões crescem juntos. A TV e o totem têm a própria escala e ficam de fora. */
+     botões crescem ou diminuem juntos. A TV e o totem têm a própria escala e ficam de fora. */
+  html[data-texto='pequeno']:not(.tv, .totem) {
+    font-size: 90%;
+  }
   html[data-texto='grande']:not(.tv, .totem) {
     font-size: 115%;
   }

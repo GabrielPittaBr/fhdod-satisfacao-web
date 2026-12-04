@@ -47,7 +47,8 @@ export function BotaoAcessibilidade({
 }
 
 /**
- * "Acessibilidade", no topo do painel, da pesquisa e do login: o tamanho do texto, em três níveis, e o VLibras.
+ * "Acessibilidade", no topo do painel, da pesquisa e do login: o tamanho do texto, em quatro níveis (do pequeno
+ * ao muito grande), e o VLibras.
  * No primeiro toque, o botão dá lugar ao menu completo, que já abre.
  */
 export function MenuAcessibilidade({ rotulo, className }: { rotulo?: RotuloDoMenu; className?: string }) {
