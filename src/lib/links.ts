@@ -7,5 +7,11 @@
  */
 export const linkDaPesquisaGeral = (origem = window.location.origin) => `${origem}/avaliar`
 
+/**
+ * O link do totem geral (`/totem`): a mesma pesquisa, para o aparelho do hospital que atende todos os setores. Ao
+ * contrário do `/avaliar`, ela recomeça sozinha para o próximo paciente.
+ */
+export const linkDoTotemGeral = (origem = window.location.origin) => `${origem}/totem`
+
 /** "fhdod.org.br/avaliar": o link para ler e digitar, sem o `https://`. */
 export const linkParaLer = (link: string) => link.replace(/^https?:\/\//, '')

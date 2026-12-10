@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { linkDaPesquisaGeral, linkParaLer } from './links'
+import { linkDaPesquisaGeral, linkDoTotemGeral, linkParaLer } from './links'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -11,6 +11,13 @@ describe('linkDaPesquisaGeral', () => {
 
   it('monta o link sobre outro endereço', () => {
     expect(linkDaPesquisaGeral('http://localhost:5173')).toBe('http://localhost:5173/avaliar')
+  })
+})
+
+describe('linkDoTotemGeral', () => {
+  it('é o /totem, sem setor, do endereço em que o site está aberto', () => {
+    vi.stubGlobal('window', { location: { origin: 'https://fhdod.org.br' } })
+    expect(linkDoTotemGeral()).toBe('https://fhdod.org.br/totem')
   })
 })
 

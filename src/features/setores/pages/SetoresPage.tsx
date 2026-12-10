@@ -11,7 +11,7 @@ import { Bloco, Consulta, Pagina } from '@/components/layout/Pagina'
 import { Button } from '@/components/ui/button'
 import { enderecoDasPerguntas } from '@/features/perguntas/setor'
 import type { Setor } from '@/lib/api/tipos'
-import { linkDaPesquisaGeral } from '@/lib/links'
+import { linkDaPesquisaGeral, linkDoTotemGeral } from '@/lib/links'
 import { aplicarErroDaApi, useSalvar } from '@/lib/salvar'
 import { usePode } from '@/stores/sessao'
 import { alterarStatusSetor, criarSetor, editarSetor, listarSetores } from '../api'
@@ -96,7 +96,8 @@ function Formulario({ setor, aoFechar }: { setor: Setor | null; aoFechar: () => 
 
 /**
  * O link geral (`/avaliar`), em que a pessoa escolhe os setores: o que o hospital divulga no WhatsApp, no site e
- * em cartazes fora dos setores, no lugar do link antigo do formulário.
+ * em cartazes fora dos setores, no lugar do link antigo do formulário. E o do totem geral (`/totem`), para o aparelho
+ * do hospital que atende todos os setores.
  */
 function LinkGeral() {
   const [aberto, setAberto] = useState(false)
@@ -112,6 +113,13 @@ function LinkGeral() {
           <QrCode aria-hidden />
           QR Code para imprimir
         </Button>
+        <div className="grid gap-1.5">
+          <CampoCopiavel rotulo="Link do totem geral" valor={linkDoTotemGeral()} />
+          <p className="text-sm text-muted-foreground">
+            Para abrir no tablet ou totem que atende todos os setores, como o da recepção. Recomeça sozinho
+            para o próximo paciente.
+          </p>
+        </div>
       </div>
       {aberto && (
         <LinksDaPesquisa
