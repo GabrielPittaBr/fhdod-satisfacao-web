@@ -264,8 +264,9 @@ Atende principalmente a Renata (Ouvidoria): ela domina planilhas e filtros, mas 
 ### Pedidos de retorno (`/painel/contatos`)
 
 - Lista com setor, data, classificação, comentário e telefone mascarado (ex.: `•••• 0042`).
-- Botão "Revelar telefone", só para quem tem `contatos:ver`, avisando que a ação fica registrada.
-- No MVP, todo pedido tem o status NOVO; o fluxo de status é da fase 2.
+- Abas "Na fila", "Comigo", "Em atendimento", "Encerrados" e "Todos", no endereço (ticket 25). Cada cartão diz a situação numa linha: na fila desde quando, com quem está ou quem encerrou, com o desfecho e a mensagem.
+- Quem vai ligar assume o pedido, registra cada ligação e encerra; quem não vai mais ligar devolve para a fila. O Super Admin libera o pedido de outra pessoa. "Ver histórico" mostra cada passo.
+- Botão "Revelar telefone", no pedido que está com a própria pessoa e, para o Super Admin, em todos, avisando que a ação fica registrada.
 
 ### Setores (`/painel/setores`)
 
