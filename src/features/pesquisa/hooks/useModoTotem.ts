@@ -1,4 +1,6 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { aoVoltar, vigiarInatividade } from '../inatividade'
 
 /** Contagem regressiva que começa quando o componente aparece. */
 export function useContagem(segundos: number, aoZerar: () => void) {
@@ -7,15 +9,22 @@ export function useContagem(segundos: number, aoZerar: () => void) {
 
   useEffect(() => {
     const fim = Date.now() + segundos * 1000
-    const relogio = window.setInterval(() => {
+    const conferir = () => {
       const faltam = Math.max(0, Math.ceil((fim - Date.now()) / 1000))
       setRestam(faltam)
       if (faltam === 0) {
-        window.clearInterval(relogio)
+        parar()
         zerou()
       }
-    }, 250)
-    return () => window.clearInterval(relogio)
+    }
+    const relogio = window.setInterval(conferir, 250)
+    // a tela apagou no meio da contagem: ao acender, confere na hora
+    const pararDeOuvir = aoVoltar(conferir)
+    const parar = () => {
+      window.clearInterval(relogio)
+      pararDeOuvir()
+    }
+    return parar
   }, [segundos])
 
   return restam
@@ -64,25 +73,31 @@ export function useModoTotem() {
   }, [])
 }
 
-/** Sem toque no meio da pesquisa por `segundos`: hora de perguntar "Ainda está aí?". */
-export function useInatividade(emAndamento: boolean, segundos: number) {
-  const [avisando, setAvisando] = useState(false)
+/**
+ * O limite de tempo de uma avaliação em andamento (`vigiarInatividade`). `restam` são os segundos do "Ainda está
+ * aí?", ou `null` sem o aviso na tela.
+ */
+export function useInatividade(emAndamento: boolean, segundos: number, aoRecomecar: () => void) {
+  const [restam, setRestam] = useState<number | null>(null)
+  const vigia = useRef<ReturnType<typeof vigiarInatividade> | null>(null)
+  const recomecar = useEffectEvent(() => {
+    // desenha na hora: quando a tela acende, a primeira imagem já é a abertura, sem as respostas da pessoa anterior
+    flushSync(() => {
+      setRestam(null)
+      aoRecomecar()
+    })
+  })
 
   useEffect(() => {
-    if (!emAndamento || avisando) return
-    let espera = 0
-    const reiniciarEspera = () => {
-      window.clearTimeout(espera)
-      espera = window.setTimeout(() => setAvisando(true), segundos * 1000)
-    }
-    reiniciarEspera()
-    const eventos = ['pointerdown', 'keydown', 'input'] as const
-    eventos.forEach((evento) => document.addEventListener(evento, reiniciarEspera))
+    if (!emAndamento) return
+    const atual = vigiarInatividade({ segundos, aoAvisar: setRestam, aoRecomecar: () => recomecar() })
+    vigia.current = atual
     return () => {
-      window.clearTimeout(espera)
-      eventos.forEach((evento) => document.removeEventListener(evento, reiniciarEspera))
+      atual.parar()
+      vigia.current = null
+      setRestam(null)
     }
-  }, [emAndamento, avisando, segundos])
+  }, [emAndamento, segundos])
 
-  return { avisando: avisando && emAndamento, continuar: () => setAvisando(false) }
+  return { restam: emAndamento ? restam : null, continuar: () => vigia.current?.continuar() }
 }

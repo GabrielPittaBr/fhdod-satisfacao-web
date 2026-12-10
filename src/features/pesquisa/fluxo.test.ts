@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { RespostaCriada } from '@/lib/api/tipos'
 import {
+  atendimentoDoCanal,
+  emAndamento,
   estadoInicial,
   limitesDoMotivo,
   montarConclusao,
@@ -231,6 +233,53 @@ describe('reinício (totem)', () => {
     expect(redutor(usado, { tipo: 'REINICIAR', chaveIdempotencia: 'chave-2' })).toEqual(
       estadoInicial([11, 12, 13], 'chave-2'),
     )
+  })
+
+  it('a avaliação está em andamento de "Começar" até o agradecimento', () => {
+    let e = inicio()
+    expect(emAndamento(e)).toBe(false)
+
+    e = aplicar(e, { tipo: 'COMECAR', atendimento: { dataAtendimento: '2026-11-10', turnoId: 3 } })
+    expect(emAndamento(e)).toBe(true)
+
+    e = aplicar(
+      e,
+      { tipo: 'PULAR' },
+      { tipo: 'PULAR' },
+      { tipo: 'PULAR' },
+      { tipo: 'SELECIONAR_NPS', nps: 9 },
+      { tipo: 'ENVIADA', criada: criada('NORMAL') },
+    )
+    expect([e.etapa, emAndamento(e)]).toEqual(['comentario', true])
+
+    e = redutor(e, { tipo: 'CONCLUIR' })
+    expect([e.etapa, emAndamento(e)]).toEqual(['agradecimento', false])
+  })
+
+  it('quem volta da primeira pergunta à abertura deixa respostas na memória: ainda está em andamento', () => {
+    const naAbertura = aplicar(
+      inicio(),
+      { tipo: 'COMECAR', atendimento: { dataAtendimento: '2026-11-10', turnoId: 3 } },
+      { tipo: 'RESPONDER', item: { perguntaId: 11, valorNumero: 2 } },
+      { tipo: 'VOLTAR' },
+      { tipo: 'VOLTAR' },
+    )
+    expect(naAbertura.etapa).toBe('abertura')
+    expect(naAbertura.respostas).not.toEqual({})
+    expect(emAndamento(naAbertura)).toBe(true)
+
+    const reiniciada = redutor(naAbertura, { tipo: 'REINICIAR', chaveIdempotencia: 'chave-2' })
+    expect([reiniciada.respostas, emAndamento(reiniciada)]).toEqual([{}, false])
+  })
+
+  it('a data de hoje e o turno da hora são só do totem; na web, quem diz é a pessoa', () => {
+    const turnos = [
+      { id: 1, nome: 'Manhã', horaInicio: '07:00', horaFim: '19:00', ordem: 1 },
+      { id: 3, nome: 'Noite', horaInicio: '19:00', horaFim: '07:00', ordem: 2 },
+    ]
+    const agora = new Date(2026, 10, 10, 22, 30)
+    expect(atendimentoDoCanal('TOTEM', turnos, agora)).toEqual({ dataAtendimento: '2026-11-10', turnoId: 3 })
+    expect(atendimentoDoCanal('WEB', turnos, agora)).toBeUndefined()
   })
 
   it('no totem a pesquisa começa direto nas perguntas, com data e turno prontos', () => {
