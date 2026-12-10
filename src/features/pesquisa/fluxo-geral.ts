@@ -1,4 +1,4 @@
-// Estado da pesquisa geral (/avaliar): a pessoa escolhe os setores e responde as perguntas de cada um, um setor
+// Estado da pesquisa geral (/avaliar e /totem): a pessoa escolhe os setores e responde as perguntas de cada um, um setor
 // depois do outro. As etapas são as da pesquisa de um setor: este redutor embrulha o de fluxo.ts e cuida só do
 // que é da escolha dos setores. Fica só na memória, como o fluxo de um setor.
 // A avaliação de cada setor nasce na primeira resposta dele (`gravacao.ts`), e a nota vai para todos de uma vez.
@@ -9,6 +9,7 @@ import {
   itensDoEnvio,
   redutor,
   type AcaoFluxo,
+  type Atendimento,
   type EstadoFluxo,
 } from './fluxo'
 import { aposGravar, descartar, nasceuComOutroAtendimento, proximaGravacao, type Gravacao } from './gravacao'
@@ -39,17 +40,25 @@ export interface EstadoGeral {
 
 export type AcaoGeral =
   | AcaoFluxo
-  | { tipo: 'ESCOLHER_SETORES'; setores: SetorEscolhido[]; chaves: Record<string, string> }
+  | {
+      tipo: 'ESCOLHER_SETORES'
+      setores: SetorEscolhido[]
+      chaves: Record<string, string>
+      /** totem: a data e o turno já vêm prontos, e as duas telas não aparecem */
+      atendimento?: Atendimento
+    }
   | { tipo: 'ENVIADAS'; enviadas: RespostaCriadaDoSetor[] }
   | { tipo: 'ESCOLHER_ALVO'; slug: string }
 
 // Na pesquisa geral cada setor tem a sua chave (`chaves`): a chave única do fluxo de um setor fica vazia.
 // `limitesDoMotivo`: os das perguntas de todos os setores, para a etapa do motivo (`limitesDoMotivo`, em fluxo.ts).
+// `telefoneSempre`: na web, o telefone é oferecido a todos; no totem, só na avaliação baixa.
 export const estadoInicialGeral = (
   limitesDoMotivo: Record<number, number> = {},
   chaveDaPesquisaGeral = '',
+  telefoneSempre = true,
 ): EstadoGeral => ({
-  base: estadoInicial([], '', { telefoneSempre: true, limitesDoMotivo }),
+  base: estadoInicial([], '', { telefoneSempre, limitesDoMotivo }),
   setores: [],
   chaves: {},
   chaveDaPesquisaGeral,
@@ -87,7 +96,10 @@ export function redutorGeral(e: EstadoGeral, acao: AcaoGeral): EstadoGeral {
         ...e,
         setores: acao.setores,
         chaves: acao.chaves,
-        base: redutor({ ...base, perguntaIds, respostas, indice: 0 }, { tipo: 'COMECAR' }),
+        base: redutor(
+          { ...base, perguntaIds, respostas, indice: 0 },
+          { tipo: 'COMECAR', atendimento: acao.atendimento },
+        ),
       }
     }
 
@@ -118,7 +130,7 @@ export function redutorGeral(e: EstadoGeral, acao: AcaoGeral): EstadoGeral {
     }
 
     case 'REINICIAR':
-      return estadoInicialGeral(e.base.limitesDoMotivo, acao.chaveIdempotencia)
+      return estadoInicialGeral(e.base.limitesDoMotivo, acao.chaveIdempotencia, e.base.telefoneSempre)
 
     default: {
       const base = redutor(e.base, acao)

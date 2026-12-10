@@ -8,6 +8,7 @@ import { ErroInesperado, NaoEncontrada, Raiz } from './Raiz'
 const PesquisaPage = lazy(() => import('@/features/pesquisa/pages/PesquisaPage'))
 const PesquisaGeralPage = lazy(() => import('@/features/pesquisa/pages/PesquisaGeralPage'))
 const TotemPage = lazy(() => import('@/features/pesquisa/pages/TotemPage'))
+const TotemGeralPage = lazy(() => import('@/features/pesquisa/pages/TotemGeralPage'))
 const TvPage = lazy(() => import('@/features/tv-wall/pages/TvPage'))
 const LoginPage = lazy(() => import('@/features/auth/pages/LoginPage'))
 const SenhaPage = lazy(() => import('@/features/auth/pages/SenhaPage'))
@@ -46,6 +47,8 @@ export const rotas: RouteObject[] = [
       // o link geral, que substitui o do Google Forms: a pessoa escolhe os setores
       { path: '/avaliar', element: <PesquisaGeralPage /> },
       { path: '/totem/:setor', element: <TotemPage /> },
+      // a pesquisa geral no aparelho do hospital que atende todos os setores
+      { path: '/totem', element: <TotemGeralPage /> },
       { path: '/tv', element: <TvPage /> },
       { path: '/login', element: <LoginPage /> },
       {

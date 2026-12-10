@@ -65,7 +65,7 @@ O paciente avalia o atendimento pelo celular, lendo o QR Code do setor, ou pelo 
 
 | | Área | Para quem | O que faz |
 | :---: | --- | --- | --- |
-| 📱 | **Pesquisa** | O paciente, no celular, no tablet e no totem | Pelo QR Code do setor ou pelo link geral (`/avaliar`), em que a pessoa escolhe os setores. Os rostinhos de 1 a 5, com o motivo da nota ruim opcional, e a nota de 0 a 10, com comentário e telefone para retorno opcionais. No motivo e no comentário, frases prontas para tocar em vez de escrever. Cada resposta é gravada na hora: quem para no meio já deixou as respostas que deu. No totem, reinicia sozinha para o próximo paciente |
+| 📱 | **Pesquisa** | O paciente, no celular, no tablet e no totem | Pelo QR Code do setor ou pelo link geral (`/avaliar`), em que a pessoa escolhe os setores. Os rostinhos de 1 a 5, com o motivo da nota ruim opcional, e a nota de 0 a 10, com comentário e telefone para retorno opcionais. No motivo e no comentário, frases prontas para tocar em vez de escrever. Cada resposta é gravada na hora: quem para no meio já deixou as respostas que deu. No totem, o de um setor (`/totem/<setor>`) ou o de todos (`/totem`), reinicia sozinha para o próximo paciente |
 | 📊 | **Painel** | A gestão, no computador e no celular | Indicadores em seções (visão geral, desempenho, comparação entre setores e comentários), com ajuda em cada um; respostas, pedidos de retorno (assumir, registrar as ligações e encerrar), cadastros, usuários, escalas (a planilha do hospital e quem estava no plantão de cada avaliação), telas de TV, exportações e o registro de ações (quem fez o quê e quando). O menu de cada perfil fica em grupos (Resultados, Pesquisa e Administração), com a Ajuda no fim |
 | 📺 | **TV Wall** | A recepção, numa TV em tela cheia | Os números dos últimos 30 dias em três visões que se leem de longe, sem ninguém tocar na tela, renovados a cada 30 segundos e sem nenhum dado pessoal. Ao lado delas, parado, o QR Code da pesquisa geral, para quem espera avaliar o atendimento pelo celular |
 | ♿ | **Acessibilidade** | Quem usa a pesquisa, o login e o painel | O menu "Acessibilidade" no topo, com o tamanho do texto em quatro níveis (para diminuir ou aumentar) e a tradução para Libras pelo VLibras, do governo federal |
@@ -146,7 +146,8 @@ O `pnpm dev` repassa tudo o que começa com `/api` para a API em `http://localho
 | <http://localhost:5173/painel/categorias> e <http://localhost:5173/painel/turnos> | As categorias e os turnos, cada um na sua página, no grupo Pesquisa do menu (só o Super Admin). O endereço de antes, `/painel/cadastros`, leva às categorias |
 | <http://localhost:5173/avaliar> | A pesquisa geral, no lugar do link do Google Forms: a pessoa escolhe os setores e responde só as perguntas deles |
 | <http://localhost:5173/s/pronto-atendimento> | A pesquisa do setor, para onde o QR Code leva |
-| <http://localhost:5173/totem/pronto-atendimento> | A mesma pesquisa no modo totem |
+| <http://localhost:5173/totem/pronto-atendimento> | A mesma pesquisa no modo totem, para o aparelho de um setor |
+| <http://localhost:5173/totem> | A pesquisa geral no modo totem, para o aparelho do hospital que atende todos os setores. Nos aparelhos do hospital, abra sempre um link de totem: o `/avaliar` e o `/s/...` não recomeçam sozinhos |
 | <http://localhost:5173/tv#demo-recepcao-fhdod> | A TV Wall da tela de demonstração |
 | `/tv#demo-corredor-desativada` | Uma tela desativada: mostra que a tela não está ativa |
 | `/s/<setor>` de um setor desativado ou que não existe | A mensagem de pesquisa indisponível |
@@ -286,7 +287,7 @@ docker run --rm -p 8080:80 --add-host=host.docker.internal:host-gateway \
 | `/api` e `/api/*` | Repassado para a API, com o caminho inteiro | O que a API mandar |
 | `/assets/*` | Arquivo do build, com hash no nome; 404 se não existir | Um ano (`immutable`): o nome muda quando o arquivo muda |
 | Arquivo que existe, como `/favicon.svg` | O arquivo | Conferido a cada acesso (`no-cache`) |
-| Qualquer outro caminho: `/s/...`, `/totem/...`, `/tv`, `/painel/...` | O `index.html`, para o link abrir direto e ao recarregar | Conferido a cada acesso (`no-cache`), para uma versão nova chegar na hora |
+| Qualquer outro caminho: `/s/...`, `/totem`, `/totem/...`, `/tv`, `/painel/...` | O `index.html`, para o link abrir direto e ao recarregar | Conferido a cada acesso (`no-cache`), para uma versão nova chegar na hora |
 
 O que é texto (HTML, JS, CSS, JSON e SVG) sai comprimido com zstd ou gzip, conforme o navegador aceitar. Não há log de acesso: os tokens da TV e do complemento da pesquisa vão em cabeçalhos, e quem registra cada chamada é a API.
 

@@ -8,17 +8,20 @@ import { Moldura, Titulo } from './Moldura'
 import { NomesEmLista, NumeroDoSetor } from './setores'
 
 /**
- * Abertura da pesquisa geral (`/avaliar`), no lugar do link do Google Forms: a pessoa marca os setores por onde
- * passou. Cada toque numera o setor, e essa é a ordem em que as perguntas de cada um vão aparecer.
+ * Abertura da pesquisa geral (`/avaliar` e `/totem`), no lugar do link do Google Forms: a pessoa marca os setores por
+ * onde passou. Cada toque numera o setor, e essa é a ordem em que as perguntas de cada um vão aparecer.
  */
 export function EscolhaDosSetores({
   setores,
   iniciais,
+  aoMarcar,
   aoComecar,
 }: {
   setores: SetorDaPesquisa[]
   /** a escolha anterior, quando a pessoa volta da data para cá */
   iniciais: string[]
+  /** totem: a cada toque, os setores marcados até agora */
+  aoMarcar?: (slugs: string[]) => void
   aoComecar: (slugs: string[]) => void
 }) {
   const [escolhidos, setEscolhidos] = useState<string[]>(() => {
@@ -31,18 +34,24 @@ export function EscolhaDosSetores({
   const nomes = new Map(setores.map(({ slug, nome }) => [slug, nome]))
 
   function alternar(slug: string) {
-    setEscolhidos((atuais) =>
-      atuais.includes(slug) ? atuais.filter((outro) => outro !== slug) : [...atuais, slug],
-    )
+    const agora = escolhidos.includes(slug)
+      ? escolhidos.filter((outro) => outro !== slug)
+      : [...escolhidos, slug]
+    setEscolhidos(agora)
+    aoMarcar?.(agora)
   }
 
   return (
     <Moldura
       rodapeFixo
       rodape={
-        <div className="flex-1">
+        <div className="flex-1 totem-deitado:flex totem-deitado:items-center totem-deitado:gap-6">
           {/* lido a cada mudança: quem usa leitor de tela ouve a escolha inteira, na ordem */}
-          <p id={idResumo} aria-live="polite" className="mb-3 text-balance">
+          <p
+            id={idResumo}
+            aria-live="polite"
+            className="mb-3 text-balance totem-deitado:mb-0 totem-deitado:flex-1"
+          >
             {escolhidos.length > 0 ? (
               <>
                 Você vai avaliar{' '}
@@ -56,6 +65,7 @@ export function EscolhaDosSetores({
             )}
           </p>
           <BotaoPrincipal
+            className="totem-deitado:w-auto totem-deitado:shrink-0"
             disabled={escolhidos.length === 0}
             aria-describedby={idResumo}
             onClick={() => aoComecar(escolhidos)}
@@ -65,22 +75,27 @@ export function EscolhaDosSetores({
         </div>
       }
     >
-      {/* no celular, a abertura encolhe um pouco para a lista aparecer sem rolar */}
-      <RostosDaAbertura className="size-10 sm:size-14" />
-      <Titulo className="mt-4 text-[1.625rem]/[1.15] sm:mt-6 sm:text-[2.5rem]/[1.1]">
+      {/* no celular, a abertura encolhe um pouco para a lista aparecer sem rolar; no totem deitado, sem os rostos */}
+      <div className="totem-deitado:hidden">
+        <RostosDaAbertura className="size-10 sm:size-14" />
+      </div>
+      <Titulo className="mt-4 text-[1.625rem]/[1.15] sm:mt-6 sm:text-[2.5rem]/[1.1] totem-deitado:mt-0 totem-deitado:text-[2rem]/[1.1]">
         Como foi o seu atendimento?
       </Titulo>
-      <p className="mt-3 flex items-center gap-3">
+      <p className="mt-3 flex items-center gap-3 totem-deitado:mt-1.5">
         <ShieldCheck aria-hidden className="size-6 shrink-0 text-primary" />É anônimo: você não precisa dizer
         seu nome.
       </p>
 
-      <h2 id={idPergunta} className="mt-7 text-xl font-bold sm:mt-10 sm:text-2xl">
+      <h2 id={idPergunta} className="mt-7 text-xl font-bold sm:mt-10 sm:text-2xl totem-deitado:mt-4">
         Por onde você passou?
       </h2>
       <p className="mt-1 text-muted-foreground">Toque em um ou mais setores.</p>
 
-      <ul aria-labelledby={idPergunta} className="mt-4 grid gap-3 sm:mt-5">
+      <ul
+        aria-labelledby={idPergunta}
+        className="mt-4 grid gap-3 sm:mt-5 totem-deitado:mt-3 totem-deitado:grid-cols-2"
+      >
         {setores.map((setor) => {
           const ordem = escolhidos.indexOf(setor.slug) + 1
           return (
@@ -91,7 +106,7 @@ export function EscolhaDosSetores({
                 onClick={() => alternar(setor.slug)}
                 className={cn(
                   // a margem de rolagem tira o cartão com foco de trás do rodapé fixo
-                  'flex min-h-18 w-full scroll-mb-40 items-center gap-4 rounded-2xl border-2 px-5 py-3 text-left',
+                  'flex h-full min-h-18 w-full scroll-mb-40 items-center gap-4 rounded-2xl border-2 px-5 py-3 text-left',
                   'transition-[background-color,border-color,transform] duration-150 active:scale-[0.985]',
                   ordem > 0 ? 'border-primary bg-secondary' : 'border-input bg-card hover:border-primary',
                 )}

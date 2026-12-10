@@ -78,7 +78,7 @@ export const MENU: GrupoDoMenu[] = [
         rotulo: 'Setores',
         icone: Building2,
         descricao:
-          'Os setores avaliados, com o endereço da pesquisa de cada um, os links e QR Codes para imprimir e o link geral, em que a pessoa escolhe os setores.',
+          'Os setores avaliados, com o endereço da pesquisa de cada um, os links e QR Codes para imprimir e os links gerais, do celular e do totem, em que a pessoa escolhe os setores.',
         permissoes: ['setores:gerenciar'],
       },
       {

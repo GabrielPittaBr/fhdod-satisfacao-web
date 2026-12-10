@@ -30,7 +30,7 @@
 		file_server
 	}
 
-	# O resto é a aplicação: o arquivo, se existir; se não, o index.html, para /s/..., /totem/..., /tv e
+	# O resto é a aplicação: o arquivo, se existir; se não, o index.html, para /s/..., /totem, /totem/..., /tv e
 	# /painel/... abrirem direto e ao recarregar. Sem cache: o navegador confere a versão a cada acesso.
 	handle {
 		header Cache-Control "no-cache"

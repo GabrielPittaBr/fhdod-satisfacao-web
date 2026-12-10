@@ -10,6 +10,7 @@ import type {
   PesquisaPublica,
   RespostaCriada,
 } from '@/lib/api/tipos'
+import { isoDoDia } from '@/lib/format'
 import {
   aposFalhar,
   aposGravar,
@@ -55,8 +56,14 @@ export interface EstadoFluxo extends EstadoDaGravacao {
   telefoneSempre: boolean
 }
 
+/** O dia e o turno do atendimento. */
+export interface Atendimento {
+  dataAtendimento: string
+  turnoId: number
+}
+
 export type AcaoFluxo =
-  | { tipo: 'COMECAR'; atendimento?: { dataAtendimento: string; turnoId: number } }
+  | { tipo: 'COMECAR'; atendimento?: Atendimento }
   | { tipo: 'DEFINIR_DATA'; dataAtendimento: string }
   | { tipo: 'DEFINIR_TURNO'; turnoId: number }
   | { tipo: 'RESPONDER'; item: ItemEnvio }
@@ -379,6 +386,21 @@ export function turnoDoHorario(
   })
   return (atual ?? turnos[0])?.id ?? 0
 }
+
+/** Totem: a data de hoje e o turno da hora, no lugar das duas telas. Na web, nada: quem diz é a pessoa. */
+export const atendimentoDoCanal = (
+  canal: Canal,
+  turnos: PesquisaPublica['turnos'],
+  agora = new Date(),
+): Atendimento | undefined =>
+  canal === 'TOTEM' ? { dataAtendimento: isoDoDia(agora), turnoId: turnoDoHorario(turnos, agora) } : undefined
+
+/**
+ * Totem: há uma avaliação no meio? De "Começar" até o agradecimento, e também na abertura, quando a pessoa voltou da
+ * primeira pergunta: as respostas dela continuam na memória até o reinício.
+ */
+export const emAndamento = (e: EstadoFluxo): boolean =>
+  e.etapa === 'abertura' ? e.semDataTurno : e.etapa !== 'agradecimento'
 
 /** crypto.randomUUID() só existe em HTTPS ou localhost; o plano B monta um UUID v4 na mão. */
 export function novaChave(): string {
