@@ -146,9 +146,28 @@ function SecaoPesquisa() {
       </Topico>
       <Topico titulo="O totem">
         <p>
-          Um tablet ou totem no setor, aberto no &quot;Link do totem&quot; (/totem/ e o nome do setor), que
-          fica no mesmo botão do QR Code. A tela fica cheia e a pesquisa reinicia sozinha para o próximo
-          paciente.
+          Um tablet ou totem do hospital, com a tela cheia e sempre acesa. A pesquisa recomeça sozinha para o
+          próximo paciente: no fim de cada avaliação e quando alguém vai embora no meio. Nada do paciente
+          anterior fica na tela. O link depende do aparelho:
+        </p>
+        <ul className="grid list-disc gap-1 pl-5">
+          <li>
+            <strong>Num aparelho para todos os setores</strong>, como o da recepção, abra o &quot;Link do
+            totem geral&quot; (/totem): a pessoa escolhe os setores por onde passou.{' '}
+            {podeSetores ? (
+              <>Ele fica no topo de {linkSetores}.</>
+            ) : (
+              <>Ele fica com o Super Admin, em Setores.</>
+            )}
+          </li>
+          <li>
+            <strong>Num aparelho de um setor só</strong>, abra o &quot;Link do totem&quot; daquele setor
+            (/totem/ e o nome do setor), que fica no botão &quot;Links e QR Code&quot;.
+          </li>
+        </ul>
+        <p>
+          Não use o /avaliar nem o /s/ e o nome do setor nesses aparelhos. Eles são para o celular do paciente
+          e, por isso, não recomeçam sozinhos: as respostas de quem foi embora ficariam na tela.
         </p>
       </Topico>
       <Topico>
