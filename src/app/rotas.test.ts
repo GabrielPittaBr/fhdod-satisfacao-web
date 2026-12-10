@@ -37,6 +37,19 @@ function permissoesDa(rota: RouteObject): Permissao[] | undefined {
   return rota.element.props.permissoes
 }
 
+describe('rotas da pesquisa', () => {
+  it.each([
+    ['/avaliar', '/avaliar', {}],
+    ['/s/raio-x', '/s/:setor', { setor: 'raio-x' }],
+    ['/totem', '/totem', {}],
+    ['/totem/raio-x', '/totem/:setor', { setor: 'raio-x' }],
+  ])('%s abre a pesquisa dele', async (endereco, caminho, params) => {
+    const estado = await abrir(endereco)
+    expect(pagina(estado).path).toBe(caminho)
+    expect(estado.matches.at(-1)!.params).toEqual(params)
+  })
+})
+
 describe('rotas do painel', () => {
   it.each([
     ['/painel/setores', 'setores', ['setores:gerenciar']],
