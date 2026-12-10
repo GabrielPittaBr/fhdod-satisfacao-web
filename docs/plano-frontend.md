@@ -62,7 +62,7 @@ Data · Autor (pessoa ou agente)
 **Entra agora:**
 
 1. Pesquisa do paciente no celular, tablet e computador (`/s/:setor`)
-2. Pesquisa em modo totem (`/totem/:setor`)
+2. Pesquisa em modo totem (`/totem/:setor` e, desde o ticket 26, `/totem`, para todos os setores)
 3. Painel da gestão: login, dashboard, respostas, pedidos de retorno e cadastros
 4. TV Wall (`/tv#<token>`)
 5. Camada de dados mockada que imita a API
@@ -157,6 +157,7 @@ Nenhum dado real: nomes, telefones e comentários são inventados.
 | --- | --- | --- |
 | `/s/:setor` | Pesquisa (celular, tablet, computador) | Público |
 | `/totem/:setor` | Pesquisa em modo totem | Público, no aparelho do setor |
+| `/totem` | Pesquisa geral em modo totem (ticket 26) | Público, no aparelho do hospital que atende todos os setores |
 | `/tv#<token>` | TV Wall | Quem tem o link da tela |
 | `/login` | Entrada do painel | Público |
 | `/painel` | Dashboard | Todos os perfis |
@@ -215,14 +216,15 @@ Os rostinhos precisam ser **emojis coloridos**, não ícones de linha. Pessoas d
 
 A cor nos botões do NPS é opcional. Se usar, siga a mesma lógica dos rostinhos.
 
-## 8. Modo totem (`/totem/:setor`)
+## 8. Modo totem (`/totem/:setor` e `/totem`)
 
 Mesma pesquisa, com estas diferenças (atende a Sônia, no tablet do hospital):
 
 - **Sem a etapa de data e turno:** vale a data de hoje e o turno do horário atual, calculado com os horários do mock (inclusive o turno da noite, que passa da meia-noite).
 - Canal enviado como `TOTEM`.
 - **Reinício automático** no agradecimento: contagem regressiva visível (15 s por padrão, vindo do mock) e um botão para começar uma nova avaliação na hora.
-- **Inatividade:** 60 s sem toque no meio da pesquisa mostra "Ainda está aí?"; sem resposta em 10 s, volta ao início.
+- **Inatividade:** 60 s sem toque no meio da pesquisa mostra "Ainda está aí?"; sem resposta em 10 s, volta ao início. A conta é pela hora do último toque: se a tela apagou e os dois prazos passaram, a avaliação recomeça direto ao voltar, sem o aviso (ticket 26).
+- **Totem geral (`/totem`, ticket 26):** a pesquisa do `/avaliar` com estas mesmas regras, para o aparelho que atende todos os setores. A abertura é a escolha dos setores; os marcados e não enviados também somem por inatividade. Nos aparelhos do hospital, abre-se sempre um link de totem, e nunca o `/avaliar` ou o `/s/:setor`, que não recomeçam sozinhos.
 - Ao reiniciar, **todo o estado é apagado**. Nada da pesquisa vai para `localStorage`, `sessionStorage` ou URL: o próximo paciente não pode ver nada do anterior.
 - Tela cheia ao primeiro toque, tela sempre acesa (Screen Wake Lock, quando o navegador permitir) e sem zoom, seleção de texto ou rolagem acidental.
 - **O bloqueio de zoom vale só no totem.** Na pesquisa pelo celular, o zoom do navegador precisa continuar funcionando (acessibilidade).
@@ -270,6 +272,7 @@ Atende principalmente a Renata (Ouvidoria): ela domina planilhas e filtros, mas 
 
 ### Setores (`/painel/setores`)
 
+- No topo, o link geral (`/avaliar`), com o QR Code, e o link do totem geral (`/totem`), cada um com o botão de copiar.
 - Criar, editar (nome, slug, descrição), ativar e desativar. Slug repetido mostra erro de conflito (409).
 - Para cada setor: link da pesquisa, link do totem, botão para copiar e **QR Code pronto para imprimir** (folha com o QR, o nome do setor e um convite curto para avaliar).
 
