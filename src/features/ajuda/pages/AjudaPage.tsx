@@ -215,6 +215,8 @@ function SecaoPesquisa() {
 }
 
 function SecaoRetornos() {
+  // o Super Admin também revela e libera pedidos de outras pessoas, como a API decide pelo perfil
+  const superAdmin = useSessao((s) => s.sessao?.usuario.perfil === 'SUPER_ADMIN')
   return (
     <div className="grid gap-5">
       <Topico>
@@ -224,11 +226,51 @@ function SecaoRetornos() {
             Pedidos de retorno
           </Link>{' '}
           estão as pessoas que deixaram o telefone e autorizaram o hospital a ligar, do pedido mais recente
-          para o mais antigo, com a nota e o comentário de cada uma.
+          para o mais antigo, com a nota e o comentário de cada uma. As abas separam os pedidos que esperam na
+          fila, os que estão com você, os que estão com alguém da equipe e os encerrados.
+        </p>
+      </Topico>
+      <Topico titulo="Assumir um pedido">
+        <p>
+          Antes de ligar, toque em &quot;Assumir&quot;. O pedido sai da fila e vai para a aba
+          &quot;Comigo&quot;, e as outras pessoas veem que ele está com você. Assim, ninguém liga duas vezes
+          para o mesmo paciente.
+        </p>
+      </Topico>
+      <Topico titulo="Ver o telefone">
+        <p>
+          O telefone aparece mascarado (•••• 0042). No pedido que está com você, &quot;Revelar telefone&quot;
+          mostra o número completo depois de uma confirmação, e cada vez que alguém revela um número, isso
+          fica registrado no sistema.
+          {superAdmin && ' Como Super Admin, você pode revelar o telefone de qualquer pedido.'}
+        </p>
+      </Topico>
+      <Topico titulo="Registrar cada ligação">
+        <p>
+          Depois de cada tentativa, toque em &quot;Registrar ligação&quot; e diga o que aconteceu: a pessoa
+          atendeu, não atendeu, caiu na caixa postal ou o número estava errado. Se ela atendeu, conte como foi
+          a conversa. Escreva só o necessário para o atendimento, porque o texto é dado do paciente.
         </p>
         <p>
-          O telefone aparece mascarado (•••• 0042). &quot;Revelar telefone&quot; mostra o número completo
-          depois de uma confirmação, e cada vez que alguém revela um número, isso fica registrado no sistema.
+          &quot;Ver histórico&quot; mostra tudo o que já foi feito no pedido, com o nome, a data e a hora de
+          cada passo.
+        </p>
+      </Topico>
+      <Topico titulo="Devolver para a fila">
+        <p>
+          Se você não vai mais ligar, toque em &quot;Devolver para a fila&quot; e, se quiser, conte o motivo.
+          Outra pessoa pode assumir o pedido e vê as ligações que você registrou.
+          {superAdmin &&
+            ' Quando alguém sai de férias ou deixa o hospital, você devolve os pedidos dessa pessoa com "Liberar".'}
+        </p>
+      </Topico>
+      <Topico titulo="Encerrar">
+        <p>
+          No fim, toque em &quot;Encerrar&quot;, escolha como terminou e escreva uma mensagem, como
+          &quot;Paciente atendido. Explicamos o horário de visitas e ele agradeceu o retorno.&quot;. Ela
+          aparece no pedido para todos que podem ver os pedidos de retorno. Para encerrar, é preciso ter
+          registrado pelo menos uma ligação e, em &quot;Conversamos com a pessoa&quot;, uma em que ela
+          atendeu. O pedido encerrado fica só para consulta.
         </p>
       </Topico>
     </div>
@@ -496,12 +538,13 @@ function SecaoRegistro() {
           </Link>{' '}
           fica quem fez o quê no painel e quando, no horário de Brasília: as entradas no painel e as trocas de
           senha, as mudanças nas perguntas, nos usuários, nos setores, nas categorias, nos turnos e nas telas
-          de TV, as escalas enviadas e confirmadas, as exportações e cada vez que alguém revelou um telefone.
+          de TV, as escalas enviadas e confirmadas, as exportações, cada vez que alguém revelou um telefone e
+          cada passo do atendimento dos pedidos de retorno.
         </p>
         <p>
           Nas mudanças, &quot;O que mudou&quot; mostra o antes e o depois de cada campo; nas criações, o que
           foi criado. As exportações mostram os filtros usados e se o arquivo levou os telefones completos. O
-          registro nunca guarda senhas, telefones nem o que o paciente escreveu.
+          registro nunca guarda senhas, telefones, o que o paciente escreveu nem o que foi conversado com ele.
         </p>
       </Topico>
       <Topico titulo="Quem vê o quê">

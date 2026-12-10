@@ -64,7 +64,8 @@ export const MENU: GrupoDoMenu[] = [
         rotulo: 'Pedidos de retorno',
         rotuloCurto: 'Retornos',
         icone: PhoneCall,
-        descricao: 'As pessoas que deixaram o telefone e autorizaram o hospital a ligar.',
+        descricao:
+          'As pessoas que deixaram o telefone e autorizaram o hospital a ligar: assuma um pedido, registre as ligações e encerre no fim.',
         permissoes: ['contatos:ver'],
       },
     ],
@@ -138,7 +139,7 @@ export const MENU: GrupoDoMenu[] = [
         rotuloCurto: 'Registro',
         icone: History,
         descricao:
-          'Quem fez o quê no painel e quando: as entradas, as mudanças nos cadastros e nas perguntas, as exportações e os telefones revelados.',
+          'Quem fez o quê no painel e quando: as entradas, as mudanças nos cadastros e nas perguntas, as exportações, os telefones revelados e o atendimento dos pedidos de retorno.',
         permissoes: ['auditoria:ver'],
       },
     ],
