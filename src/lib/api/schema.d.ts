@@ -1051,7 +1051,7 @@ export interface paths {
         };
         /**
          * Abre a pesquisa geral
-         * @description Sem login. A pesquisa do link geral (`/avaliar`), em que a pessoa escolhe um ou mais setores e responde só as perguntas deles: os setores ativos em ordem alfabética, cada um com a descrição e as perguntas ativas na ordem (as do setor e depois as gerais, que se repetem em todos), os turnos e os textos que a tela usa. Cada setor traz as sugestões do comentário, as mesmas em todos, e cada pergunta de 1 a 5, as do motivo. Sem setores ativos, a lista vem vazia.
+         * @description Sem login. A pesquisa do link geral (`/avaliar`) e do totem geral (`/totem`), em que a pessoa escolhe um ou mais setores e responde só as perguntas deles: os setores ativos em ordem alfabética, cada um com a descrição e as perguntas ativas na ordem (as do setor e depois as gerais, que se repetem em todos), os turnos e os textos e tempos que a tela usa, lidos das configurações. Cada setor traz as sugestões do comentário, as mesmas em todos, e cada pergunta de 1 a 5, as do motivo. Sem setores ativos, a lista vem vazia, e os outros campos vêm do mesmo jeito.
          */
         get: {
             parameters: {
@@ -1169,7 +1169,11 @@ export interface paths {
                          *           }
                          *         ],
                          *         "npsTexto": "De 0 a 10, qual a probabilidade de você recomendar o hospital a alguém?",
-                         *         "textoLimiteCaracteres": 500
+                         *         "textoLimiteCaracteres": 500,
+                         *         "totem": {
+                         *           "reinicioSegundos": 15,
+                         *           "inatividadeSegundos": 60
+                         *         }
                          *       }
                          *     }
                          */
@@ -6363,7 +6367,7 @@ export interface paths {
                     setorId?: number;
                     /** @description Só as respostas deste turno. */
                     turnoId?: number;
-                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho fixo do setor. */
+                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho do hospital, de um setor ou da pesquisa geral. */
                     canal?: components["schemas"]["Canal"];
                     /** @description A pior entre a do NPS e a de cada nota de 1 a 5, com os limites das configurações (no padrão, NPS até 6 é baixa e até 2 é baixíssima; nota até 3 é baixa e 1 é baixíssima). O front escolhe a próxima tela por ela. */
                     classificacao?: components["schemas"]["Classificacao"];
@@ -8157,7 +8161,7 @@ export interface paths {
                     setorId?: number;
                     /** @description Só as respostas deste turno. */
                     turnoId?: number;
-                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho fixo do setor. */
+                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho do hospital, de um setor ou da pesquisa geral. */
                     canal?: components["schemas"]["Canal"];
                 };
                 header?: never;
@@ -8307,7 +8311,7 @@ export interface paths {
                     setorId?: number;
                     /** @description Só as respostas deste turno. */
                     turnoId?: number;
-                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho fixo do setor. */
+                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho do hospital, de um setor ou da pesquisa geral. */
                     canal?: components["schemas"]["Canal"];
                 };
                 header?: never;
@@ -8466,7 +8470,7 @@ export interface paths {
                     setorId?: number;
                     /** @description Só as respostas deste turno. */
                     turnoId?: number;
-                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho fixo do setor. */
+                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho do hospital, de um setor ou da pesquisa geral. */
                     canal?: components["schemas"]["Canal"];
                     /** @description Um ponto por dia, por semana (de segunda a domingo) ou por mês. */
                     granularidade: components["schemas"]["Granularidade"];
@@ -8629,7 +8633,7 @@ export interface paths {
                     setorId?: number;
                     /** @description Só as respostas deste turno. */
                     turnoId?: number;
-                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho fixo do setor. */
+                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho do hospital, de um setor ou da pesquisa geral. */
                     canal?: components["schemas"]["Canal"];
                 };
                 header?: never;
@@ -8791,7 +8795,7 @@ export interface paths {
                     setorId?: number;
                     /** @description Só as respostas deste turno. */
                     turnoId?: number;
-                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho fixo do setor. */
+                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho do hospital, de um setor ou da pesquisa geral. */
                     canal?: components["schemas"]["Canal"];
                 };
                 header?: never;
@@ -8963,7 +8967,7 @@ export interface paths {
                     setorId?: number;
                     /** @description Só as respostas deste turno. */
                     turnoId?: number;
-                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho fixo do setor. */
+                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho do hospital, de um setor ou da pesquisa geral. */
                     canal?: components["schemas"]["Canal"];
                     tipo?: components["schemas"]["TipoComentario"];
                     pagina?: number;
@@ -9133,7 +9137,7 @@ export interface paths {
                     setorId?: number;
                     /** @description Só as respostas deste turno. */
                     turnoId?: number;
-                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho fixo do setor. */
+                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho do hospital, de um setor ou da pesquisa geral. */
                     canal?: components["schemas"]["Canal"];
                 };
                 header?: never;
@@ -9270,7 +9274,7 @@ export interface paths {
                     setorId?: number;
                     /** @description Só as respostas deste turno. */
                     turnoId?: number;
-                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho fixo do setor. */
+                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho do hospital, de um setor ou da pesquisa geral. */
                     canal?: components["schemas"]["Canal"];
                 };
                 header?: never;
@@ -9407,7 +9411,7 @@ export interface paths {
                     setorId?: number;
                     /** @description Só as respostas deste turno. */
                     turnoId?: number;
-                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho fixo do setor. */
+                    /** @description `WEB` no celular ou no computador; `TOTEM` no aparelho do hospital, de um setor ou da pesquisa geral. */
                     canal?: components["schemas"]["Canal"];
                 };
                 header?: never;
@@ -11442,7 +11446,7 @@ export interface components {
          */
         CampoDaMudanca: "texto" | "categoria" | "tipo" | "opcoes" | "sugestoes" | "sugestoesDeElogio" | "sugestoesDeReclamacao" | "sugestoesDeSugestao" | "sugestoesDeOutro" | "ordem" | "nome" | "email" | "perfil" | "setores" | "slug" | "descricao" | "horaInicio" | "horaFim" | "ativa" | "ativo";
         /**
-         * @description `WEB` no celular ou no computador; `TOTEM` no aparelho fixo do setor.
+         * @description `WEB` no celular ou no computador; `TOTEM` no aparelho do hospital, de um setor ou da pesquisa geral.
          * @enum {string}
          */
         Canal: "WEB" | "TOTEM";
@@ -12175,11 +12179,11 @@ export interface components {
          * @enum {string}
          */
         Permissao: "setores:gerenciar" | "usuarios:gerenciar" | "categorias:gerenciar" | "turnos:gerenciar" | "tvwall:gerenciar" | "configuracoes:gerenciar" | "auditoria:ver" | "perguntas:gerenciar" | "dashboard:ver" | "respostas:ver" | "comentarios:ver" | "contatos:ver" | "contatos:gerenciar" | "exportacao:resumo" | "exportacao:detalhada" | "escalas:gerenciar";
-        /** @description A pesquisa do link geral (`/avaliar`): a pessoa escolhe um ou mais setores e responde só as perguntas deles. Os limites de nota baixa não vêm: a classificação é da API. */
+        /** @description A pesquisa do link geral (`/avaliar`) e do totem geral (`/totem`): a pessoa escolhe um ou mais setores e responde só as perguntas deles. Os limites de nota baixa não vêm: a classificação é da API. */
         PesquisaGeral: {
             /** @description Os setores ativos, em ordem alfabética. Vazia quando nenhum está ativo. */
             setores: components["schemas"]["SetorDaPesquisa"][];
-            /** @description Todos os turnos, na ordem definida. */
+            /** @description Todos os turnos, na ordem definida. O totem usa o do horário atual. */
             turnos: {
                 id: number;
                 nome: string;
@@ -12198,6 +12202,13 @@ export interface components {
             npsTexto: string;
             /** @description Tamanho máximo das respostas em texto e dos comentários. */
             textoLimiteCaracteres: number;
+            /** @description Os tempos do totem, os mesmos da pesquisa do setor. A API sempre os manda. */
+            totem?: {
+                /** @description Espera antes de o totem reiniciar a pesquisa. */
+                reinicioSegundos: number;
+                /** @description Segundos sem toque até o totem perguntar se a pessoa ainda está lá. */
+                inatividadeSegundos: number;
+            };
         };
         /** @description O que a tela da pesquisa precisa, lido do cadastro e das configurações. Os limites de nota baixa não vêm: a classificação é da API. */
         PesquisaPublica: {
