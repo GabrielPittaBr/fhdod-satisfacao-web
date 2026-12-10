@@ -36,6 +36,16 @@ export function dataHoraDeBrasilia(iso: string) {
   return `${partes.day}/${partes.month}/${partes.year} às ${partes.hour}:${partes.minute}`
 }
 
+/**
+ * 06/12 às 14:20, no horário de Brasília. O ano só aparece quando não é o de agora: em janeiro, o pedido de
+ * dezembro vira "28/12/2026 às 14:20".
+ */
+export function diaEHoraDeBrasilia(iso: string, agora = new Date()) {
+  const completa = dataHoraDeBrasilia(iso)
+  const ano = completa.slice(5, 10)
+  return dataHoraDeBrasilia(agora.toISOString()).slice(5, 10) === ano ? completa.replace(ano, '') : completa
+}
+
 /** terça-feira, 10 de novembro */
 export const dataPorExtenso = (data: Date) => format(data, "EEEE, d 'de' MMMM", { locale: ptBR })
 

@@ -1,5 +1,5 @@
 // Peças repetidas nas telas de cadastro: diálogo de formulário e campo com botão de copiar.
-import { type ReactNode, type RefObject, useRef } from 'react'
+import { type ComponentProps, type ReactNode, type RefObject, useRef } from 'react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,18 +22,37 @@ import {
 import { useVoltaDoFoco } from '@/lib/foco'
 import { copiar } from '@/lib/salvar'
 
-/** Diálogo com um formulário: título, campos e os botões Cancelar e salvar. */
-export function DialogoFormulario({
-  aberto,
+/**
+ * A janela dos formulários do painel: rola por dentro quando não cabe na tela e, ao fechar, devolve o foco ao botão
+ * que a abriu (o "Novo..." ou o lápis da linha) ou, se ele já saiu da tela, ao elemento da `focoReserva`.
+ */
+export function JanelaDoFormulario({
+  aberta,
   aoFechar,
-  titulo,
-  descricao,
-  rotuloSalvar,
-  salvando,
-  aoEnviar,
+  focoReserva,
   children,
+  ...janela
 }: {
-  aberto: boolean
+  aberta: boolean
+  aoFechar: () => void
+  focoReserva?: () => HTMLElement | null
+  children: ReactNode
+} & Pick<ComponentProps<typeof DialogContent>, 'onInteractOutside'>) {
+  const voltaDoFoco = useVoltaDoFoco(focoReserva)
+  return (
+    <Dialog open={aberta} onOpenChange={(abrir) => !abrir && aoFechar()}>
+      <DialogContent
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain sm:max-w-md"
+        {...janela}
+        {...voltaDoFoco}
+      >
+        {children}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+interface DadosDoFormulario {
   aoFechar: () => void
   titulo: string
   descricao?: ReactNode
@@ -41,36 +60,47 @@ export function DialogoFormulario({
   salvando: boolean
   aoEnviar: React.FormEventHandler<HTMLFormElement>
   children: ReactNode
-}) {
-  // ao fechar, o foco volta ao botão que abriu o formulário (o "Novo..." ou o lápis da linha)
-  const voltaDoFoco = useVoltaDoFoco()
+}
+
+/** O formulário de dentro da janela: título, campos e os botões Cancelar e salvar. */
+export function FormularioDaJanela({
+  aoFechar,
+  titulo,
+  descricao,
+  rotuloSalvar,
+  salvando,
+  aoEnviar,
+  children,
+}: DadosDoFormulario) {
   return (
-    <Dialog open={aberto} onOpenChange={(abrir) => !abrir && aoFechar()}>
-      <DialogContent
-        className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain sm:max-w-md"
-        {...voltaDoFoco}
-      >
-        <form noValidate onSubmit={aoEnviar} className="grid gap-4">
-          {/* o título não passa por baixo do X, que fica no canto */}
-          <DialogHeader className="pr-8">
-            <DialogTitle>{titulo}</DialogTitle>
-            {/* sem descrição visível, o leitor de tela ainda recebe o título como contexto */}
-            <DialogDescription className={descricao ? undefined : 'sr-only'}>
-              {descricao ?? titulo}
-            </DialogDescription>
-          </DialogHeader>
-          {children}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={aoFechar}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={salvando}>
-              {salvando ? 'Salvando…' : rotuloSalvar}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <form noValidate onSubmit={aoEnviar} className="grid min-w-0 gap-4">
+      {/* o título não passa por baixo do X, que fica no canto */}
+      <DialogHeader className="pr-8">
+        <DialogTitle>{titulo}</DialogTitle>
+        {/* sem descrição visível, o leitor de tela ainda recebe o título como contexto */}
+        <DialogDescription className={descricao ? undefined : 'sr-only'}>
+          {descricao ?? titulo}
+        </DialogDescription>
+      </DialogHeader>
+      {children}
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={aoFechar}>
+          Cancelar
+        </Button>
+        <Button type="submit" disabled={salvando}>
+          {salvando ? 'Salvando…' : rotuloSalvar}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}
+
+/** Diálogo com um formulário só: a janela e o formulário dela. */
+export function DialogoFormulario({ aberto, ...formulario }: { aberto: boolean } & DadosDoFormulario) {
+  return (
+    <JanelaDoFormulario aberta={aberto} aoFechar={formulario.aoFechar}>
+      <FormularioDaJanela {...formulario} />
+    </JanelaDoFormulario>
   )
 }
 
@@ -98,7 +128,8 @@ export function CampoCopiavel({ rotulo, valor }: { rotulo: string; valor: string
  * Pergunta antes de uma ação que não dá para desfazer. Com `perigosa`, o botão de confirmar vai na cor de erro
  * (ferrugem, nunca vermelho), para quem confirma ver que algo some, como na exclusão de uma tela de TV.
  * Ao fechar, o foco volta ao botão que abriu a confirmação (`useVoltaDoFoco`). Quando confirmar tira esse botão da
- * tela, como o "Excluir" da tela excluída, o `focoAoConfirmar` diz para onde o foco vai depois da confirmação.
+ * tela, como o "Excluir" da tela excluída, o `focoAoConfirmar` diz para onde o foco vai depois da confirmação. A
+ * `focoReserva` é para o botão que só às vezes já saiu quando a confirmação fecha, porque a API respondeu antes.
  */
 export function Confirmacao({
   aberta,
@@ -109,6 +140,7 @@ export function Confirmacao({
   aoConfirmar,
   perigosa = false,
   focoAoConfirmar,
+  focoReserva,
 }: {
   aberta: boolean
   aoFechar: () => void
@@ -118,8 +150,9 @@ export function Confirmacao({
   aoConfirmar: () => void
   perigosa?: boolean
   focoAoConfirmar?: RefObject<HTMLElement | null>
+  focoReserva?: () => HTMLElement | null
 }) {
-  const voltaDoFoco = useVoltaDoFoco()
+  const voltaDoFoco = useVoltaDoFoco(focoReserva)
   const confirmou = useRef(false)
   return (
     <AlertDialog open={aberta} onOpenChange={(abrir) => !abrir && aoFechar()}>
