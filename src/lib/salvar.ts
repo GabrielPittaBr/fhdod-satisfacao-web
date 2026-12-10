@@ -15,11 +15,17 @@ export function useSalvar<TDados, TResultado>(
     sucesso?: string
     aoConcluir?: (resultado: TResultado) => void
     aoFalhar?: (erro: unknown) => void
+    /**
+     * o que foi enviado ou devolvido é dado do paciente (o telefone, a conversa): some da memória do TanStack Query
+     * assim que a tela larga a gravação, em vez de ficar lá por cinco minutos
+     */
+    dadoDoPaciente?: boolean
   },
 ) {
   const clienteDeDados = useQueryClient()
   return useMutation({
     mutationFn: acao,
+    gcTime: opcoes.dadoDoPaciente ? 0 : undefined,
     onSuccess: (resultado) => {
       if (opcoes.sucesso) toast.success(opcoes.sucesso)
       opcoes.aoConcluir?.(resultado)

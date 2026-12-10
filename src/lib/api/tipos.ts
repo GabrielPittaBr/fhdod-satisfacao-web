@@ -101,7 +101,25 @@ export type ItemResposta = Contrato['ItemResposta']
  * no plantão do atendimento, pela escala importada.
  */
 export type RespostaDetalhe = Contrato['RespostaDetalhe']
+
+// ---------- Pedidos de retorno: do contrato gerado ----------
+
+/**
+ * Um paciente que pediu para o hospital ligar, com a situação do atendimento. O `responsavel`, o `assumidoEm`, as
+ * `ligacoes`, a `ultimaLigacao` e o `encerramento` são opcionais só no contrato: a API sempre os manda.
+ */
 export type PedidoRetorno = Contrato['PedidoRetorno']
+/** O pedido com o `historico`, do passo mais antigo para o mais recente. */
+export type PedidoRetornoDetalhe = Contrato['PedidoRetornoDetalhe']
+/** Uma linha do histórico: quem fez, o quê, quando e, na ligação, o resultado. */
+export type PassoDoRetorno = Contrato['PassoDoRetorno']
+export type ResultadoDaLigacao = Contrato['ResultadoDaLigacao']
+export type DesfechoDoRetorno = Contrato['DesfechoDoRetorno']
+export type NovaLigacao = CorpoDe<'/api/v1/contatos/{id}/ligacoes', 'post'>
+export type DevolucaoDoRetorno = Contrato['DevolucaoDoRetorno']
+export type NovoEncerramento = CorpoDe<'/api/v1/contatos/{id}/encerrar', 'post'>
+/** O status (um ou mais, separados por vírgula), os da própria pessoa (`meus`), o período, o setor e a página. */
+export type FiltrosContatos = ConsultaDe<'/api/v1/contatos'>
 
 // ---------- Escalas: do contrato gerado ----------
 

@@ -6766,7 +6766,7 @@ export interface paths {
         };
         /**
          * Pacientes que pediram retorno
-         * @description Os pedidos de retorno, do consentimento mais recente para o mais antigo, com o telefone mascarado. O período (`inicio` e `fim`, incluídos e opcionais) é comparado com a `base`, como no painel: o dia do atendimento, se o pedido não disser outra coisa, ou o dia do envio em Brasília. 20 por página se o pedido não disser outro número; `meta.total` conta todas as páginas. Exige `contatos:ver`.
+         * @description Os pedidos de retorno, do consentimento mais recente para o mais antigo, com o telefone mascarado e o atendimento: quem está com o pedido, as ligações e o encerramento. O período (`inicio` e `fim`, incluídos e opcionais) é comparado com a `base`, como no painel: o dia do atendimento, se o pedido não disser outra coisa, ou o dia do envio em Brasília. A fila é `status=NOVO,PENDENTE`, e os pedidos com quem pergunta, `meus=true`. 20 por página se o pedido não disser outro número; `meta.total` conta todas as páginas. Exige `contatos:ver`.
          */
         get: {
             parameters: {
@@ -6779,6 +6779,10 @@ export interface paths {
                     base?: components["schemas"]["BaseData"];
                     /** @description Só este setor. Sem ele, todos os que a pessoa enxerga; o Gestor e o Visualizador que pedem um setor que não é seu recebem 403. */
                     setorId?: number;
+                    /** @description Só os pedidos nestes status: um ou mais de `NOVO`, `PENDENTE`, `EM_ATENDIMENTO`, `RESOLVIDO`, separados por vírgula. A fila é `NOVO,PENDENTE`. Sem ele, todos. */
+                    status?: string;
+                    /** @description `true`: só os pedidos que estão com quem pergunta, em atendimento. Os que a pessoa já encerrou ficam de fora. `false`, ou sem ele: todos. */
+                    meus?: boolean;
                     pagina?: number;
                     porPagina?: number;
                 };
@@ -6801,7 +6805,7 @@ export interface paths {
                          *           "id": 31,
                          *           "respostaId": 845,
                          *           "setor": "Pronto Atendimento",
-                         *           "dataAtendimento": "2026-11-10",
+                         *           "dataAtendimento": "2026-12-06",
                          *           "nps": 3,
                          *           "classificacao": "BAIXA",
                          *           "comentario": {
@@ -6809,20 +6813,44 @@ export interface paths {
                          *             "texto": "Esperei mais de duas horas sem nenhuma informação."
                          *           },
                          *           "telefoneMascarado": "•••• 0042",
-                         *           "consentimentoEm": "2026-11-10T14:23:10.000Z",
-                         *           "status": "NOVO"
+                         *           "consentimentoEm": "2026-12-06T14:23:10.000Z",
+                         *           "status": "NOVO",
+                         *           "responsavel": null,
+                         *           "assumidoEm": null,
+                         *           "ligacoes": 0,
+                         *           "ultimaLigacao": null,
+                         *           "encerramento": null
                          *         },
                          *         {
                          *           "id": 30,
                          *           "respostaId": 838,
                          *           "setor": "Ambulatório",
-                         *           "dataAtendimento": "2026-11-09",
+                         *           "dataAtendimento": "2026-12-06",
                          *           "nps": 1,
                          *           "classificacao": "BAIXISSIMA",
                          *           "comentario": null,
                          *           "telefoneMascarado": "•••• 7788",
-                         *           "consentimentoEm": "2026-11-09T18:40:02.000Z",
-                         *           "status": "NOVO"
+                         *           "consentimentoEm": "2026-12-06T14:23:10.000Z",
+                         *           "status": "RESOLVIDO",
+                         *           "responsavel": {
+                         *             "id": 4,
+                         *             "nome": "Maria Souza"
+                         *           },
+                         *           "assumidoEm": "2026-12-07T12:10:00.000Z",
+                         *           "ligacoes": 1,
+                         *           "ultimaLigacao": {
+                         *             "resultado": "ATENDEU",
+                         *             "em": "2026-12-07T18:02:00.000Z"
+                         *           },
+                         *           "encerramento": {
+                         *             "desfecho": "CONTATO_FEITO",
+                         *             "mensagem": "Paciente atendido. Explicamos o horário de visitas e ele agradeceu o retorno.",
+                         *             "em": "2026-12-07T18:10:00.000Z",
+                         *             "por": {
+                         *               "id": 4,
+                         *               "nome": "Maria Souza"
+                         *             }
+                         *           }
                          *         }
                          *       ],
                          *       "meta": {
@@ -6838,7 +6866,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description `VALIDACAO`: data fora do formato AAAA-MM-DD ou que não existe; `fim` antes de `inicio`; ou `base`, `setorId`, `pagina` ou `porPagina` (de 1 a 100) fora dos valores aceitos. */
+                /** @description `VALIDACAO`: data fora do formato AAAA-MM-DD ou que não existe; `fim` antes de `inicio`; ou `base`, `setorId`, `status`, `meus`, `pagina` ou `porPagina` (de 1 a 100) fora dos valores aceitos. */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -6929,6 +6957,1007 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contatos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Um pedido de retorno, com o histórico do atendimento
+         * @description O pedido, no formato da lista, e cada passo do atendimento, do mais antigo para o mais recente: quem assumiu, as ligações, as devoluções e o encerramento, com o que foi escrito em cada um. Exige `contatos:ver`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description O pedido e o histórico. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "id": 31,
+                         *         "respostaId": 845,
+                         *         "setor": "Pronto Atendimento",
+                         *         "dataAtendimento": "2026-12-06",
+                         *         "nps": 3,
+                         *         "classificacao": "BAIXA",
+                         *         "comentario": {
+                         *           "tipo": "RECLAMACAO",
+                         *           "texto": "Esperei mais de duas horas sem nenhuma informação."
+                         *         },
+                         *         "telefoneMascarado": "•••• 0042",
+                         *         "consentimentoEm": "2026-12-06T14:23:10.000Z",
+                         *         "status": "RESOLVIDO",
+                         *         "responsavel": {
+                         *           "id": 4,
+                         *           "nome": "Maria Souza"
+                         *         },
+                         *         "assumidoEm": "2026-12-07T12:10:00.000Z",
+                         *         "ligacoes": 1,
+                         *         "ultimaLigacao": {
+                         *           "resultado": "ATENDEU",
+                         *           "em": "2026-12-07T18:02:00.000Z"
+                         *         },
+                         *         "encerramento": {
+                         *           "desfecho": "CONTATO_FEITO",
+                         *           "mensagem": "Paciente atendido. Explicamos o horário de visitas e ele agradeceu o retorno.",
+                         *           "em": "2026-12-07T18:10:00.000Z",
+                         *           "por": {
+                         *             "id": 4,
+                         *             "nome": "Maria Souza"
+                         *           }
+                         *         },
+                         *         "historico": [
+                         *           {
+                         *             "evento": "ASSUMIU",
+                         *             "statusAnterior": "NOVO",
+                         *             "statusNovo": "EM_ATENDIMENTO",
+                         *             "resultado": null,
+                         *             "observacao": null,
+                         *             "usuario": {
+                         *               "id": 4,
+                         *               "nome": "Maria Souza"
+                         *             },
+                         *             "em": "2026-12-07T12:10:00.000Z"
+                         *           },
+                         *           {
+                         *             "evento": "LIGACAO",
+                         *             "statusAnterior": "EM_ATENDIMENTO",
+                         *             "statusNovo": "EM_ATENDIMENTO",
+                         *             "resultado": "ATENDEU",
+                         *             "observacao": "Perguntou do horário de visitas e reclamou da espera na recepção.",
+                         *             "usuario": {
+                         *               "id": 4,
+                         *               "nome": "Maria Souza"
+                         *             },
+                         *             "em": "2026-12-07T18:02:00.000Z"
+                         *           },
+                         *           {
+                         *             "evento": "ENCERROU",
+                         *             "statusAnterior": "EM_ATENDIMENTO",
+                         *             "statusNovo": "RESOLVIDO",
+                         *             "resultado": null,
+                         *             "observacao": "Paciente atendido. Explicamos o horário de visitas e ele agradeceu o retorno.",
+                         *             "usuario": {
+                         *               "id": 4,
+                         *               "nome": "Maria Souza"
+                         *             },
+                         *             "em": "2026-12-07T18:10:00.000Z"
+                         *           }
+                         *         ]
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["PedidoRetornoDetalhe"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: dados inválidos, com um item em `detalhes` para cada campo errado. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "contato.telefone",
+                         *             "mensagem": "Telefone com DDD, só números"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `contatos:ver` (só o Super Admin e a Ouvidoria a têm; o Gestor e o Visualizador, não), com a senha provisória ou num pedido de um setor que não é da pessoa. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem acesso a este setor.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_ENCONTRADO`: o pedido não existe. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_ENCONTRADO",
+                         *         "mensagem": "Pedido de retorno não encontrado.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contatos/{id}/assumir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assume um pedido da fila
+         * @description O pedido `NOVO` ou `PENDENTE` passa a `EM_ATENDIMENTO`, com quem assumiu como responsável. De dois cliques ao mesmo tempo, um assume, e o outro recebe 409. Assumir de novo um pedido que já é da pessoa devolve 200 sem mudar nada. Sem corpo. Grava a linha do histórico e a da auditoria, esta sem os textos, e devolve o pedido atualizado, no formato da lista. Exige `contatos:gerenciar`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description O pedido, com quem o assumiu. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "id": 31,
+                         *         "respostaId": 845,
+                         *         "setor": "Pronto Atendimento",
+                         *         "dataAtendimento": "2026-12-06",
+                         *         "nps": 3,
+                         *         "classificacao": "BAIXA",
+                         *         "comentario": {
+                         *           "tipo": "RECLAMACAO",
+                         *           "texto": "Esperei mais de duas horas sem nenhuma informação."
+                         *         },
+                         *         "telefoneMascarado": "•••• 0042",
+                         *         "consentimentoEm": "2026-12-06T14:23:10.000Z",
+                         *         "status": "EM_ATENDIMENTO",
+                         *         "responsavel": {
+                         *           "id": 4,
+                         *           "nome": "Maria Souza"
+                         *         },
+                         *         "assumidoEm": "2026-12-07T12:10:00.000Z",
+                         *         "ligacoes": 0,
+                         *         "ultimaLigacao": null,
+                         *         "encerramento": null
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["PedidoRetorno"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: dados inválidos, com um item em `detalhes` para cada campo errado. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "contato.telefone",
+                         *             "mensagem": "Telefone com DDD, só números"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `contatos:gerenciar` (só o Super Admin e a Ouvidoria a têm; o Gestor e o Visualizador, não), com a senha provisória ou num pedido de um setor que não é da pessoa. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem acesso a este setor.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_ENCONTRADO`: o pedido não existe. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_ENCONTRADO",
+                         *         "mensagem": "Pedido de retorno não encontrado.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `CONFLITO`: o pedido está com outra pessoa ou já foi encerrado. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "CONFLITO",
+                         *         "mensagem": "Maria Souza já assumiu este pedido.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contatos/{id}/ligacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registra uma tentativa de ligação
+         * @description Só o responsável pelo pedido, que continua `EM_ATENDIMENTO`. A `observacao` (como foi a conversa) é obrigatória quando a pessoa atendeu. A hora é a do servidor. Grava a linha do histórico e a da auditoria, esta sem os textos, e devolve o pedido atualizado, no formato da lista. Exige `contatos:gerenciar`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NovaLigacao"];
+                };
+            };
+            responses: {
+                /** @description O pedido, com a ligação contada. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "id": 31,
+                         *         "respostaId": 845,
+                         *         "setor": "Pronto Atendimento",
+                         *         "dataAtendimento": "2026-12-06",
+                         *         "nps": 3,
+                         *         "classificacao": "BAIXA",
+                         *         "comentario": {
+                         *           "tipo": "RECLAMACAO",
+                         *           "texto": "Esperei mais de duas horas sem nenhuma informação."
+                         *         },
+                         *         "telefoneMascarado": "•••• 0042",
+                         *         "consentimentoEm": "2026-12-06T14:23:10.000Z",
+                         *         "status": "EM_ATENDIMENTO",
+                         *         "responsavel": {
+                         *           "id": 4,
+                         *           "nome": "Maria Souza"
+                         *         },
+                         *         "assumidoEm": "2026-12-07T12:10:00.000Z",
+                         *         "ligacoes": 1,
+                         *         "ultimaLigacao": {
+                         *           "resultado": "ATENDEU",
+                         *           "em": "2026-12-07T18:02:00.000Z"
+                         *         },
+                         *         "encerramento": null
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["PedidoRetorno"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: resultado fora dos aceitos, ou observação vazia, longa demais ou faltando quando a pessoa atendeu. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "observacao",
+                         *             "mensagem": "Conte como foi a conversa"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `contatos:gerenciar` (só o Super Admin e a Ouvidoria a têm; o Gestor e o Visualizador, não), com a senha provisória ou num pedido de um setor que não é da pessoa. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem acesso a este setor.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_ENCONTRADO`: o pedido não existe. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_ENCONTRADO",
+                         *         "mensagem": "Pedido de retorno não encontrado.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `CONFLITO`: o pedido está na fila, com outra pessoa ou já foi encerrado. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "CONFLITO",
+                         *         "mensagem": "Assuma o pedido antes de registrar a ligação.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contatos/{id}/devolver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Devolve um pedido para a fila
+         * @description O responsável, ou o Super Admin em qualquer pedido `EM_ATENDIMENTO`. O pedido fica sem responsável: `PENDENTE` se já teve ligação registrada, `NOVO` se não teve. A `observacao` é opcional, e o corpo pode ser vazio. Grava a linha do histórico e a da auditoria, esta sem os textos, e devolve o pedido atualizado, no formato da lista. Exige `contatos:gerenciar`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DevolucaoDoRetorno"];
+                };
+            };
+            responses: {
+                /** @description O pedido, de volta à fila. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "id": 31,
+                         *         "respostaId": 845,
+                         *         "setor": "Pronto Atendimento",
+                         *         "dataAtendimento": "2026-12-06",
+                         *         "nps": 3,
+                         *         "classificacao": "BAIXA",
+                         *         "comentario": {
+                         *           "tipo": "RECLAMACAO",
+                         *           "texto": "Esperei mais de duas horas sem nenhuma informação."
+                         *         },
+                         *         "telefoneMascarado": "•••• 0042",
+                         *         "consentimentoEm": "2026-12-06T14:23:10.000Z",
+                         *         "status": "PENDENTE",
+                         *         "responsavel": null,
+                         *         "assumidoEm": null,
+                         *         "ligacoes": 1,
+                         *         "ultimaLigacao": {
+                         *           "resultado": "ATENDEU",
+                         *           "em": "2026-12-07T18:02:00.000Z"
+                         *         },
+                         *         "encerramento": null
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["PedidoRetorno"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: observação vazia ou longa demais. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "observacao",
+                         *             "mensagem": "Escreva a observação, ou deixe-a de fora"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `contatos:gerenciar` (só o Super Admin e a Ouvidoria a têm; o Gestor e o Visualizador, não), com a senha provisória ou num pedido de um setor que não é da pessoa. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem acesso a este setor.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_ENCONTRADO`: o pedido não existe. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_ENCONTRADO",
+                         *         "mensagem": "Pedido de retorno não encontrado.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `CONFLITO`: o pedido já está na fila, já foi encerrado ou, para quem não é Super Admin, está com outra pessoa. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "CONFLITO",
+                         *         "mensagem": "Este pedido está com Maria Souza.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contatos/{id}/encerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Encerra um pedido, com o desfecho e a mensagem
+         * @description Só o responsável. `CONTATO_FEITO` exige pelo menos uma ligação `ATENDEU`; `SEM_CONTATO` e `NUMERO_ERRADO`, pelo menos uma ligação registrada, de qualquer pessoa. O pedido vai a `RESOLVIDO` e não aceita mais nenhuma ação. Grava a linha do histórico e a da auditoria, esta sem os textos, e devolve o pedido atualizado, no formato da lista. Exige `contatos:gerenciar`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NovoEncerramento"];
+                };
+            };
+            responses: {
+                /** @description O pedido encerrado. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "id": 31,
+                         *         "respostaId": 845,
+                         *         "setor": "Pronto Atendimento",
+                         *         "dataAtendimento": "2026-12-06",
+                         *         "nps": 3,
+                         *         "classificacao": "BAIXA",
+                         *         "comentario": {
+                         *           "tipo": "RECLAMACAO",
+                         *           "texto": "Esperei mais de duas horas sem nenhuma informação."
+                         *         },
+                         *         "telefoneMascarado": "•••• 0042",
+                         *         "consentimentoEm": "2026-12-06T14:23:10.000Z",
+                         *         "status": "RESOLVIDO",
+                         *         "responsavel": {
+                         *           "id": 4,
+                         *           "nome": "Maria Souza"
+                         *         },
+                         *         "assumidoEm": "2026-12-07T12:10:00.000Z",
+                         *         "ligacoes": 1,
+                         *         "ultimaLigacao": {
+                         *           "resultado": "ATENDEU",
+                         *           "em": "2026-12-07T18:02:00.000Z"
+                         *         },
+                         *         "encerramento": {
+                         *           "desfecho": "CONTATO_FEITO",
+                         *           "mensagem": "Paciente atendido. Explicamos o horário de visitas e ele agradeceu o retorno.",
+                         *           "em": "2026-12-07T18:10:00.000Z",
+                         *           "por": {
+                         *             "id": 4,
+                         *             "nome": "Maria Souza"
+                         *           }
+                         *         }
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["PedidoRetorno"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: mensagem vazia ou longa demais, ou desfecho fora dos aceitos ou que as ligações registradas não sustentam. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "desfecho",
+                         *             "mensagem": "Registre antes a ligação em que a pessoa atendeu"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `contatos:gerenciar` (só o Super Admin e a Ouvidoria a têm; o Gestor e o Visualizador, não), com a senha provisória ou num pedido de um setor que não é da pessoa. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem acesso a este setor.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_ENCONTRADO`: o pedido não existe. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_ENCONTRADO",
+                         *         "mensagem": "Pedido de retorno não encontrado.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `CONFLITO`: o pedido está na fila, com outra pessoa ou já foi encerrado. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "CONFLITO",
+                         *         "mensagem": "Este pedido já foi encerrado.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contatos/{id}/revelar-telefone": {
         parameters: {
             query?: never;
@@ -6940,7 +7969,7 @@ export interface paths {
         put?: never;
         /**
          * Mostra o número completo, para ligar
-         * @description Decifra o telefone do pedido e registra na auditoria quem o viu e quando (`revelacao_de_telefone`), a cada vez que é chamado. A resposta não fica em cache (`Cache-Control: no-store`). Sem corpo. Exige `contatos:ver`.
+         * @description Só para quem assumiu o pedido: quem vê o número é quem vai ligar. O Super Admin vê o de qualquer pedido. Decifra o telefone e registra na auditoria quem o viu e quando (`revelacao_de_telefone`), a cada vez que é chamado. A resposta não fica em cache (`Cache-Control: no-store`). Sem corpo. Exige `contatos:ver`.
          */
         post: {
             parameters: {
@@ -7020,7 +8049,7 @@ export interface paths {
                         "application/json": components["schemas"]["Erro"];
                     };
                 };
-                /** @description `SEM_PERMISSAO`: sem a permissão `contatos:ver` (só o Super Admin e a Ouvidoria a têm; o Gestor e o Visualizador, não) ou com a senha provisória, ou num pedido de um setor que não é da pessoa. */
+                /** @description `SEM_PERMISSAO`: sem a permissão `contatos:ver` (só o Super Admin e a Ouvidoria a têm; o Gestor e o Visualizador, não), com a senha provisória ou num pedido de um setor que não é da pessoa. */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7050,6 +8079,25 @@ export interface paths {
                          *       "erro": {
                          *         "codigo": "NAO_ENCONTRADO",
                          *         "mensagem": "Pedido de retorno não encontrado.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `CONFLITO`: para quem não é Super Admin, o pedido está na fila, com outra pessoa ou já foi encerrado. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "CONFLITO",
+                         *         "mensagem": "Assuma o pedido para ver o telefone.",
                          *         "detalhes": [],
                          *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
                          *       }
@@ -9229,7 +10277,7 @@ export interface paths {
                     fim?: string;
                     /** @description Só as ações desta pessoa (a lista de `/auditoria/pessoas`). */
                     usuarioId?: number;
-                    /** @description O que aconteceu. `login` e `troca_de_senha` são de quem usa o painel; as de pergunta e a das sugestões do comentário, do Super Admin e do Gestor; as exportações, de quem pode exportar; `revelacao_de_telefone`, do Super Admin e da Ouvidoria; as de usuário, setor, categoria, turno e tela de TV, do Super Admin. */
+                    /** @description O que aconteceu. `login` e `troca_de_senha` são de quem usa o painel; as de pergunta e a das sugestões do comentário, do Super Admin e do Gestor; as exportações, de quem pode exportar; `revelacao_de_telefone` e as do atendimento dos pedidos de retorno (assumir, registrar a ligação, devolver e encerrar), do Super Admin e da Ouvidoria; as de usuário, setor, categoria, turno e tela de TV, do Super Admin. */
                     acao?: components["schemas"]["AcaoDaAuditoria"];
                     /** @description Só as ações que envolvem este setor. O Gestor que pede um setor que não é seu recebe 403. Sem ele, todas as que a pessoa pode ver. */
                     setorId?: number;
@@ -10300,10 +11348,10 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
-         * @description O que aconteceu. `login` e `troca_de_senha` são de quem usa o painel; as de pergunta e a das sugestões do comentário, do Super Admin e do Gestor; as exportações, de quem pode exportar; `revelacao_de_telefone`, do Super Admin e da Ouvidoria; as de usuário, setor, categoria, turno e tela de TV, do Super Admin.
+         * @description O que aconteceu. `login` e `troca_de_senha` são de quem usa o painel; as de pergunta e a das sugestões do comentário, do Super Admin e do Gestor; as exportações, de quem pode exportar; `revelacao_de_telefone` e as do atendimento dos pedidos de retorno (assumir, registrar a ligação, devolver e encerrar), do Super Admin e da Ouvidoria; as de usuário, setor, categoria, turno e tela de TV, do Super Admin.
          * @enum {string}
          */
-        AcaoDaAuditoria: "login" | "troca_de_senha" | "criacao_de_pergunta" | "edicao_de_pergunta" | "reordenacao_de_perguntas" | "alteracao_de_status_de_pergunta" | "edicao_de_sugestoes_do_comentario" | "edicao_da_pergunta_nps" | "exportacao_de_resumo" | "exportacao_de_resumo_em_pdf" | "exportacao_de_respostas" | "revelacao_de_telefone" | "criacao_de_usuario" | "alteracao_de_nome_do_usuario" | "alteracao_de_perfil" | "alteracao_de_status_de_usuario" | "redefinicao_de_senha" | "alteracao_de_setores_do_usuario" | "criacao_de_setor" | "edicao_de_setor" | "alteracao_de_status_de_setor" | "criacao_de_categoria" | "edicao_de_categoria" | "criacao_de_turno" | "edicao_de_turno" | "criacao_de_tela_de_tv" | "alteracao_de_status_de_tela_de_tv" | "exclusao_de_tela_de_tv" | "importacao_de_escala" | "confirmacao_de_escala";
+        AcaoDaAuditoria: "login" | "troca_de_senha" | "criacao_de_pergunta" | "edicao_de_pergunta" | "reordenacao_de_perguntas" | "alteracao_de_status_de_pergunta" | "edicao_de_sugestoes_do_comentario" | "edicao_da_pergunta_nps" | "exportacao_de_resumo" | "exportacao_de_resumo_em_pdf" | "exportacao_de_respostas" | "revelacao_de_telefone" | "assumiu_pedido_de_retorno" | "registrou_ligacao" | "devolveu_pedido_de_retorno" | "encerrou_pedido_de_retorno" | "criacao_de_usuario" | "alteracao_de_nome_do_usuario" | "alteracao_de_perfil" | "alteracao_de_status_de_usuario" | "redefinicao_de_senha" | "alteracao_de_setores_do_usuario" | "criacao_de_setor" | "edicao_de_setor" | "alteracao_de_status_de_setor" | "criacao_de_categoria" | "edicao_de_categoria" | "criacao_de_turno" | "edicao_de_turno" | "criacao_de_tela_de_tv" | "alteracao_de_status_de_tela_de_tv" | "exclusao_de_tela_de_tv" | "importacao_de_escala" | "confirmacao_de_escala";
         /** @description Uma ação do registro: quem fez, o quê, sobre o quê, o que mudou e quando. */
         AcaoRegistrada: {
             id: number;
@@ -10328,7 +11376,7 @@ export interface components {
             } | null;
             /** @description Os setores que a ação envolve, em ordem alfabética; vazio na ação sem setor, como o login. */
             setores: components["schemas"]["SetorDaAcao"][];
-            /** @description Só os campos que mudaram, com o antes e o depois; numa criação, o que foi criado. Vazio no login, na troca e na redefinição de senha, nas exportações e na revelação do telefone. Nunca traz senha, token, telefone ou texto do paciente. */
+            /** @description Só os campos que mudaram, com o antes e o depois; numa criação, o que foi criado. Vazio no login, na troca e na redefinição de senha, nas exportações, na revelação do telefone e no atendimento dos pedidos de retorno, que têm o próprio histórico em `/contatos/{id}`. Nunca traz senha, token, telefone ou texto do paciente. */
             mudancas: components["schemas"]["MudancaDaAcao"][];
             /** @description Só nas exportações; `null` nas outras ações. */
             exportacao: {
@@ -10485,12 +11533,28 @@ export interface components {
                 nome: string;
             }[];
         };
+        /**
+         * @description Como o pedido terminou. `CONTATO_FEITO`: conversaram com a pessoa, e exige uma ligação `ATENDEU`. `SEM_CONTATO` e `NUMERO_ERRADO`: exigem pelo menos uma ligação registrada.
+         * @enum {string}
+         */
+        DesfechoDoRetorno: "CONTATO_FEITO" | "SEM_CONTATO" | "NUMERO_ERRADO";
         /** @description Problema num campo. */
         DetalheErro: {
             /** @description Caminho do campo no que foi enviado, como `nome` ou `contato.telefone`. */
             campo: string;
             /** @description O que está errado no campo, em português, para mostrar na tela. */
             mensagem: string;
+        };
+        /**
+         * @description A devolução de um pedido para a fila.
+         * @default {}
+         */
+        DevolucaoDoRetorno: {
+            /**
+             * @description Por que o pedido volta para a fila, se a pessoa quiser contar. Até 2000 caracteres, não vazio; os espaços das pontas saem.
+             * @example A pessoa pediu para ligar à tarde, e eu saio ao meio-dia.
+             */
+            observacao?: string;
         };
         /** @description As respostas de um setor escolhido, com a chave de envio dele. */
         EnvioDoSetor: {
@@ -10681,6 +11745,11 @@ export interface components {
             avaliacoesVinculadas: number;
         };
         /**
+         * @description O passo do atendimento: alguém assumiu, ligou, devolveu para a fila ou encerrou.
+         * @enum {string}
+         */
+        EventoDoRetorno: "ASSUMIU" | "LIGACAO" | "DEVOLVEU" | "ENCERROU";
+        /**
          * @description Um ponto por dia, por semana (de segunda a domingo) ou por mês.
          * @enum {string}
          */
@@ -10843,6 +11912,24 @@ export interface components {
              */
             nps: number;
         };
+        /** @description Uma tentativa de ligação. A hora é a do servidor. */
+        NovaLigacao: {
+            resultado: components["schemas"]["ResultadoDaLigacao"];
+            /**
+             * @description Como foi a conversa. Obrigatória quando a pessoa atendeu. Até 2000 caracteres, não vazio; os espaços das pontas saem.
+             * @example Contou que esperou duas horas na recepção. Vou falar com o setor e ligar de novo.
+             */
+            observacao?: string;
+        };
+        /** @description O desfecho e a mensagem que encerram um pedido. */
+        NovoEncerramento: {
+            desfecho: components["schemas"]["DesfechoDoRetorno"];
+            /**
+             * @description O que ficou resolvido. Até 2000 caracteres, não vazio; os espaços das pontas saem.
+             * @example Paciente atendido. Explicamos o horário de visitas e ele agradeceu o retorno.
+             */
+            mensagem: string;
+        };
         /** @description O NPS de um setor no período, com o número de avaliações que chegaram à nota de 0 a 10. */
         NpsSetor: {
             setorId: number;
@@ -10856,9 +11943,28 @@ export interface components {
             /** @description Avaliações do setor no período com a nota de 0 a 10, as que entram no NPS. */
             total: number;
         };
-        /** @description Um paciente que pediu para o hospital ligar. */
+        /** @description Uma linha do histórico de um pedido de retorno. */
+        PassoDoRetorno: {
+            evento: components["schemas"]["EventoDoRetorno"];
+            statusAnterior: components["schemas"]["StatusRetorno"];
+            statusNovo: components["schemas"]["StatusRetorno"];
+            /**
+             * @description Como terminou a ligação; `null` nos outros eventos.
+             * @enum {string|null}
+             */
+            resultado: "ATENDEU" | "NAO_ATENDEU" | "CAIXA_POSTAL" | "NUMERO_ERRADO" | null;
+            /** @description Como foi a conversa, na ligação; por que o pedido voltou para a fila, na devolução; a mensagem, no encerramento. `null` quando nada foi escrito e em quem assumiu. É dado do paciente, como o telefone. */
+            observacao: string | null;
+            usuario: components["schemas"]["PessoaDoRetorno"];
+            /**
+             * Format: date-time
+             * @description Quando, em UTC, pela hora do servidor.
+             */
+            em: string;
+        };
+        /** @description Um paciente que pediu para o hospital ligar, e em que pé está o atendimento. */
         PedidoRetorno: {
-            /** @description O ID do pedido, o de `/contatos/{id}/revelar-telefone`. */
+            /** @description O ID do pedido, o de `/contatos/{id}`. */
             id: number;
             /** @description A avaliação do pedido, a de `/respostas/{id}`. */
             respostaId: number;
@@ -10891,6 +11997,116 @@ export interface components {
              */
             consentimentoEm: string;
             status: components["schemas"]["StatusRetorno"];
+            /** @description Quem está com o pedido ou, no encerrado, quem o encerrou; `null` na fila. A API sempre o manda. */
+            responsavel?: {
+                id: number;
+                nome: string;
+            } | null;
+            /**
+             * Format: date-time
+             * @description Quando o responsável assumiu o pedido, em UTC; `null` na fila. A API sempre o manda.
+             */
+            assumidoEm?: string | null;
+            /**
+             * @description Quantas ligações foram registradas no pedido, de qualquer pessoa, também antes de uma devolução. A API sempre o manda.
+             * @example 2
+             */
+            ligacoes?: number;
+            /** @description A última ligação registrada; `null` sem ligação. A API sempre a manda. */
+            ultimaLigacao?: {
+                resultado: components["schemas"]["ResultadoDaLigacao"];
+                /**
+                 * Format: date-time
+                 * @description Quando a ligação foi registrada, em UTC.
+                 */
+                em: string;
+            } | null;
+            /** @description Como, quando e por quem o pedido foi encerrado; `null` até lá. A API sempre o manda. */
+            encerramento?: {
+                desfecho: components["schemas"]["DesfechoDoRetorno"];
+                /** @description O que ficou resolvido, escrito por quem encerrou. É dado do paciente, como o telefone. */
+                mensagem: string;
+                /**
+                 * Format: date-time
+                 * @description Quando o pedido foi encerrado, em UTC.
+                 */
+                em: string;
+                por: components["schemas"]["PessoaDoRetorno"];
+            } | null;
+        };
+        /** @description Um pedido de retorno, como na lista, com o histórico do atendimento. */
+        PedidoRetornoDetalhe: {
+            /** @description O ID do pedido, o de `/contatos/{id}`. */
+            id: number;
+            /** @description A avaliação do pedido, a de `/respostas/{id}`. */
+            respostaId: number;
+            /** @description O nome do setor da avaliação, também se ele estiver desativado. */
+            setor: string;
+            /**
+             * Format: date
+             * @description O dia do atendimento, em AAAA-MM-DD.
+             */
+            dataAtendimento: string;
+            /**
+             * @description A nota de 0 a 10.
+             * @example 3
+             */
+            nps: number;
+            classificacao: components["schemas"]["Classificacao"];
+            /** @description O comentário da avaliação, se houver. */
+            comentario: {
+                tipo: components["schemas"]["TipoComentario"];
+                texto: string;
+            } | null;
+            /**
+             * @description Os 4 últimos dígitos depois de `••••`, montados sem decifrar o número. O número completo só sai em `POST /contatos/{id}/revelar-telefone`.
+             * @example •••• 0042
+             */
+            telefoneMascarado: string;
+            /**
+             * Format: date-time
+             * @description O instante em que o paciente deixou o telefone e autorizou o contato, em UTC.
+             */
+            consentimentoEm: string;
+            status: components["schemas"]["StatusRetorno"];
+            /** @description Quem está com o pedido ou, no encerrado, quem o encerrou; `null` na fila. A API sempre o manda. */
+            responsavel?: {
+                id: number;
+                nome: string;
+            } | null;
+            /**
+             * Format: date-time
+             * @description Quando o responsável assumiu o pedido, em UTC; `null` na fila. A API sempre o manda.
+             */
+            assumidoEm?: string | null;
+            /**
+             * @description Quantas ligações foram registradas no pedido, de qualquer pessoa, também antes de uma devolução. A API sempre o manda.
+             * @example 2
+             */
+            ligacoes?: number;
+            /** @description A última ligação registrada; `null` sem ligação. A API sempre a manda. */
+            ultimaLigacao?: {
+                resultado: components["schemas"]["ResultadoDaLigacao"];
+                /**
+                 * Format: date-time
+                 * @description Quando a ligação foi registrada, em UTC.
+                 */
+                em: string;
+            } | null;
+            /** @description Como, quando e por quem o pedido foi encerrado; `null` até lá. A API sempre o manda. */
+            encerramento?: {
+                desfecho: components["schemas"]["DesfechoDoRetorno"];
+                /** @description O que ficou resolvido, escrito por quem encerrou. É dado do paciente, como o telefone. */
+                mensagem: string;
+                /**
+                 * Format: date-time
+                 * @description Quando o pedido foi encerrado, em UTC.
+                 */
+                em: string;
+                por: components["schemas"]["PessoaDoRetorno"];
+            } | null;
+            /** @description Os passos do atendimento, do mais antigo para o mais recente. */
+            historico: components["schemas"]["PassoDoRetorno"][];
         };
         /**
          * @description Perfil de acesso ao painel.
@@ -11020,6 +12236,11 @@ export interface components {
         };
         /** @description Alguém que aparece como autor nas ações que a pessoa logada pode ver. */
         PessoaDaAuditoria: {
+            id: number;
+            nome: string;
+        };
+        /** @description Alguém do painel que atende ou atendeu um pedido de retorno, com o nome de hoje. */
+        PessoaDoRetorno: {
             id: number;
             nome: string;
         };
@@ -11328,6 +12549,11 @@ export interface components {
             /** @description O paciente deixou o telefone para o hospital ligar. */
             pediuRetorno: boolean;
         };
+        /**
+         * @description Como terminou a tentativa: a pessoa atendeu, não atendeu, caiu na caixa postal ou o número era de outra pessoa (ou não existe).
+         * @enum {string}
+         */
+        ResultadoDaLigacao: "ATENDEU" | "NAO_ATENDEU" | "CAIXA_POSTAL" | "NUMERO_ERRADO";
         /** @description Os números principais da pesquisa no período e nos filtros pedidos. */
         Resumo: {
             /**
@@ -11424,7 +12650,7 @@ export interface components {
          */
         StatusEscala: "RASCUNHO" | "CONFIRMADA";
         /**
-         * @description Onde está o retorno ao paciente. No MVP, todo pedido fica `NOVO`; os outros status são do fluxo da fase 2.
+         * @description Onde está o retorno ao paciente. `NOVO`: na fila, sem ninguém ter ligado. `EM_ATENDIMENTO`: alguém assumiu e está tentando o contato. `PENDENTE`: já teve ligação e foi devolvido para a fila. `RESOLVIDO`: encerrado, só para consulta.
          * @enum {string}
          */
         StatusRetorno: "NOVO" | "PENDENTE" | "EM_ATENDIMENTO" | "RESOLVIDO";
@@ -11475,7 +12701,7 @@ export interface components {
         /** @enum {string} */
         TipoComentario: "ELOGIO" | "RECLAMACAO" | "SUGESTAO" | "OUTRO";
         /**
-         * @description O registro da ação. A nova ordem das perguntas e as sugestões do comentário são sobre o `setor`; a revelação do telefone, sobre a `resposta` do pedido de retorno.
+         * @description O registro da ação. A nova ordem das perguntas e as sugestões do comentário são sobre o `setor`; a revelação do telefone e o atendimento de um pedido de retorno, sobre a `resposta` do pedido.
          * @enum {string}
          */
         TipoDoAlvo: "usuario" | "pergunta" | "setor" | "categoria" | "turno" | "tela_de_tv" | "resposta";

@@ -27,12 +27,17 @@ export const GRUPOS_DE_ACOES: readonly { titulo: string; acoes: readonly AcaoDaA
     ],
   },
   {
-    titulo: 'Exportações e telefones',
+    titulo: 'Exportações',
+    acoes: ['exportacao_de_resumo', 'exportacao_de_resumo_em_pdf', 'exportacao_de_respostas'],
+  },
+  {
+    titulo: 'Pedidos de retorno',
     acoes: [
-      'exportacao_de_resumo',
-      'exportacao_de_resumo_em_pdf',
-      'exportacao_de_respostas',
+      'assumiu_pedido_de_retorno',
       'revelacao_de_telefone',
+      'registrou_ligacao',
+      'devolveu_pedido_de_retorno',
+      'encerrou_pedido_de_retorno',
     ],
   },
   {
