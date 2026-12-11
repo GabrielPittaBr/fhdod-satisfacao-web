@@ -18,6 +18,12 @@ type Passo =
  */
 export default function ConvitePage() {
   const token = tokenDoConvite(useLocation().hash)
+  // abrir outro link na mesma aba só muda o que vem depois do #, sem recarregar: com a `key`, o convite novo
+  // começa do código, em vez de herdar o passo ou o aviso do anterior
+  return <Convite key={token} token={token} />
+}
+
+function Convite({ token }: { token: string }) {
   const navegar = useNavigate()
   const [passo, setPasso] = useState<Passo>({ nome: 'codigo' })
   const acabar = (erro: ErroDoConvite) => setPasso({ nome: 'fim', erro })

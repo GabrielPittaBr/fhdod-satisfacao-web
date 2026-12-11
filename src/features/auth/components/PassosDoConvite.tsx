@@ -85,6 +85,8 @@ export function EtapaDoCodigo({
   const campo = useRef<HTMLInputElement>(null)
   const conferencia = useMutation({
     mutationFn: (digitado: string) => conferirConvite(token, digitado),
+    // sem rede, o aviso aparece na hora, em vez de o botão ficar em "Conferindo…" até a conexão voltar
+    networkMode: 'always',
     onSuccess: (conferido, digitado) => aoConferir(digitado, conferido),
     onError: (falha) => {
       const qual = erroDoConvite(falha, { etapa: 'codigo' })
@@ -116,18 +118,21 @@ export function EtapaDoCodigo({
           conferencia.mutate(codigo)
         }}
       >
-        <CampoTexto
-          ref={campo}
-          rotulo="Código"
-          name="codigo"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          spellCheck={false}
-          className="h-14 text-2xl font-semibold tracking-[0.3em] tabular-nums"
-          value={codigo}
-          onChange={(evento) => setCodigo(codigoDigitado(evento.target.value))}
-          erro={erro.noCampo}
-        />
+        {/* com Enter, o foco já está no campo e não muda: a região viva é que anuncia o erro */}
+        <div aria-live="polite">
+          <CampoTexto
+            ref={campo}
+            rotulo="Código"
+            name="codigo"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            spellCheck={false}
+            className="h-14 text-2xl font-semibold tracking-[0.3em] tabular-nums"
+            value={codigo}
+            onChange={(evento) => setCodigo(codigoDigitado(evento.target.value))}
+            erro={erro.noCampo}
+          />
+        </div>
         <ErroDoFormulario mensagem={erro.geral} />
         <Button type="submit" size="lg" disabled={conferencia.isPending}>
           {conferencia.isPending ? 'Conferindo…' : 'Continuar'}
@@ -162,6 +167,8 @@ export function EtapaDaSenha({
   })
   const aceite = useMutation({
     mutationFn: ({ novaSenha }: CorpoDaTroca) => aceitarConvite({ token, codigoDeAcesso: codigo, novaSenha }),
+    // como no código: sem rede, o aviso aparece na hora
+    networkMode: 'always',
     onSuccess: aoEntrar,
     onError: (falha) => {
       const qual = erroDoConvite(falha, { etapa: 'senha', expiraEm: conferido.expiraEm })
@@ -185,11 +192,13 @@ export function EtapaDaSenha({
         onSubmit={form.handleSubmit((corpo) => aceite.mutate(corpo))}
       >
         <EmailParaOGerenciador email={conferido.email} />
-        <CamposDaNovaSenha
-          novaSenha={form.register('novaSenha')}
-          confirmacao={form.register('confirmacao')}
-          erros={form.formState.errors}
-        />
+        <div aria-live="polite" className="grid gap-4">
+          <CamposDaNovaSenha
+            novaSenha={form.register('novaSenha')}
+            confirmacao={form.register('confirmacao')}
+            erros={form.formState.errors}
+          />
+        </div>
         <ErroDoFormulario mensagem={form.formState.errors.root?.message} />
         <Button type="submit" size="lg" disabled={aceite.isPending}>
           {aceite.isPending ? 'Salvando…' : 'Criar senha e entrar'}

@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { ConviteGerado } from '@/lib/api/tipos'
+import { useVoltaDoFoco } from '@/lib/foco'
 import { linkDoConvite } from '@/lib/links'
 import { copiar } from '@/lib/salvar'
 import { useSessao } from '@/stores/sessao'
@@ -25,13 +26,26 @@ export interface DadosDoConvite {
 /**
  * O convite que acabou de ser gerado, numa conta nova ou em "Gerar novo convite" (ticket 29). Dois passos: a
  * mensagem pronta para o WhatsApp, com o link, e o código, que vai por outro caminho. O token e o código só
- * existem nesta janela: fechada, eles somem da memória, e a API não os devolve de novo.
+ * existem nesta janela: fechada, eles somem da memória, e a API não os devolve de novo. Ela abre quando o formulário
+ * ou a confirmação acabou de fechar, sem foco em botão nenhum: o `focoReserva` diz para onde ele volta.
  */
-export function JanelaDoConvite({ dados, aoFechar }: { dados: DadosDoConvite; aoFechar: () => void }) {
+export function JanelaDoConvite({
+  dados,
+  aoFechar,
+  focoReserva,
+}: {
+  dados: DadosDoConvite
+  aoFechar: () => void
+  focoReserva: () => HTMLElement | null
+}) {
+  const voltaDoFoco = useVoltaDoFoco(focoReserva)
   const quemConvida = useSessao((s) => s.sessao?.usuario.nome ?? '')
   return (
     <Dialog open onOpenChange={(abrir) => !abrir && aoFechar()}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
+      <DialogContent
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain sm:max-w-lg"
+        {...voltaDoFoco}
+      >
         {/* o título não passa por baixo do X, que fica no canto, com o nome comprido no celular */}
         <DialogHeader className="pr-8">
           <DialogTitle>Convite de {dados.nome}</DialogTitle>
@@ -78,7 +92,7 @@ export function CorpoDoConvite({ dados, quemConvida }: { dados: DadosDoConvite; 
           1. Mande a mensagem
         </h3>
         <p className="text-sm text-muted-foreground">Copie e cole no WhatsApp de {dados.nome}.</p>
-        <p className="rounded-lg border bg-muted px-3 py-2 text-sm break-words whitespace-pre-wrap select-all">
+        <p className="rounded-lg border bg-muted px-3 py-2 text-sm wrap-anywhere whitespace-pre-wrap select-all">
           {mensagem}
         </p>
         <Button

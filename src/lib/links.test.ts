@@ -33,10 +33,13 @@ describe('linkParaLer', () => {
 })
 
 describe('linkDoConvite', () => {
-  it('é o /convite do endereço em que o site está aberto, com o token depois do #', () => {
-    vi.stubGlobal('window', { location: { origin: 'https://fhdod.org.br' } })
-    expect(linkDoConvite('aBc-123_x')).toBe('https://fhdod.org.br/convite#aBc-123_x')
-  })
+  it.each(['https://fhdod.org.br', 'https://demonstracao.vercel.app'])(
+    'é o /convite do endereço em que o site está aberto (%s), com o token depois do #',
+    (origin) => {
+      vi.stubGlobal('window', { location: { origin } })
+      expect(linkDoConvite('aBc-123_x')).toBe(`${origin}/convite#aBc-123_x`)
+    },
+  )
 
   it('monta o link sobre outro endereço', () => {
     expect(linkDoConvite('aBc', 'http://localhost:5173')).toBe('http://localhost:5173/convite#aBc')

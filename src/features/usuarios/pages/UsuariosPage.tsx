@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
 import { KeyRound, Pencil, Plus, Send } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { CampoCopiavel, Confirmacao, DialogoFormulario } from '@/components/crud'
@@ -229,6 +229,8 @@ export default function UsuariosPage() {
   const [convite, setConvite] = useState<DadosDoConvite | null>(null)
   const [redefinindo, setRedefinindo] = useState<Usuario | null>(null)
   const [reconvidando, setReconvidando] = useState<Usuario | null>(null)
+  // o botão que começou a ação: o foco volta a ele quando a janela do convite fecha
+  const quemAbriu = useRef<HTMLElement>(null)
 
   const status = useSalvar(
     ({ id, ativo }: { id: number; ativo: boolean }) => alterarStatusUsuario(id, ativo),
@@ -262,7 +264,12 @@ export default function UsuariosPage() {
       titulo="Usuários"
       descricao="Cada pessoa vê só o que o seu perfil permite. Desativar alguém encerra as sessões abertas na hora."
       acoes={
-        <Button onClick={() => setEditando('novo')}>
+        <Button
+          onClick={(evento) => {
+            quemAbriu.current = evento.currentTarget
+            setEditando('novo')
+          }}
+        >
           <Plus aria-hidden />
           Novo usuário
         </Button>
@@ -312,7 +319,10 @@ export default function UsuariosPage() {
                       <Button
                         variant="outline"
                         disabled={novoConvite.isPending}
-                        onClick={() => setReconvidando(u)}
+                        onClick={(evento) => {
+                          quemAbriu.current = evento.currentTarget
+                          setReconvidando(u)
+                        }}
                       >
                         <Send aria-hidden />
                         Gerar novo convite
@@ -368,7 +378,13 @@ export default function UsuariosPage() {
         rotuloConfirmar="Gerar novo convite"
         aoConfirmar={() => reconvidando && novoConvite.mutate(reconvidando)}
       />
-      {convite && <JanelaDoConvite dados={convite} aoFechar={() => setConvite(null)} />}
+      {convite && (
+        <JanelaDoConvite
+          dados={convite}
+          aoFechar={() => setConvite(null)}
+          focoReserva={() => quemAbriu.current}
+        />
+      )}
       {senha && <SenhaProvisoria dados={senha} aoFechar={() => setSenha(null)} />}
     </Pagina>
   )
