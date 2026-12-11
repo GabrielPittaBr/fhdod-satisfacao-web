@@ -3,6 +3,7 @@ import { createMemoryRouter, type RouteObject } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
 import { MENU } from '@/components/layout/menu'
 import type { Permissao } from '@/lib/api/tipos'
+import { PERMISSOES_DOS_PERFIS } from '@/test/permissoes-dos-perfis'
 import { rotas } from './rotas'
 
 type Roteador = ReturnType<typeof createMemoryRouter>
@@ -56,11 +57,20 @@ describe('rotas do painel', () => {
     ['/painel/perguntas', 'perguntas', ['perguntas:gerenciar']],
     ['/painel/categorias', 'categorias', ['categorias:gerenciar']],
     ['/painel/turnos', 'turnos', ['turnos:gerenciar']],
+    ['/painel/configuracoes', 'configuracoes', ['configuracoes:gerenciar']],
   ])('%s abre a página própria, só para quem tem a permissão', async (endereco, caminho, permissoes) => {
     const estado = await abrir(endereco)
     expect(estado.location.pathname).toBe(endereco)
     expect(pagina(estado).path).toBe(caminho)
     expect(permissoesDa(pagina(estado))).toEqual(permissoes)
+  })
+
+  it('/painel/configuracoes só abre para o Super Admin', async () => {
+    const pedidas = permissoesDa(pagina(await abrir('/painel/configuracoes')))!
+    const quemAbre = Object.entries(PERMISSOES_DOS_PERFIS).filter(([, permissoes]) =>
+      pedidas.some((p) => permissoes.includes(p)),
+    )
+    expect(quemAbre.map(([perfil]) => perfil)).toEqual(['SUPER_ADMIN'])
   })
 
   it('/painel/cadastros, o endereço antigo, leva a /painel/categorias e sai do histórico', async () => {
