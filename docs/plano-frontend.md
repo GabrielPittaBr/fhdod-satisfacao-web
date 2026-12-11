@@ -71,7 +71,7 @@ Data · Autor (pessoa ou agente)
 
 - Backend, banco, Docker, Caddy e deploy (o build precisa estar pronto para hospedagem estática, mas publicar não faz parte deste plano)
 - Geração de tipos a partir do `openapi.json` (ainda não existe)
-- Tudo o que o Plano de Desenvolvimento marca como fase 2 ou 3: status da Ouvidoria, e-mails, escalas e equipes, configurações, auditoria, SSE, WhatsApp, fila offline do totem
+- Tudo o que o Plano de Desenvolvimento marca como fase 2 ou 3: status da Ouvidoria, e-mails, escalas e equipes, configurações (entraram depois, a partir do ticket 27), auditoria, SSE, WhatsApp, fila offline do totem
 
 ## 4. Stack
 
@@ -169,6 +169,7 @@ Nenhum dado real: nomes, telefones e comentários são inventados.
 | `/painel/usuarios` | Usuários e seus setores | Super Admin |
 | `/painel/tv` | Telas de TV Wall | Super Admin |
 | `/painel/escalas` | Escalas: importar a planilha e ver as importadas (ticket 23) | Super Admin e Gestor, nos seus setores |
+| `/painel/configuracoes` | Configurações: os tempos do totem (ticket 27) | Super Admin |
 
 Também precisam existir: troca de senha (tela ou modal, obrigatória no primeiro acesso), página 404, página de acesso negado e a tela de setor inexistente ou inativo na pesquisa.
 
@@ -222,8 +223,8 @@ Mesma pesquisa, com estas diferenças (atende a Sônia, no tablet do hospital):
 
 - **Sem a etapa de data e turno:** vale a data de hoje e o turno do horário atual, calculado com os horários do mock (inclusive o turno da noite, que passa da meia-noite).
 - Canal enviado como `TOTEM`.
-- **Reinício automático** no agradecimento: contagem regressiva visível (15 s por padrão, vindo do mock) e um botão para começar uma nova avaliação na hora.
-- **Inatividade:** 60 s sem toque no meio da pesquisa mostra "Ainda está aí?"; sem resposta em 10 s, volta ao início. A conta é pela hora do último toque: se a tela apagou e os dois prazos passaram, a avaliação recomeça direto ao voltar, sem o aviso (ticket 26).
+- **Reinício automático** no agradecimento: contagem regressiva visível (15 s por padrão; o tempo vem da API, e o Super Admin o muda em Configurações, ticket 27) e um botão para começar uma nova avaliação na hora.
+- **Inatividade:** 60 s sem toque no meio da pesquisa (o padrão, também mudado em Configurações) mostra "Ainda está aí?"; sem resposta em 10 s, volta ao início. A conta é pela hora do último toque: se a tela apagou e os dois prazos passaram, a avaliação recomeça direto ao voltar, sem o aviso (ticket 26).
 - **Totem geral (`/totem`, ticket 26):** a pesquisa do `/avaliar` com estas mesmas regras, para o aparelho que atende todos os setores. A abertura é a escolha dos setores; os marcados e não enviados também somem por inatividade. Nos aparelhos do hospital, abre-se sempre um link de totem, e nunca o `/avaliar` ou o `/s/:setor`, que não recomeçam sozinhos.
 - Ao reiniciar, **todo o estado é apagado**. Nada da pesquisa vai para `localStorage`, `sessionStorage` ou URL: o próximo paciente não pode ver nada do anterior.
 - Tela cheia ao primeiro toque, tela sempre acesa (Screen Wake Lock, quando o navegador permitir) e sem zoom, seleção de texto ou rolagem acidental.
@@ -291,6 +292,7 @@ Atende principalmente a Renata (Ouvidoria): ela domina planilhas e filtros, mas 
 - **Usuários** (`/painel/usuarios`): criar com senha provisória (mostrada uma vez), editar nome e perfil, escolher setores, ativar e desativar, redefinir senha.
 - **Telas de TV** (`/painel/tv`): criar uma tela mostra o link com o token **uma única vez**, com botão de copiar; desativar faz o link parar de funcionar até a tela ser ativada de novo, e excluir tira a tela da lista e faz o link nunca mais abrir (ticket 17).
 - **Escalas** (`/painel/escalas`): enviar a planilha de escala do hospital, conferir a prévia (plantões por setor e turno, profissionais, linhas com problema e as mudanças propostas nos turnos e nos setores), escolher o que aplicar e confirmar; baixar o modelo da planilha; ver as escalas importadas. A avaliação fica ligada à equipe do plantão, nunca a um profissional sozinho (ticket 23).
+- **Configurações** (`/painel/configuracoes`, ticket 27): o que vale para o hospital inteiro, uma seção por assunto, cada uma com o seu "Salvar". Começa com os dois tempos do totem, em segundos, com a faixa e o padrão que a API manda, o "Voltar ao padrão" e o aviso de quando a mudança vale. Os limites de nota, o motivo e o tamanho dos textos entram pelo ticket 28.
 
 ## 10. TV Wall (`/tv#<token>`)
 

@@ -10,6 +10,7 @@ import {
   ListChecks,
   MessagesSquare,
   PhoneCall,
+  Settings,
   Tags,
   Tv,
   Users,
@@ -141,6 +142,15 @@ export const MENU: GrupoDoMenu[] = [
         descricao:
           'Quem fez o quê no painel e quando: as entradas, as mudanças nos cadastros e nas perguntas, as exportações, os telefones revelados e o atendimento dos pedidos de retorno.',
         permissoes: ['auditoria:ver'],
+      },
+      {
+        para: '/painel/configuracoes',
+        rotulo: 'Configurações',
+        rotuloCurto: 'Ajustes',
+        icone: Settings,
+        descricao:
+          'O que vale para o hospital inteiro: quanto tempo o agradecimento fica na tela do totem e quanto tempo o aparelho espera sem ninguém tocar.',
+        permissoes: ['configuracoes:gerenciar'],
       },
     ],
   },

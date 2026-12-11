@@ -12,7 +12,7 @@ describe('menu do painel', () => {
     expect(menuDe(PERMISSOES_DOS_PERFIS.SUPER_ADMIN)).toEqual([
       ['Resultados', ['Indicadores', 'Respostas', 'Pedidos de retorno']],
       ['Pesquisa', ['Setores', 'Perguntas', 'Categorias', 'Turnos']],
-      ['Administração', ['Usuários', 'Escalas', 'Telas de TV', 'Registro de ações']],
+      ['Administração', ['Usuários', 'Escalas', 'Telas de TV', 'Registro de ações', 'Configurações']],
       [null, ['Ajuda']],
     ])
     expect(menuDe(PERMISSOES_DOS_PERFIS.GESTOR)).toEqual([
@@ -106,6 +106,18 @@ describe('menu do painel', () => {
       ['Administração', ['Escalas']],
       [null, ['Ajuda']],
     ])
+  })
+
+  it('as Configurações ficam em Administração, só para o Super Admin', () => {
+    const administracao = MENU.find((grupo) => grupo.titulo === 'Administração')!.itens
+    expect(administracao.find((item) => item.rotulo === 'Configurações')).toMatchObject({
+      para: '/painel/configuracoes',
+      permissoes: ['configuracoes:gerenciar'],
+    })
+    const quemVe = Object.entries(PERMISSOES_DOS_PERFIS).filter(([, permissoes]) =>
+      menuDe(permissoes).some(([, rotulos]) => rotulos?.includes('Configurações')),
+    )
+    expect(quemVe.map(([perfil]) => perfil)).toEqual(['SUPER_ADMIN'])
   })
 
   it.each(Object.entries(PERMISSOES_DOS_PERFIS))(

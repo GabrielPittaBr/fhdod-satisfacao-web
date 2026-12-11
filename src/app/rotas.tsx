@@ -24,6 +24,7 @@ const UsuariosPage = lazy(() => import('@/features/usuarios/pages/UsuariosPage')
 const EscalasPage = lazy(() => import('@/features/escalas/pages/EscalasPage'))
 const TelasTvPage = lazy(() => import('@/features/tv-wall/pages/TelasTvPage'))
 const AuditoriaPage = lazy(() => import('@/features/auditoria/pages/AuditoriaPage'))
+const ConfiguracoesPage = lazy(() => import('@/features/configuracoes/pages/ConfiguracoesPage'))
 const AjudaPage = lazy(() => import('@/features/ajuda/pages/AjudaPage'))
 const ExigeSessao = lazy(() => import('./guards').then((m) => ({ default: m.ExigeSessao })))
 const ExigePermissao = lazy(() => import('./guards').then((m) => ({ default: m.ExigePermissao })))
@@ -78,6 +79,7 @@ export const rotas: RouteObject[] = [
               { path: 'escalas', element: com(['escalas:gerenciar'], <EscalasPage />) },
               { path: 'tv', element: com(['tvwall:gerenciar'], <TelasTvPage />) },
               { path: 'auditoria', element: com(['auditoria:ver'], <AuditoriaPage />) },
+              { path: 'configuracoes', element: com(['configuracoes:gerenciar'], <ConfiguracoesPage />) },
               // a ajuda é de todos os perfis: cada seção aparece pelas permissões de quem lê
               { path: 'ajuda', element: <AjudaPage /> },
               { path: '*', element: <NaoEncontrada /> },

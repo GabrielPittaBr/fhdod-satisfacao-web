@@ -165,6 +165,14 @@ export type PessoaDaAuditoria = Contrato['PessoaDaAuditoria']
 /** O período (dias de Brasília), quem fez, a ação, o setor e a página. */
 export type FiltrosAuditoria = ConsultaDe<'/api/v1/auditoria'>
 
+// ---------- Configurações: do contrato gerado ----------
+
+/** O que muda em `/painel/configuracoes`, por seção, e o que os totens recebem com a pesquisa. */
+export type Configuracoes = Contrato['Configuracoes']
+/** Um número das configurações, com o padrão e a faixa aceita: a tela os mostra sem repeti-los no código. */
+export type ConfiguracaoNumerica = Contrato['ConfiguracaoNumerica']
+export type MudancaDasConfiguracoes = CorpoDe<'/api/v1/configuracoes', 'patch'>
+
 // ---------- TV Wall: do contrato gerado ----------
 
 /** Uma TV do hospital. O token do link não volta na lista: só aparece ao criar a tela. */
