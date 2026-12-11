@@ -3,7 +3,7 @@
 // e que o navegador manda sozinho às rotas de /api/v1/auth.
 import { api, pedir, pedirArquivo, type Resultado } from '@/lib/api/cliente'
 import { ErroApi } from '@/lib/api/erro'
-import type { ContaDeDemonstracao, CorpoDe, Perfil, Sessao } from '@/lib/api/tipos'
+import type { ContaDeDemonstracao, ConviteConferido, CorpoDe, Perfil, Sessao } from '@/lib/api/tipos'
 import { queryClient } from '@/lib/query-client'
 import { useSessao } from '@/stores/sessao'
 
@@ -140,4 +140,27 @@ export async function trocarSenha(corpo: CorpoDe<'/api/v1/auth/senha', 'patch'>)
   await pedirComToken((headers) => api.PATCH('/api/v1/auth/senha', { headers, body: corpo }))
   const sessao = await comToken(buscarSessao)
   useSessao.getState().definir(useSessao.getState().token ?? '', sessao)
+}
+
+/**
+ * POST /auth/convite/conferir: o código certo devolve o nome e o e-mail de quem foi convidado, sem gastar o
+ * convite. O código errado conta como tentativa e chega como o 400 da API, com as que restam em `codigoDeAcesso`.
+ * Rota pública: vai sem o token do painel.
+ */
+export const conferirConvite = async (token: string, codigoDeAcesso: string): Promise<ConviteConferido> =>
+  (await pedir(api.POST('/api/v1/auth/convite/conferir', { body: { token, codigoDeAcesso } }))).data
+
+/**
+ * POST /auth/convite/aceitar + GET /auth/me: grava a primeira senha e entra, como o login. Qualquer sessão que
+ * estava aberta nesta aba é esquecida, com o que ela carregou. Se o /auth/me falhar, a senha já foi criada e o
+ * cookie do refresh já chegou: o painel recupera a sessão por ele ao abrir.
+ */
+export async function aceitarConvite(corpo: CorpoDe<'/api/v1/auth/convite/aceitar', 'post'>) {
+  const { data } = await pedir(api.POST('/api/v1/auth/convite/aceitar', { body: corpo }))
+  encerrarNestaAba()
+  try {
+    useSessao.getState().definir(data.tokenAcesso, await buscarSessao(data.tokenAcesso))
+  } catch {
+    // sem o /auth/me agora, o ExigeSessao do /painel chama o refresh e busca a sessão de novo
+  }
 }
