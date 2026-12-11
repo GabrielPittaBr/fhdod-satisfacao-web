@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { linkDaPesquisaGeral, linkDoTotemGeral, linkParaLer } from './links'
+import { linkDaPesquisaGeral, linkDoConvite, linkDoTotemGeral, linkParaLer } from './links'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -29,5 +29,16 @@ describe('linkParaLer', () => {
 
   it('não mexe no resto do endereço', () => {
     expect(linkParaLer('fhdod.org.br/s/https-e-http')).toBe('fhdod.org.br/s/https-e-http')
+  })
+})
+
+describe('linkDoConvite', () => {
+  it('é o /convite do endereço em que o site está aberto, com o token depois do #', () => {
+    vi.stubGlobal('window', { location: { origin: 'https://fhdod.org.br' } })
+    expect(linkDoConvite('aBc-123_x')).toBe('https://fhdod.org.br/convite#aBc-123_x')
+  })
+
+  it('monta o link sobre outro endereço', () => {
+    expect(linkDoConvite('aBc', 'http://localhost:5173')).toBe('http://localhost:5173/convite#aBc')
   })
 })
