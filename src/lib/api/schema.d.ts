@@ -10261,6 +10261,268 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/configuracoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Configurações que mudam pelo painel
+         * @description Os tempos do totem, cada um com o valor de agora, o padrão e a faixa aceita. Enquanto ninguém os muda, o valor é o padrão. Os limites de nota e o tamanho dos textos ainda não mudam por aqui; a pergunta de 0 a 10 e as sugestões do comentário têm as próprias rotas, em Perguntas.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description As configurações. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "totem": {
+                         *           "reinicioSegundos": {
+                         *             "valor": 15,
+                         *             "padrao": 15,
+                         *             "minimo": 10,
+                         *             "maximo": 15
+                         *           },
+                         *           "inatividadeSegundos": {
+                         *             "valor": 60,
+                         *             "padrao": 60,
+                         *             "minimo": 30,
+                         *             "maximo": 300
+                         *           }
+                         *         }
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["Configuracoes"];
+                        };
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `configuracoes:gerenciar` (só o Super Admin a tem) ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem permissão para isso.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Muda as configurações
+         * @description Recebe só o que muda, pelo menos uma configuração, e devolve todas, como ficaram. O totem recebe os tempos na abertura da pesquisa: a mudança vale na próxima, e a que já está na tela continua com os antigos. Nenhuma avaliação gravada e nenhum indicador dependem deles. A mudança vai para a auditoria, com o antes e o depois; um pedido que não muda nada não grava.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Só os tempos que mudam, pelo menos um. */
+                        totem: {
+                            /**
+                             * @description Quantos segundos o agradecimento fica na tela do totem. Sem o campo, não muda.
+                             * @example 15
+                             */
+                            reinicioSegundos?: number;
+                            /**
+                             * @description Quantos segundos sem toque até o "Ainda está aí?". Sem o campo, não muda.
+                             * @example 60
+                             */
+                            inatividadeSegundos?: number;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description As configurações, como ficaram. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "data": {
+                         *         "totem": {
+                         *           "reinicioSegundos": {
+                         *             "valor": 12,
+                         *             "padrao": 15,
+                         *             "minimo": 10,
+                         *             "maximo": 15
+                         *           },
+                         *           "inatividadeSegundos": {
+                         *             "valor": 60,
+                         *             "padrao": 60,
+                         *             "minimo": 30,
+                         *             "maximo": 300
+                         *           }
+                         *         }
+                         *       }
+                         *     }
+                         */
+                        "application/json": {
+                            data: components["schemas"]["Configuracoes"];
+                        };
+                    };
+                };
+                /** @description `VALIDACAO`: valor fora da faixa, quebrado ou que não é número (no campo, como `totem.reinicioSegundos`, com a faixa na mensagem), nenhuma configuração no pedido ou uma que não existe. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "VALIDACAO",
+                         *         "mensagem": "Dados inválidos",
+                         *         "detalhes": [
+                         *           {
+                         *             "campo": "totem.reinicioSegundos",
+                         *             "mensagem": "Use um número inteiro de segundos, de 10 a 15"
+                         *           }
+                         *         ],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `NAO_AUTENTICADO`: sem login, com a sessão expirada ou com o usuário inativo. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "NAO_AUTENTICADO",
+                         *         "mensagem": "Sua sessão terminou. Entre de novo.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `SEM_PERMISSAO`: sem a permissão `configuracoes:gerenciar` (só o Super Admin a tem) ou com a senha provisória. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "SEM_PERMISSAO",
+                         *         "mensagem": "Você não tem permissão para isso.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+                /** @description `ERRO_INTERNO`: erro inesperado. A mensagem é sempre a mesma, e o detalhe fica só no log. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example {
+                         *       "erro": {
+                         *         "codigo": "ERRO_INTERNO",
+                         *         "mensagem": "Erro inesperado. Tente de novo em instantes.",
+                         *         "detalhes": [],
+                         *         "requestId": "01JC9W2K7QXZ4N5M8R3T6V0B1D"
+                         *       }
+                         *     }
+                         */
+                        "application/json": components["schemas"]["Erro"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/v1/auditoria": {
         parameters: {
             query?: never;
@@ -10281,7 +10543,7 @@ export interface paths {
                     fim?: string;
                     /** @description Só as ações desta pessoa (a lista de `/auditoria/pessoas`). */
                     usuarioId?: number;
-                    /** @description O que aconteceu. `login` e `troca_de_senha` são de quem usa o painel; as de pergunta e a das sugestões do comentário, do Super Admin e do Gestor; as exportações, de quem pode exportar; `revelacao_de_telefone` e as do atendimento dos pedidos de retorno (assumir, registrar a ligação, devolver e encerrar), do Super Admin e da Ouvidoria; as de usuário, setor, categoria, turno e tela de TV, do Super Admin. */
+                    /** @description O que aconteceu. `login` e `troca_de_senha` são de quem usa o painel; as de pergunta e a das sugestões do comentário, do Super Admin e do Gestor; as exportações, de quem pode exportar; `revelacao_de_telefone` e as do atendimento dos pedidos de retorno (assumir, registrar a ligação, devolver e encerrar), do Super Admin e da Ouvidoria; as de usuário, setor, categoria, turno, tela de TV e configurações, do Super Admin. */
                     acao?: components["schemas"]["AcaoDaAuditoria"];
                     /** @description Só as ações que envolvem este setor. O Gestor que pede um setor que não é seu recebe 403. Sem ele, todas as que a pessoa pode ver. */
                     setorId?: number;
@@ -11352,10 +11614,10 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
-         * @description O que aconteceu. `login` e `troca_de_senha` são de quem usa o painel; as de pergunta e a das sugestões do comentário, do Super Admin e do Gestor; as exportações, de quem pode exportar; `revelacao_de_telefone` e as do atendimento dos pedidos de retorno (assumir, registrar a ligação, devolver e encerrar), do Super Admin e da Ouvidoria; as de usuário, setor, categoria, turno e tela de TV, do Super Admin.
+         * @description O que aconteceu. `login` e `troca_de_senha` são de quem usa o painel; as de pergunta e a das sugestões do comentário, do Super Admin e do Gestor; as exportações, de quem pode exportar; `revelacao_de_telefone` e as do atendimento dos pedidos de retorno (assumir, registrar a ligação, devolver e encerrar), do Super Admin e da Ouvidoria; as de usuário, setor, categoria, turno, tela de TV e configurações, do Super Admin.
          * @enum {string}
          */
-        AcaoDaAuditoria: "login" | "troca_de_senha" | "criacao_de_pergunta" | "edicao_de_pergunta" | "reordenacao_de_perguntas" | "alteracao_de_status_de_pergunta" | "edicao_de_sugestoes_do_comentario" | "edicao_da_pergunta_nps" | "exportacao_de_resumo" | "exportacao_de_resumo_em_pdf" | "exportacao_de_respostas" | "revelacao_de_telefone" | "assumiu_pedido_de_retorno" | "registrou_ligacao" | "devolveu_pedido_de_retorno" | "encerrou_pedido_de_retorno" | "criacao_de_usuario" | "alteracao_de_nome_do_usuario" | "alteracao_de_perfil" | "alteracao_de_status_de_usuario" | "redefinicao_de_senha" | "alteracao_de_setores_do_usuario" | "criacao_de_setor" | "edicao_de_setor" | "alteracao_de_status_de_setor" | "criacao_de_categoria" | "edicao_de_categoria" | "criacao_de_turno" | "edicao_de_turno" | "criacao_de_tela_de_tv" | "alteracao_de_status_de_tela_de_tv" | "exclusao_de_tela_de_tv" | "importacao_de_escala" | "confirmacao_de_escala";
+        AcaoDaAuditoria: "login" | "troca_de_senha" | "criacao_de_pergunta" | "edicao_de_pergunta" | "reordenacao_de_perguntas" | "alteracao_de_status_de_pergunta" | "edicao_de_sugestoes_do_comentario" | "edicao_da_pergunta_nps" | "exportacao_de_resumo" | "exportacao_de_resumo_em_pdf" | "exportacao_de_respostas" | "revelacao_de_telefone" | "assumiu_pedido_de_retorno" | "registrou_ligacao" | "devolveu_pedido_de_retorno" | "encerrou_pedido_de_retorno" | "criacao_de_usuario" | "alteracao_de_nome_do_usuario" | "alteracao_de_perfil" | "alteracao_de_status_de_usuario" | "redefinicao_de_senha" | "alteracao_de_setores_do_usuario" | "criacao_de_setor" | "edicao_de_setor" | "alteracao_de_status_de_setor" | "criacao_de_categoria" | "edicao_de_categoria" | "criacao_de_turno" | "edicao_de_turno" | "criacao_de_tela_de_tv" | "alteracao_de_status_de_tela_de_tv" | "exclusao_de_tela_de_tv" | "edicao_de_configuracoes" | "importacao_de_escala" | "confirmacao_de_escala";
         /** @description Uma ação do registro: quem fez, o quê, sobre o quê, o que mudou e quando. */
         AcaoRegistrada: {
             id: number;
@@ -11371,7 +11633,7 @@ export interface components {
                 nome: string;
                 perfil: components["schemas"]["Perfil"];
             } | null;
-            /** @description Sobre o quê; `null` nas exportações, que não são de um registro. */
+            /** @description Sobre o quê; `null` nas exportações e nas configurações, que não são de um registro. */
             alvo: {
                 tipo: components["schemas"]["TipoDoAlvo"];
                 id: number;
@@ -11441,10 +11703,10 @@ export interface components {
          */
         BaseData: "ATENDIMENTO" | "ENVIO";
         /**
-         * @description O campo que mudou. `categoria`, `setores` e `ordem` vêm com os nomes (a ordem, com os textos das perguntas); `perfil` e `tipo`, com o código do contrato; `ativa` e `ativo`, a situação, com `true` para ativo. `sugestoes` são as do motivo da nota ruim de uma pergunta, e `sugestoesDeElogio`, `sugestoesDeReclamacao`, `sugestoesDeSugestao` e `sugestoesDeOutro`, as de cada tipo de comentário do setor.
+         * @description O campo que mudou. `categoria`, `setores` e `ordem` vêm com os nomes (a ordem, com os textos das perguntas); `perfil` e `tipo`, com o código do contrato; `ativa` e `ativo`, a situação, com `true` para ativo. `sugestoes` são as do motivo da nota ruim de uma pergunta, e `sugestoesDeElogio`, `sugestoesDeReclamacao`, `sugestoesDeSugestao` e `sugestoesDeOutro`, as de cada tipo de comentário do setor. `totemReinicioSegundos` e `totemInatividadeSegundos` são os tempos do totem, em segundos.
          * @enum {string}
          */
-        CampoDaMudanca: "texto" | "categoria" | "tipo" | "opcoes" | "sugestoes" | "sugestoesDeElogio" | "sugestoesDeReclamacao" | "sugestoesDeSugestao" | "sugestoesDeOutro" | "ordem" | "nome" | "email" | "perfil" | "setores" | "slug" | "descricao" | "horaInicio" | "horaFim" | "ativa" | "ativo";
+        CampoDaMudanca: "texto" | "categoria" | "tipo" | "opcoes" | "sugestoes" | "sugestoesDeElogio" | "sugestoesDeReclamacao" | "sugestoesDeSugestao" | "sugestoesDeOutro" | "ordem" | "nome" | "email" | "perfil" | "setores" | "slug" | "descricao" | "horaInicio" | "horaFim" | "ativa" | "ativo" | "totemReinicioSegundos" | "totemInatividadeSegundos";
         /**
          * @description `WEB` no celular ou no computador; `TOTEM` no aparelho do hospital, de um setor ou da pesquisa geral.
          * @enum {string}
@@ -11524,6 +11786,25 @@ export interface components {
                  * @enum {boolean}
                  */
                 consentimento: true;
+            };
+        };
+        /** @description Um número das configurações, com o padrão e a faixa aceita (as duas pontas valem), para a tela mostrá-los sem repeti-los no código. */
+        ConfiguracaoNumerica: {
+            /** @description O que vale agora. */
+            valor: number;
+            /** @description O que vale enquanto ninguém muda. */
+            padrao: number;
+            /** @description O menor valor aceito. */
+            minimo: number;
+            /** @description O maior valor aceito. */
+            maximo: number;
+        };
+        /** @description As configurações que mudam pelo painel. */
+        Configuracoes: {
+            /** @description Os tempos do totem, em segundos, os mesmos em todos os aparelhos. `reinicioSegundos`: quanto o agradecimento fica na tela antes de a pesquisa recomeçar. `inatividadeSegundos`: quanto tempo sem toque até o totem perguntar se a pessoa ainda está lá. */
+            totem: {
+                reinicioSegundos: components["schemas"]["ConfiguracaoNumerica"];
+                inatividadeSegundos: components["schemas"]["ConfiguracaoNumerica"];
             };
         };
         /** @description Uma conta da entrada de demonstração: a de um perfil, em que se entra sem a senha. */

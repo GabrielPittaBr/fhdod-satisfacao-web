@@ -116,6 +116,7 @@ export const ROTULO_ACAO: Record<AcaoDaAuditoria, string> = {
   criacao_de_tela_de_tv: 'Criou a tela de TV',
   alteracao_de_status_de_tela_de_tv: 'Mudou a situação da tela de TV',
   exclusao_de_tela_de_tv: 'Excluiu a tela de TV',
+  edicao_de_configuracoes: 'Mudou as configurações',
   importacao_de_escala: 'Enviou a planilha de escala',
   confirmacao_de_escala: 'Confirmou a escala',
 }
@@ -142,4 +143,6 @@ export const ROTULO_CAMPO: Record<CampoDaMudanca, string> = {
   horaFim: 'Fim',
   ativa: 'Situação',
   ativo: 'Situação',
+  totemReinicioSegundos: 'Tempo do agradecimento no totem',
+  totemInatividadeSegundos: 'Tempo sem toque no totem',
 }
