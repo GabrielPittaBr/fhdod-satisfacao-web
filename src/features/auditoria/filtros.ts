@@ -61,6 +61,7 @@ export const GRUPOS_DE_ACOES: readonly { titulo: string; acoes: readonly AcaoDaA
     acoes: ['criacao_de_tela_de_tv', 'alteracao_de_status_de_tela_de_tv', 'exclusao_de_tela_de_tv'],
   },
   { titulo: 'Escalas', acoes: ['importacao_de_escala', 'confirmacao_de_escala'] },
+  { titulo: 'Configurações', acoes: ['edicao_de_configuracoes'] },
 ]
 
 // Um valor que a API não conhece (endereço digitado ou cortado à mão) vale como "todos", em vez de virar erro.

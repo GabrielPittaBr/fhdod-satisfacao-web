@@ -91,6 +91,11 @@ describe('"O que mudou"', () => {
     expect(textoDoValor('slug', 'raio-x')).toBe('/s/raio-x')
   })
 
+  it('os tempos do totem vêm com a unidade', () => {
+    expect(textoDoValor('totemReinicioSegundos', 12)).toBe('12 segundos')
+    expect(textoDoValor('totemInatividadeSegundos', 300)).toBe('300 segundos')
+  })
+
   it('um código que o front ainda não conhece aparece como veio', () => {
     expect(textoDoValor('perfil', 'AUDITOR')).toBe('AUDITOR')
   })

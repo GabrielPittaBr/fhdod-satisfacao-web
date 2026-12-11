@@ -91,6 +91,25 @@ describe('a linha de uma ação', () => {
     )
   })
 
+  it('a mudança das configurações mostra o antes e o depois em segundos, sem alvo nem setor', () => {
+    const configuracoes: AcaoRegistrada = {
+      ...EDICAO,
+      acao: 'edicao_de_configuracoes',
+      autor: { id: 1, nome: 'Ana Souza', perfil: 'SUPER_ADMIN' },
+      alvo: null,
+      setores: [],
+      mudancas: [
+        { campo: 'totemReinicioSegundos', antes: 15, depois: 12 },
+        { campo: 'totemInatividadeSegundos', antes: 60, depois: 90 },
+      ],
+    }
+    expect(texto(configuracoes)).toBe(
+      '28/11/2026 às 10:42 Ana Souza (Super Admin) mudou as configurações O que mudou: tempo do ' +
+        'agradecimento no totem e tempo sem toque no totem Tempo do agradecimento no totem Antes 15 segundos ' +
+        'Depois 12 segundos Tempo sem toque no totem Antes 60 segundos Depois 90 segundos',
+    )
+  })
+
   it('a linha sem autor não quebra', () => {
     expect(texto({ ...EDICAO, autor: null })).toContain('Autor desconhecido editou a pergunta')
   })

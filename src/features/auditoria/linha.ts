@@ -38,8 +38,8 @@ const nomeDoCodigo = (nomes: Record<string, string>, codigo: string) => nomes[co
 
 /**
  * Um valor de "O que mudou" para ler: os códigos de perfil e de tipo de pergunta pelos nomes, a situação como
- * "Ativo" ou "Inativo" e as listas por extenso. `null` quando o campo não tinha valor. A ordem das perguntas,
- * uma lista numerada, fica com quem desenha a linha.
+ * "Ativo" ou "Inativo", os tempos com a unidade e as listas por extenso. `null` quando o campo não tinha valor.
+ * A ordem das perguntas, uma lista numerada, fica com quem desenha a linha.
  */
 export function textoDoValor(campo: CampoDaMudanca, valor: ValorDaMudanca): string | null {
   if (valor === null || valor === '') return null
@@ -47,7 +47,8 @@ export function textoDoValor(campo: CampoDaMudanca, valor: ValorDaMudanca): stri
     if (campo === 'ativa') return valor ? 'Ativa' : 'Inativa'
     return valor ? 'Ativo' : 'Inativo'
   }
-  if (typeof valor === 'number') return numero(valor)
+  if (typeof valor === 'number')
+    return campo.endsWith('Segundos') ? `${numero(valor)} segundos` : numero(valor)
   if (Array.isArray(valor)) return valor.length === 0 ? null : listaPorExtenso(valor)
   if (campo === 'perfil') return nomeDoCodigo(ROTULO_PERFIL, valor)
   if (campo === 'tipo') return nomeDoCodigo(ROTULO_TIPO_PERGUNTA, valor)
