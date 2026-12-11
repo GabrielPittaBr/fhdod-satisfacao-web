@@ -356,19 +356,47 @@ function SecaoExportacoes() {
 
 function SecaoSenha() {
   const gerenciaUsuarios = usePode('usuarios:gerenciar')
+  const linkUsuarios = (
+    <Link to="/painel/usuarios" className={classeDoLink}>
+      Usuários
+    </Link>
+  )
   return (
     <div className="grid gap-5">
       <Topico titulo="Primeiro acesso">
         <p>
-          Na primeira vez, e depois que a sua senha for redefinida, você entra com a senha provisória e o
-          painel pede para criar a sua. Basta digitar a senha nova duas vezes: a provisória você já digitou ao
-          entrar.
+          Quem cria a sua conta manda um link pelo WhatsApp e passa um código de 6 números por outro caminho,
+          por ligação ou pessoalmente. Abra o link, digite o código e crie a sua senha: você já entra no
+          painel.
         </p>
         <p>
-          Crie a senha logo: a entrada com a senha provisória vale por 30 minutos. Depois disso, o painel
-          volta para a tela de entrada, e você entra de novo com a provisória.
+          O convite vale por 3 dias e uma vez só. Se o prazo passar, ou se o código for digitado errado 5
+          vezes, peça outro convite a quem criou a sua conta.
         </p>
       </Topico>
+      {gerenciaUsuarios && (
+        <Topico titulo="Convidar alguém">
+          <ol className="grid list-decimal gap-2 pl-5 marker:font-semibold marker:text-foreground">
+            <li>
+              Em {linkUsuarios}, toque em &quot;Novo usuário&quot;, preencha o nome, o e-mail e o perfil e
+              toque em &quot;Criar usuário&quot;.
+            </li>
+            <li>
+              Na janela do convite, toque em &quot;Copiar mensagem&quot; e cole no WhatsApp da pessoa. A
+              mensagem leva o link, sem o código.
+            </li>
+            <li>
+              Passe o código por ligação ou pessoalmente. Se não der, mande em outra mensagem. Assim, quem
+              receber só o link não entra.
+            </li>
+          </ol>
+          <p>
+            O link e o código não aparecem de novo. Se a pessoa perder algum, ou se o convite vencer ou for
+            bloqueado, use &quot;Gerar novo convite&quot; na lista: o convite anterior deixa de valer. O selo
+            de cada pessoa mostra se o convite está pendente, vencido ou bloqueado.
+          </p>
+        </Topico>
+      )}
       <Topico titulo="Trocar a senha">
         <p>
           Toque no seu nome, no alto da tela, e em &quot;Trocar senha&quot;. Ali o painel pede também a senha
@@ -379,15 +407,16 @@ function SecaoSenha() {
       <Topico titulo="Esqueceu a senha?">
         <p>
           Peça a um Super Admin do hospital: em Usuários, &quot;Redefinir senha&quot; cria uma senha
-          provisória, que você troca logo no primeiro acesso.
+          provisória. Entre com ela, e o painel pede para criar a sua: basta digitar a senha nova duas vezes.
+        </p>
+        <p>
+          Crie a senha logo: a entrada com a senha provisória vale por 30 minutos. Depois disso, o painel
+          volta para a tela de entrada, e você entra de novo com a provisória.
         </p>
         {gerenciaUsuarios && (
           <p>
-            Você gerencia os usuários: quando alguém esquecer a senha, é em{' '}
-            <Link to="/painel/usuarios" className={classeDoLink}>
-              Usuários
-            </Link>{' '}
-            que você cria a senha provisória da pessoa.
+            Você gerencia os usuários: quando alguém esquecer a senha, é em {linkUsuarios} que você cria a
+            senha provisória da pessoa.
           </p>
         )}
       </Topico>
@@ -571,15 +600,16 @@ function SecaoRegistro() {
           <Link to="/painel/auditoria" className={classeDoLink}>
             Registro de ações
           </Link>{' '}
-          fica quem fez o quê no painel e quando, no horário de Brasília: as entradas no painel e as trocas de
-          senha, as mudanças nas perguntas, nos usuários, nos setores, nas categorias, nos turnos, nas telas
-          de TV e nas configurações, as escalas enviadas e confirmadas, as exportações, cada vez que alguém
-          revelou um telefone e cada passo do atendimento dos pedidos de retorno.
+          fica quem fez o quê no painel e quando, no horário de Brasília: as entradas no painel, as trocas de
+          senha e os convites, as mudanças nas perguntas, nos usuários, nos setores, nas categorias, nos
+          turnos, nas telas de TV e nas configurações, as escalas enviadas e confirmadas, as exportações, cada
+          vez que alguém revelou um telefone e cada passo do atendimento dos pedidos de retorno.
         </p>
         <p>
           Nas mudanças, &quot;O que mudou&quot; mostra o antes e o depois de cada campo; nas criações, o que
           foi criado. As exportações mostram os filtros usados e se o arquivo levou os telefones completos. O
-          registro nunca guarda senhas, telefones, o que o paciente escreveu nem o que foi conversado com ele.
+          registro nunca guarda senhas, o link e o código dos convites, telefones, o que o paciente escreveu
+          nem o que foi conversado com ele.
         </p>
       </Topico>
       <Topico titulo="Quem vê o quê">

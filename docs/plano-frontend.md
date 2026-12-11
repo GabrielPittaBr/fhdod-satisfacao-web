@@ -160,6 +160,7 @@ Nenhum dado real: nomes, telefones e comentários são inventados.
 | `/totem` | Pesquisa geral em modo totem (ticket 26) | Público, no aparelho do hospital que atende todos os setores |
 | `/tv#<token>` | TV Wall | Quem tem o link da tela |
 | `/login` | Entrada do painel | Público |
+| `/convite#<token>` | Criação da senha pelo convite (ticket 29) | Quem recebeu o link e o código |
 | `/painel` | Dashboard | Todos os perfis |
 | `/painel/respostas` | Respostas e comentários | Super Admin, Gestor, Ouvidoria |
 | `/painel/contatos` | Pedidos de retorno | Super Admin, Ouvidoria |
@@ -289,7 +290,7 @@ Atende principalmente a Renata (Ouvidoria): ela domina planilhas e filtros, mas 
 ### Cadastros, usuários e telas de TV
 
 - **Categorias e turnos** (`/painel/cadastros`): listar, criar, editar e desativar.
-- **Usuários** (`/painel/usuarios`): criar com senha provisória (mostrada uma vez), editar nome e perfil, escolher setores, ativar e desativar, redefinir senha.
+- **Usuários** (`/painel/usuarios`): criar com o convite (desde o ticket 29: a mensagem pronta para o WhatsApp, com o link, e o código de 6 números, mostrados uma vez), gerar outro convite para quem ainda não criou a senha, editar nome e perfil, escolher setores, ativar e desativar, redefinir senha (que continua com a senha provisória, mostrada uma vez).
 - **Telas de TV** (`/painel/tv`): criar uma tela mostra o link com o token **uma única vez**, com botão de copiar; desativar faz o link parar de funcionar até a tela ser ativada de novo, e excluir tira a tela da lista e faz o link nunca mais abrir (ticket 17).
 - **Escalas** (`/painel/escalas`): enviar a planilha de escala do hospital, conferir a prévia (plantões por setor e turno, profissionais, linhas com problema e as mudanças propostas nos turnos e nos setores), escolher o que aplicar e confirmar; baixar o modelo da planilha; ver as escalas importadas. A avaliação fica ligada à equipe do plantão, nunca a um profissional sozinho (ticket 23).
 - **Configurações** (`/painel/configuracoes`, ticket 27): o que vale para o hospital inteiro, uma seção por assunto, cada uma com o seu "Salvar". Começa com os dois tempos do totem, em segundos, com a faixa e o padrão que a API manda, o "Voltar ao padrão" e o aviso de quando a mudança vale. Os limites de nota, o motivo e o tamanho dos textos entram pelo ticket 28.
