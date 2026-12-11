@@ -3,6 +3,7 @@
 // Ela leva só o nome de quem recebe, o de quem convida, o link e o prazo. O código, o e-mail, o perfil e os
 // setores ficam de fora: o código é passado por outro caminho, para quem receber só o link não entrar, e o resto
 // não precisa passar pela conversa.
+import type { Usuario } from '@/lib/api/tipos'
 import { diaEHoraDeBrasilia } from '@/lib/format'
 
 export interface DadosDaMensagem {
@@ -38,3 +39,31 @@ export function mensagemDoConvite(
     `O link vale até ${diaEHoraDeBrasilia(validoAte, agora)} e só funciona uma vez. Não encaminhe esta mensagem.`,
   ].join('\n')
 }
+
+/** O selo de quem ainda não criou a senha, na lista de usuários. `aviso` pinta o selo de âmbar. */
+export interface SeloDaSenha {
+  texto: string
+  aviso: boolean
+}
+
+/**
+ * O que a lista diz da senha de cada conta ativa, pela situação que a API mandou: o convite pendente com o prazo
+ * de Brasília, o vencido, o bloqueado por códigos errados, ou a senha provisória (quem tem `trocarSenha` e nenhum
+ * convite). Sem nada disso, ou com a conta desativada, a lista não mostra selo.
+ */
+export function seloDaSenha(usuario: Usuario, agora = new Date()): SeloDaSenha | null {
+  if (!usuario.ativo) return null
+  const { convite } = usuario
+  if (convite?.situacao === 'PENDENTE')
+    return {
+      texto: `Convite pendente, vale até ${diaEHoraDeBrasilia(convite.expiraEm, agora)}`,
+      aviso: false,
+    }
+  if (convite?.situacao === 'VENCIDO') return { texto: 'Convite vencido', aviso: true }
+  if (convite?.situacao === 'BLOQUEADO')
+    return { texto: 'Convite bloqueado por códigos errados', aviso: true }
+  return usuario.trocarSenha ? { texto: 'Com senha provisória', aviso: false } : null
+}
+
+/** "Gerar novo convite" aparece para as contas ativas que ainda não criaram a própria senha. */
+export const podeGerarConvite = (usuario: Usuario) => usuario.ativo && usuario.trocarSenha

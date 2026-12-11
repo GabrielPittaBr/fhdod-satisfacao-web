@@ -14,7 +14,7 @@ export type FiltrosDoRegistro = Omit<FiltrosAuditoria, 'pagina' | 'porPagina'>
 
 /** As ações no filtro "Ação", em grupos pelo assunto, com os nomes de `ROTULO_ACAO`. */
 export const GRUPOS_DE_ACOES: readonly { titulo: string; acoes: readonly AcaoDaAuditoria[] }[] = [
-  { titulo: 'Acesso ao painel', acoes: ['login', 'troca_de_senha'] },
+  { titulo: 'Acesso ao painel', acoes: ['login', 'troca_de_senha', 'aceite_de_convite'] },
   {
     titulo: 'Perguntas',
     acoes: [
@@ -44,6 +44,7 @@ export const GRUPOS_DE_ACOES: readonly { titulo: string; acoes: readonly AcaoDaA
     titulo: 'Usuários',
     acoes: [
       'criacao_de_usuario',
+      'geracao_de_convite',
       'alteracao_de_nome_do_usuario',
       'alteracao_de_perfil',
       'alteracao_de_setores_do_usuario',
