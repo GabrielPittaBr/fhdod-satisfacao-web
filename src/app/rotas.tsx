@@ -12,6 +12,7 @@ const TotemGeralPage = lazy(() => import('@/features/pesquisa/pages/TotemGeralPa
 const TvPage = lazy(() => import('@/features/tv-wall/pages/TvPage'))
 const LoginPage = lazy(() => import('@/features/auth/pages/LoginPage'))
 const SenhaPage = lazy(() => import('@/features/auth/pages/SenhaPage'))
+const ConvitePage = lazy(() => import('@/features/auth/pages/ConvitePage'))
 const PainelLayout = lazy(() => import('@/components/layout/PainelLayout'))
 const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'))
 const RespostasPage = lazy(() => import('@/features/respostas/pages/RespostasPage'))
@@ -52,6 +53,8 @@ export const rotas: RouteObject[] = [
       { path: '/totem', element: <TotemGeralPage /> },
       { path: '/tv', element: <TvPage /> },
       { path: '/login', element: <LoginPage /> },
+      // quem recebeu o convite cria a própria senha; o token vem depois do #, como o da TV
+      { path: '/convite', element: <ConvitePage /> },
       {
         path: '/painel',
         element: <ExigeSessao />,

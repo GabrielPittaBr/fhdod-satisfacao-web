@@ -119,6 +119,8 @@ export const ROTULO_ACAO: Record<AcaoDaAuditoria, string> = {
   edicao_de_configuracoes: 'Mudou as configurações',
   importacao_de_escala: 'Enviou a planilha de escala',
   confirmacao_de_escala: 'Confirmou a escala',
+  geracao_de_convite: 'Gerou um convite para o usuário',
+  aceite_de_convite: 'Criou a própria senha pelo convite',
 }
 
 /** O nome de cada campo em "O que mudou". Tipado pelo enum do contrato, como as ações. */
@@ -145,4 +147,10 @@ export const ROTULO_CAMPO: Record<CampoDaMudanca, string> = {
   ativo: 'Situação',
   totemReinicioSegundos: 'Tempo do agradecimento no totem',
   totemInatividadeSegundos: 'Tempo sem toque no totem',
+  npsLimiteBaixa: 'Nota de 0 a 10 baixa até',
+  npsLimiteBaixissima: 'Nota de 0 a 10 baixíssima até',
+  escalaLimiteBaixa: 'Nota de 1 a 5 baixa até',
+  escalaLimiteBaixissima: 'Nota de 1 a 5 baixíssima até',
+  escalaMotivoAteNota: 'Pergunta o que não foi bom até a nota',
+  textoLimiteCaracteres: 'Limite de letras das respostas em texto',
 }

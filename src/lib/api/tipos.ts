@@ -44,6 +44,8 @@ export type Turno = Contrato['Turno']
 /** Com `temRespostas`, o tipo não pode mais mudar. */
 export type Pergunta = Contrato['Pergunta']
 export type Usuario = Contrato['Usuario']
+/** O convite com que a pessoa cria a primeira senha: o token e o código só chegam na resposta que o gera. */
+export type ConviteGerado = Contrato['ConviteGerado']
 
 // ---------- Autenticação: do contrato gerado ----------
 
@@ -51,6 +53,8 @@ export type Usuario = Contrato['Usuario']
 export type Sessao = Contrato['Sessao']
 /** Uma conta da entrada de demonstração, em que se entra sem a senha (só na demonstração pública). */
 export type ContaDeDemonstracao = Contrato['ContaDeDemonstracao']
+/** De quem é o convite, depois do código certo: o nome e o e-mail que será o login. */
+export type ConviteConferido = Contrato['ConviteConferido']
 
 // ---------- Pesquisa pública: do contrato gerado ----------
 

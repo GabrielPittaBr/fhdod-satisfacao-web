@@ -15,3 +15,10 @@ export const linkDoTotemGeral = (origem = window.location.origin) => `${origem}/
 
 /** "fhdod.org.br/avaliar": o link para ler e digitar, sem o `https://`. */
 export const linkParaLer = (link: string) => link.replace(/^https?:\/\//, '')
+
+/**
+ * O link do convite (`/convite#<token>`), que vai na mensagem para quem vai entrar no painel. O token fica depois
+ * do `#`, como o da TV: essa parte do endereço o navegador não manda ao servidor, e ela não vai para os registros
+ * de acesso.
+ */
+export const linkDoConvite = (token: string, origem = window.location.origin) => `${origem}/convite#${token}`

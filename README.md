@@ -151,6 +151,7 @@ O `pnpm dev` repassa tudo o que começa com `/api` para a API em `http://localho
 | <http://localhost:5173/totem> | A pesquisa geral no modo totem, para o aparelho do hospital que atende todos os setores. Nos aparelhos do hospital, abra sempre um link de totem: o `/avaliar` e o `/s/...` não recomeçam sozinhos |
 | <http://localhost:5173/tv#demo-recepcao-fhdod> | A TV Wall da tela de demonstração |
 | `/tv#demo-corredor-desativada` | Uma tela desativada: mostra que a tela não está ativa |
+| `/convite#<token>` | Onde quem foi convidado cria a própria senha. O link sai da janela do convite, em "Usuários"; sem o token, a página diz que o link chegou incompleto |
 | `/s/<setor>` de um setor desativado ou que não existe | A mensagem de pesquisa indisponível |
 
 As contas de demonstração são as do README da API, uma de cada perfil. No primeiro acesso, o painel pede uma senha nova antes de abrir: só a nova e a confirmação, porque a provisória acabou de ser digitada no login. A entrada com a senha provisória vale por 30 minutos.
@@ -184,7 +185,7 @@ O código fica em [`prisma/seeds/demonstracao/`](https://github.com/GabrielPitta
 Cadastre pelo próprio painel, com o Super Admin que o `pnpm db:seed` cria (o `SEED_ADMIN_EMAIL` e a senha provisória `SEED_ADMIN_PASSWORD` do `.env` da API), o que a pesquisa e os outros perfis precisam:
 
 - para a pesquisa abrir, um setor, em "Setores", com perguntas, em "Perguntas". Com o endereço `pronto-atendimento`, os links acima abrem a pesquisa;
-- para entrar com os outros perfis, os usuários, em "Usuários": a senha provisória aparece uma vez só, ao criar a conta ou ao redefinir a senha, com o botão de copiar;
+- para entrar com os outros perfis, os usuários, em "Usuários": ao criar a conta, a janela do convite mostra uma vez só a mensagem com o link e o código de 6 números. Abra o link, digite o código e crie a senha. "Redefinir senha" continua mostrando uma senha provisória, também uma vez só;
 - para o dashboard, as respostas, os pedidos de retorno e a TV terem o que mostrar, avaliações respondidas na pesquisa. O telefone para retorno é oferecido na avaliação baixa;
 - para a TV, uma tela, em "Telas de TV": o link dela, com o token depois do `#`, aparece uma vez só, ao criar a tela.
 
@@ -288,7 +289,7 @@ docker run --rm -p 8080:80 --add-host=host.docker.internal:host-gateway \
 | `/api` e `/api/*` | Repassado para a API, com o caminho inteiro | O que a API mandar |
 | `/assets/*` | Arquivo do build, com hash no nome; 404 se não existir | Um ano (`immutable`): o nome muda quando o arquivo muda |
 | Arquivo que existe, como `/favicon.svg` | O arquivo | Conferido a cada acesso (`no-cache`) |
-| Qualquer outro caminho: `/s/...`, `/totem`, `/totem/...`, `/tv`, `/painel/...` | O `index.html`, para o link abrir direto e ao recarregar | Conferido a cada acesso (`no-cache`), para uma versão nova chegar na hora |
+| Qualquer outro caminho: `/s/...`, `/totem`, `/totem/...`, `/tv`, `/convite`, `/painel/...` | O `index.html`, para o link abrir direto e ao recarregar | Conferido a cada acesso (`no-cache`), para uma versão nova chegar na hora |
 
 O que é texto (HTML, JS, CSS, JSON e SVG) sai comprimido com zstd ou gzip, conforme o navegador aceitar. Não há log de acesso: os tokens da TV e do complemento da pesquisa vão em cabeçalhos, e quem registra cada chamada é a API.
 

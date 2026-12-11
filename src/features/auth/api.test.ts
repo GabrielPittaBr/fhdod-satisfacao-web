@@ -340,3 +340,79 @@ describe('saída e troca de senha', () => {
     expect(useSessao.getState()).toMatchObject({ token: null, sessao: null })
   })
 })
+
+describe('convite', () => {
+  // token e código de mentira, só para o teste
+  const CONVITE = { token: 'tokendeteste123', codigoDeAcesso: '048213' }
+  const CONFERIDO = { nome: 'Ana Souza', email: 'ana@exemplo.com.br', expiraEm: '2026-12-13T21:40:00.000Z' }
+  const erro = (status: number, codigo: string, mensagem: string, detalhes: unknown[] = []) =>
+    json(status, { erro: { codigo, mensagem, detalhes, requestId: 'R' } })
+
+  it('confere o código sem o token do painel e devolve o nome e o e-mail', async () => {
+    useSessao.setState({ token: 'de-outra-pessoa', sessao: SESSAO })
+    rotas.set('POST /api/v1/auth/convite/conferir', () => json(200, { data: CONFERIDO }))
+
+    await expect(auth.conferirConvite(CONVITE.token, CONVITE.codigoDeAcesso)).resolves.toEqual(CONFERIDO)
+    const [pedido] = chamadasA('/api/v1/auth/convite/conferir')
+    expect(bearer(pedido!)).toBeNull()
+    expect(await pedido!.json()).toEqual(CONVITE)
+  })
+
+  it('o código errado, o convite que não vale e o limite chegam com a mensagem e os detalhes da API', async () => {
+    rotas.set('POST /api/v1/auth/convite/conferir', () =>
+      erro(400, 'VALIDACAO', 'Dados inválidos.', [
+        { campo: 'codigoDeAcesso', mensagem: 'Código incorreto. Restam 3 tentativas.' },
+      ]),
+    )
+    await expect(auth.conferirConvite(CONVITE.token, '000000')).rejects.toMatchObject({
+      status: 400,
+      detalhes: [{ campo: 'codigoDeAcesso', mensagem: 'Código incorreto. Restam 3 tentativas.' }],
+    })
+
+    rotas.set('POST /api/v1/auth/convite/conferir', () =>
+      erro(404, 'NAO_ENCONTRADO', 'Este convite não vale mais. Peça outro a quem enviou.'),
+    )
+    await expect(auth.conferirConvite(CONVITE.token, '000000')).rejects.toMatchObject({ status: 404 })
+
+    rotas.set('POST /api/v1/auth/convite/conferir', () =>
+      erro(429, 'LIMITE_ATINGIDO', 'Muitas tentativas. Espere 15 minutos e tente de novo.'),
+    )
+    await expect(auth.conferirConvite(CONVITE.token, '000000')).rejects.toMatchObject({ status: 429 })
+  })
+
+  it('aceita, entra e esquece a sessão e o cache que estavam abertos nesta aba', async () => {
+    useSessao.setState({
+      token: 'de-outra-pessoa',
+      sessao: { ...SESSAO, usuario: { ...SESSAO.usuario, id: 1 } },
+    })
+    queryClient.setQueryData(['usuarios'], ['dado de quem estava antes'])
+    rotas.set('POST /api/v1/auth/convite/aceitar', () => json(200, { data: { tokenAcesso: 'acesso-ana' } }))
+    rotas.set('GET /api/v1/auth/me', rotaQueAceita('acesso-ana'))
+
+    await auth.aceitarConvite({ ...CONVITE, novaSenha: 'senha-de-teste-1' })
+
+    const [pedido] = chamadasA('/api/v1/auth/convite/aceitar')
+    expect(bearer(pedido!)).toBeNull()
+    expect(await pedido!.json()).toEqual({ ...CONVITE, novaSenha: 'senha-de-teste-1' })
+    expect(useSessao.getState()).toMatchObject({ token: 'acesso-ana', sessao: SESSAO })
+    expect(queryClient.getQueryData(['usuarios'])).toBeUndefined()
+  })
+
+  it('a senha fora da regra chega no campo e nada muda na sessão', async () => {
+    useSessao.setState({ token: 'de-outra-pessoa', sessao: SESSAO })
+    rotas.set('POST /api/v1/auth/convite/aceitar', () =>
+      erro(400, 'VALIDACAO', 'Dados inválidos.', [
+        { campo: 'novaSenha', mensagem: 'A senha precisa ter pelo menos 10 caracteres.' },
+      ]),
+    )
+    await expect(auth.aceitarConvite({ ...CONVITE, novaSenha: 'curta' })).rejects.toBeInstanceOf(ErroApi)
+    expect(useSessao.getState()).toMatchObject({ token: 'de-outra-pessoa', sessao: SESSAO })
+  })
+
+  it('se o /auth/me falhar depois do aceite, não acusa erro: o painel recupera a sessão pelo cookie', async () => {
+    rotas.set('POST /api/v1/auth/convite/aceitar', () => json(200, { data: { tokenAcesso: 'acesso-ana' } }))
+    rotas.set('GET /api/v1/auth/me', () => erro(500, 'ERRO_INTERNO', 'Erro interno.'))
+    await expect(auth.aceitarConvite({ ...CONVITE, novaSenha: 'senha-de-teste-1' })).resolves.toBeUndefined()
+    expect(useSessao.getState()).toMatchObject({ token: null, sessao: null })
+  })
+})

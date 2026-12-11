@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
-import { KeyRound, Pencil, Plus, TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { KeyRound, Pencil, Plus, Send } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { CampoCopiavel, Confirmacao, DialogoFormulario } from '@/components/crud'
@@ -29,9 +29,12 @@ import {
   criarUsuario,
   definirSetores,
   editarUsuario,
+  gerarConvite,
   listarUsuarios,
   redefinirSenha,
 } from '../api'
+import { type DadosDoConvite, JanelaDoConvite } from '../components/JanelaDoConvite'
+import { podeGerarConvite, seloDaSenha } from '../convite'
 
 const PERFIS = Object.keys(ROTULO_PERFIL) as Perfil[]
 /** Estes perfis enxergam só os setores vinculados; os outros veem todos. */
@@ -52,7 +55,7 @@ function Formulario({
 }: {
   usuario: Usuario | null
   aoFechar: () => void
-  aoCriar: (senha: Senha) => void
+  aoCriar: (convite: DadosDoConvite) => void
 }) {
   const setores = useQuery({ queryKey: ['setores'], queryFn: listarSetores })
   // a API recusa (409): o Super Admin que se rebaixasse perderia o acesso aos usuários
@@ -79,28 +82,24 @@ function Formulario({
         return null
       }
       const criado = await criarUsuario({ nome: d.nome, email: d.email, perfil: d.perfil })
-      const senha: Senha = {
-        nome: criado.usuario.nome,
-        email: criado.usuario.email,
-        senha: criado.senhaProvisoria,
-      }
-      // A conta já existe e a senha provisória não volta mais: se os setores falharem, ela aparece mesmo
-      // assim, com o aviso para escolher os setores de novo em "Editar".
+      const convite: DadosDoConvite = { nome: criado.usuario.nome, convite: criado.convite }
+      // A conta já existe e o convite não volta mais: se os setores falharem, ele aparece mesmo assim, com o
+      // aviso para escolher os setores de novo em "Editar".
       if (setorIds.length > 0) {
         try {
           await definirSetores(criado.usuario.id, setorIds)
         } catch (erro) {
-          return { ...senha, erroNosSetores: mensagemDeErro(erro) }
+          return { ...convite, erroNosSetores: mensagemDeErro(erro) }
         }
       }
-      return senha
+      return convite
     },
     {
       recarregar: ['usuarios'],
       sucesso: usuario ? 'Usuário atualizado' : undefined,
-      aoConcluir: (senha) => {
+      aoConcluir: (convite) => {
         aoFechar()
-        if (senha) aoCriar(senha)
+        if (convite) aoCriar(convite)
       },
       aoFalhar: (erro) => aplicarErroDaApi(form, erro),
     },
@@ -114,7 +113,7 @@ function Formulario({
       descricao={
         usuario
           ? 'O e-mail não muda. Para trocar a senha, use "Redefinir senha".'
-          : 'O sistema cria uma senha provisória. A pessoa troca no primeiro acesso.'
+          : 'O sistema cria um convite: você manda o link e passa o código, e a pessoa cria a própria senha.'
       }
       rotuloSalvar={usuario ? 'Salvar usuário' : 'Criar usuário'}
       salvando={salvar.isPending}
@@ -181,11 +180,9 @@ interface Senha {
   nome: string
   email: string
   senha: string
-  /** A conta foi criada, mas os setores não foram gravados. */
-  erroNosSetores?: string
 }
 
-/** A senha provisória aparece uma única vez, logo depois de criada. */
+/** A senha provisória de "Redefinir senha" aparece uma única vez, logo depois de criada. */
 function SenhaProvisoria({ dados, aoFechar }: { dados: Senha; aoFechar: () => void }) {
   return (
     <Dialog open onOpenChange={(abrir) => !abrir && aoFechar()}>
@@ -196,18 +193,6 @@ function SenhaProvisoria({ dados, aoFechar }: { dados: Senha; aoFechar: () => vo
             Anote ou copie agora: ela não aparece de novo. No primeiro acesso, o sistema pede uma senha nova.
           </DialogDescription>
         </DialogHeader>
-        {dados.erroNosSetores && (
-          <p
-            role="alert"
-            className="flex items-start gap-2 rounded-lg border border-aviso-borda bg-aviso-fundo px-3 py-2 text-sm text-aviso"
-          >
-            <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-            <span>
-              A conta foi criada, mas os setores não foram salvos ({dados.erroNosSetores}). Depois de anotar a
-              senha, use &quot;Editar&quot; para escolher os setores de novo.
-            </span>
-          </p>
-        )}
         <CampoCopiavel rotulo="E-mail" valor={dados.email} />
         <CampoCopiavel rotulo="Senha provisória" valor={dados.senha} />
         <DialogFooter>
@@ -218,6 +203,22 @@ function SenhaProvisoria({ dados, aoFechar }: { dados: Senha; aoFechar: () => vo
   )
 }
 
+/** O selo de quem ainda não criou a senha: convite pendente, vencido, bloqueado ou senha provisória. */
+function SeloDaConta({ usuario }: { usuario: Usuario }) {
+  const selo = seloDaSenha(usuario)
+  if (!selo) return null
+  return (
+    <span
+      className={cn(
+        'rounded-md border px-1.5 text-xs leading-6 font-medium',
+        selo.aviso ? 'border-aviso-borda bg-aviso-fundo text-aviso' : 'border-input/50',
+      )}
+    >
+      {selo.texto}
+    </span>
+  )
+}
+
 /** /painel/usuarios: quem entra no painel e o que cada pessoa enxerga. */
 export default function UsuariosPage() {
   const consulta = useQuery({ queryKey: ['usuarios'], queryFn: listarUsuarios })
@@ -225,7 +226,11 @@ export default function UsuariosPage() {
   const meuId = useSessao((s) => s.sessao?.usuario.id)
   const [editando, setEditando] = useState<Usuario | 'novo' | null>(null)
   const [senha, setSenha] = useState<Senha | null>(null)
+  const [convite, setConvite] = useState<DadosDoConvite | null>(null)
   const [redefinindo, setRedefinindo] = useState<Usuario | null>(null)
+  const [reconvidando, setReconvidando] = useState<Usuario | null>(null)
+  // o botão que começou a ação: o foco volta a ele quando a janela do convite fecha
+  const quemAbriu = useRef<HTMLElement>(null)
 
   const status = useSalvar(
     ({ id, ativo }: { id: number; ativo: boolean }) => alterarStatusUsuario(id, ativo),
@@ -241,6 +246,13 @@ export default function UsuariosPage() {
       aoConcluir: setSenha,
     },
   )
+  const novoConvite = useSalvar(
+    async (u: Usuario): Promise<DadosDoConvite> => ({ nome: u.nome, convite: await gerarConvite(u.id) }),
+    {
+      recarregar: ['usuarios'],
+      aoConcluir: setConvite,
+    },
+  )
   const nomesDosSetores = (ids: number[]) =>
     ids
       .map((id) => setores.data?.find((s) => s.id === id)?.nome)
@@ -252,7 +264,12 @@ export default function UsuariosPage() {
       titulo="Usuários"
       descricao="Cada pessoa vê só o que o seu perfil permite. Desativar alguém encerra as sessões abertas na hora."
       acoes={
-        <Button onClick={() => setEditando('novo')}>
+        <Button
+          onClick={(evento) => {
+            quemAbriu.current = evento.currentTarget
+            setEditando('novo')
+          }}
+        >
           <Plus aria-hidden />
           Novo usuário
         </Button>
@@ -281,11 +298,7 @@ export default function UsuariosPage() {
                           Inativo
                         </span>
                       )}
-                      {u.trocarSenha && u.ativo && (
-                        <span className="rounded-md border border-input/50 px-1.5 text-xs leading-6 font-medium">
-                          Com senha provisória
-                        </span>
-                      )}
+                      <SeloDaConta usuario={u} />
                     </h2>
                     <p className="text-sm break-all text-muted-foreground">{u.email}</p>
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -302,6 +315,19 @@ export default function UsuariosPage() {
                       <Pencil aria-hidden />
                       Editar
                     </Button>
+                    {podeGerarConvite(u) && (
+                      <Button
+                        variant="outline"
+                        disabled={novoConvite.isPending}
+                        onClick={(evento) => {
+                          quemAbriu.current = evento.currentTarget
+                          setReconvidando(u)
+                        }}
+                      >
+                        <Send aria-hidden />
+                        Gerar novo convite
+                      </Button>
+                    )}
                     <Button
                       variant="outline"
                       disabled={redefinicao.isPending}
@@ -329,7 +355,7 @@ export default function UsuariosPage() {
         <Formulario
           usuario={editando === 'novo' ? null : editando}
           aoFechar={() => setEditando(null)}
-          aoCriar={setSenha}
+          aoCriar={setConvite}
         />
       )}
       <Confirmacao
@@ -340,6 +366,25 @@ export default function UsuariosPage() {
         rotuloConfirmar="Redefinir senha"
         aoConfirmar={() => redefinindo && redefinicao.mutate(redefinindo)}
       />
+      <Confirmacao
+        aberta={reconvidando !== null}
+        aoFechar={() => setReconvidando(null)}
+        titulo={reconvidando ? 'Gerar novo convite para ' + reconvidando.nome + '?' : 'Gerar novo convite?'}
+        descricao={
+          reconvidando?.convite
+            ? 'O link do convite anterior deixa de funcionar. O sistema mostra o link e o código novos para você mandar.'
+            : 'A senha provisória deixa de funcionar. O sistema mostra o link e o código do convite para você mandar.'
+        }
+        rotuloConfirmar="Gerar novo convite"
+        aoConfirmar={() => reconvidando && novoConvite.mutate(reconvidando)}
+      />
+      {convite && (
+        <JanelaDoConvite
+          dados={convite}
+          aoFechar={() => setConvite(null)}
+          focoReserva={() => quemAbriu.current}
+        />
+      )}
       {senha && <SenhaProvisoria dados={senha} aoFechar={() => setSenha(null)} />}
     </Pagina>
   )
