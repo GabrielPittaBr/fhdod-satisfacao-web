@@ -106,6 +106,7 @@ function SecaoIndicadores() {
 function SecaoPesquisa() {
   const podeSetores = usePode('setores:gerenciar')
   const podePerguntas = usePode('perguntas:gerenciar')
+  const podeConfigurar = usePode('configuracoes:gerenciar')
   const linkSetores = (
     <Link to="/painel/setores" className={classeDoLink}>
       Setores
@@ -168,6 +169,21 @@ function SecaoPesquisa() {
         <p>
           Não use o /avaliar nem o /s/ e o nome do setor nesses aparelhos. Eles são para o celular do paciente
           e, por isso, não recomeçam sozinhos: as respostas de quem foi embora ficariam na tela.
+        </p>
+        <p>
+          O totem tem dois tempos: quanto o agradecimento fica na tela e quanto o aparelho espera sem ninguém
+          tocar até perguntar &quot;Ainda está aí?&quot;. Eles são os mesmos em todos os aparelhos.{' '}
+          {podeConfigurar ? (
+            <>
+              Você os muda em{' '}
+              <Link to="/painel/configuracoes" className={classeDoLink}>
+                Configurações
+              </Link>
+              , e cada totem passa a usar os novos quando recomeça.
+            </>
+          ) : (
+            <>Quem os muda é o Super Admin, em Configurações.</>
+          )}
         </p>
       </Topico>
       <Topico>
@@ -556,9 +572,9 @@ function SecaoRegistro() {
             Registro de ações
           </Link>{' '}
           fica quem fez o quê no painel e quando, no horário de Brasília: as entradas no painel e as trocas de
-          senha, as mudanças nas perguntas, nos usuários, nos setores, nas categorias, nos turnos e nas telas
-          de TV, as escalas enviadas e confirmadas, as exportações, cada vez que alguém revelou um telefone e
-          cada passo do atendimento dos pedidos de retorno.
+          senha, as mudanças nas perguntas, nos usuários, nos setores, nas categorias, nos turnos, nas telas
+          de TV e nas configurações, as escalas enviadas e confirmadas, as exportações, cada vez que alguém
+          revelou um telefone e cada passo do atendimento dos pedidos de retorno.
         </p>
         <p>
           Nas mudanças, &quot;O que mudou&quot; mostra o antes e o depois de cada campo; nas criações, o que
