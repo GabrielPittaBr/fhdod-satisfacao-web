@@ -110,6 +110,30 @@ describe('a linha de uma ação', () => {
     )
   })
 
+  it('a mudança dos limites de nota e dos textos se lê como frase, com o antes e o depois', () => {
+    const configuracoes: AcaoRegistrada = {
+      ...EDICAO,
+      acao: 'edicao_de_configuracoes',
+      autor: { id: 1, nome: 'Ana Souza', perfil: 'SUPER_ADMIN' },
+      alvo: null,
+      setores: [],
+      mudancas: [
+        { campo: 'npsLimiteBaixa', antes: 6, depois: 5 },
+        { campo: 'escalaLimiteBaixissima', antes: 1, depois: 2 },
+        { campo: 'escalaMotivoAteNota', antes: 2, depois: 3 },
+        { campo: 'textoLimiteCaracteres', antes: 500, depois: 800 },
+      ],
+    }
+    expect(texto(configuracoes)).toBe(
+      '28/11/2026 às 10:42 Ana Souza (Super Admin) mudou as configurações O que mudou: nota baixa de 0 a 10, ' +
+        'nota baixíssima de 1 a 5, pergunta do que não foi bom e tamanho máximo dos textos ' +
+        'Nota baixa de 0 a 10 Antes até 6 Depois até 5 ' +
+        'Nota baixíssima de 1 a 5 Antes até 1 (Muito ruim) Depois até 2 (Ruim) ' +
+        'Pergunta do que não foi bom Antes até 2 (Ruim) Depois até 3 (Regular) ' +
+        'Tamanho máximo dos textos Antes 500 letras Depois 800 letras',
+    )
+  })
+
   it('a linha sem autor não quebra', () => {
     expect(texto({ ...EDICAO, autor: null })).toContain('Autor desconhecido editou a pergunta')
   })
