@@ -30,6 +30,15 @@
 		file_server
 	}
 
+	# O convite tem um HTML próprio, com o card do link no WhatsApp (ticket 30): a mesma aplicação, com outras tags no
+	# <head>. O WhatsApp não roda o JavaScript, então o card precisa vir pronto no HTML. Só o /convite: o token vem
+	# depois do #, que não chega aqui. Sem cache, como o index.html.
+	handle /convite {
+		header Cache-Control "no-cache"
+		rewrite * /convite.html
+		file_server
+	}
+
 	# O resto é a aplicação: o arquivo, se existir; se não, o index.html, para /s/..., /totem, /totem/..., /tv e
 	# /painel/... abrirem direto e ao recarregar. Sem cache: o navegador confere a versão a cada acesso.
 	handle {

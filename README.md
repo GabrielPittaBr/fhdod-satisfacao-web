@@ -93,7 +93,7 @@ Para testar sem instalar nada: **https://fhdod-satisfacao.vercel.app**, com os d
 - **Paciente:** https://fhdod-satisfacao.vercel.app/avaliar (a pesquisa geral) ou o link de um setor, como https://fhdod-satisfacao.vercel.app/s/laboratorio.
 - **TV:** https://fhdod-satisfacao.vercel.app/tv#demo-recepcao-fhdod.
 
-O site e a API ficam na Vercel, e o banco, no Supabase. O `vercel.json` repassa o `/api` para a API, como o Caddy faz no servidor. A entrada sem senha só existe na demonstração: quem a liga é a API (`DEMO_LOGIN_ENABLED`, no README de lá, em "Demonstração pública na Vercel").
+O site e a API ficam na Vercel, e o banco, no Supabase. O `vercel.json` repassa o `/api` para a API, como o Caddy faz no servidor, e serve o `convite.html` em `/convite`. O card do convite no WhatsApp leva o domínio de produção do projeto (`VERCEL_PROJECT_PRODUCTION_URL`, que a Vercel passa ao build), sem configurar nada. A entrada sem senha só existe na demonstração: quem a liga é a API (`DEMO_LOGIN_ENABLED`, no README de lá, em "Demonstração pública na Vercel").
 
 ## 🚀 Como rodar
 
@@ -151,7 +151,7 @@ O `pnpm dev` repassa tudo o que começa com `/api` para a API em `http://localho
 | <http://localhost:5173/totem> | A pesquisa geral no modo totem, para o aparelho do hospital que atende todos os setores. Nos aparelhos do hospital, abra sempre um link de totem: o `/avaliar` e o `/s/...` não recomeçam sozinhos |
 | <http://localhost:5173/tv#demo-recepcao-fhdod> | A TV Wall da tela de demonstração |
 | `/tv#demo-corredor-desativada` | Uma tela desativada: mostra que a tela não está ativa |
-| `/convite#<token>` | Onde quem foi convidado cria a própria senha. O link sai da janela do convite, em "Usuários"; sem o token, a página diz que o link chegou incompleto |
+| `/convite#<token>` | Onde quem foi convidado cria a própria senha. O link sai da janela do convite, em "Usuários"; sem o token, a página diz que o link chegou incompleto. É a única página com HTML próprio, o `convite.html`, que traz o card do link no WhatsApp (ticket 30) |
 | `/s/<setor>` de um setor desativado ou que não existe | A mensagem de pesquisa indisponível |
 
 As contas de demonstração são as do README da API, uma de cada perfil. No primeiro acesso, o painel pede uma senha nova antes de abrir: só a nova e a confirmação, porque a provisória acabou de ser digitada no login. A entrada com a senha provisória vale por 30 minutos.
@@ -278,6 +278,12 @@ docker run --rm -p 8080:80 --add-host=host.docker.internal:host-gateway \
 | `DOMAIN` | nenhum: HTTP na porta 80 | O domínio do site, como `avaliacao.exemplo.com.br`. Com ele, o Caddy emite e renova o HTTPS sozinho e manda o HTTP para o HTTPS |
 | `API_UPSTREAM` | `api:3333` | Para onde vai o `/api`: o serviço e a porta da API no compose de produção |
 
+No **build** da imagem (`--build-arg`), não no `docker run`:
+
+| Argumento | Padrão | Para quê |
+| --- | --- | --- |
+| `SITE_URL` | nenhum: o build avisa, e o card sai sem a imagem | O endereço do site, com `https://`, como `https://avaliacao.exemplo.com.br`. Entra no `og:url` e no `og:image` do card do link do convite no WhatsApp (ticket 30), que precisam do endereço completo. Aceita a lista do `CORS_ORIGIN` da API e usa o primeiro endereço; o compose de produção da API passa o `CORS_ORIGIN` |
+
 > [!WARNING]
 > `DOMAIN` vazio não é o mesmo que sem `DOMAIN`: com `DOMAIN=`, o Caddy não sobe e acusa `unrecognized global option`. No compose, use `${DOMAIN:?defina o DOMAIN no .env}`. Para testar na máquina, `DOMAIN=:80` serve em HTTP, e `DOMAIN=localhost`, em HTTPS com o certificado do próprio Caddy (`-p 8443:443` e o aviso do navegador são o esperado).
 
@@ -289,7 +295,8 @@ docker run --rm -p 8080:80 --add-host=host.docker.internal:host-gateway \
 | `/api` e `/api/*` | Repassado para a API, com o caminho inteiro | O que a API mandar |
 | `/assets/*` | Arquivo do build, com hash no nome; 404 se não existir | Um ano (`immutable`): o nome muda quando o arquivo muda |
 | Arquivo que existe, como `/favicon.svg` | O arquivo | Conferido a cada acesso (`no-cache`) |
-| Qualquer outro caminho: `/s/...`, `/totem`, `/totem/...`, `/tv`, `/convite`, `/painel/...` | O `index.html`, para o link abrir direto e ao recarregar | Conferido a cada acesso (`no-cache`), para uma versão nova chegar na hora |
+| `/convite` | O `convite.html`: a mesma aplicação, com o card do link no WhatsApp no `<head>` | Conferido a cada acesso (`no-cache`) |
+| Qualquer outro caminho: `/s/...`, `/totem`, `/totem/...`, `/tv`, `/painel/...` | O `index.html`, para o link abrir direto e ao recarregar | Conferido a cada acesso (`no-cache`), para uma versão nova chegar na hora |
 
 O que é texto (HTML, JS, CSS, JSON e SVG) sai comprimido com zstd ou gzip, conforme o navegador aceitar. Não há log de acesso: os tokens da TV e do complemento da pesquisa vão em cabeçalhos, e quem registra cada chamada é a API.
 
@@ -309,7 +316,10 @@ Por exemplo, num compose em `infra/`, no repositório da API (os caminhos são r
 
 ```yaml
 caddy:
-  build: ../../fhdod-satisfacao-web
+  build:
+    context: ../../fhdod-satisfacao-web
+    args:
+      SITE_URL: ${CORS_ORIGIN:?defina o CORS_ORIGIN no .env}
   environment:
     DOMAIN: ${DOMAIN:?defina o DOMAIN no .env}
   ports:
@@ -324,7 +334,7 @@ caddy:
       condition: service_healthy
 ```
 
-**Hospedagem estática:** o build também é um site estático comum, que pode ir para uma hospedagem estática numa demonstração. O `vercel.json` (Vercel) e o `public/_redirects` (Netlify e Cloudflare Pages) fazem os links diretos abrirem ao recarregar. Sem a API atrás do `/api`, a pesquisa, o painel e a TV mostram que não deu para abrir.
+**Hospedagem estática:** o build também é um site estático comum, que pode ir para uma hospedagem estática numa demonstração. O `vercel.json` (Vercel) e o `public/_redirects` (Netlify e Cloudflare Pages) fazem os links diretos abrirem ao recarregar, com o `/convite` no `convite.html`. Fora da Vercel, o build precisa do `SITE_URL` para o card do convite ter a imagem. Sem a API atrás do `/api`, a pesquisa, o painel e a TV mostram que não deu para abrir.
 
 </details>
 

@@ -160,7 +160,7 @@ Nenhum dado real: nomes, telefones e comentários são inventados.
 | `/totem` | Pesquisa geral em modo totem (ticket 26) | Público, no aparelho do hospital que atende todos os setores |
 | `/tv#<token>` | TV Wall | Quem tem o link da tela |
 | `/login` | Entrada do painel | Público |
-| `/convite#<token>` | Criação da senha pelo convite (ticket 29) | Quem recebeu o link e o código |
+| `/convite#<token>` | Criação da senha pelo convite (ticket 29), com o card do link no WhatsApp no `convite.html` (ticket 30) | Quem recebeu o link e o código |
 | `/painel` | Dashboard | Todos os perfis |
 | `/painel/respostas` | Respostas e comentários | Super Admin, Gestor, Ouvidoria |
 | `/painel/contatos` | Pedidos de retorno | Super Admin, Ouvidoria |
