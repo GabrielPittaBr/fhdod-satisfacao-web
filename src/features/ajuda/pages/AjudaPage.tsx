@@ -418,8 +418,8 @@ function SecaoSenha() {
               toque em &quot;Criar usuário&quot;.
             </li>
             <li>
-              Na janela do convite, toque em &quot;Copiar mensagem&quot; e cole no WhatsApp da pessoa. A
-              mensagem leva o link, sem o código.
+              Na janela do convite, toque em &quot;Compartilhar mensagem&quot; e escolha o WhatsApp, o e-mail
+              ou outro app. A mensagem leva o link, sem o código.
             </li>
             <li>
               Passe o código por ligação ou pessoalmente. Se não der, mande em outra mensagem. Assim, quem
