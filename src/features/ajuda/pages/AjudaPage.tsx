@@ -1,9 +1,14 @@
+import { useQuery } from '@tanstack/react-query'
 import { Mail } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Bloco, Pagina } from '@/components/layout/Pagina'
 import { barraDoCelular, gruposDoMenu } from '@/components/layout/menu'
-import { AJUDA, type AssuntoDaAjuda } from '@/features/dashboard/ajuda'
+import type { AssuntoDaAjuda } from '@/features/dashboard/ajuda'
+import { useAjudaDosIndicadores } from '@/features/dashboard/hooks/useAjudaDosIndicadores'
+import { buscarLimitesDaPesquisa } from '@/features/perguntas/api'
+import { numero } from '@/lib/format'
+import { notasDoMotivo } from '@/lib/limites'
 import { usePode, useSessao } from '@/stores/sessao'
 import { CONTATOS, secoesVisiveis, type IdDaSecao } from '../secoes'
 
@@ -20,11 +25,12 @@ function Topico({ titulo, children }: { titulo?: string; children: ReactNode }) 
   )
 }
 
-/** Um assunto dos indicadores, com o mesmo texto do "?" do dashboard. */
+/** Um assunto dos indicadores, com o mesmo texto do "?" do dashboard (o das notas baixas, com os limites de agora). */
 function TopicoDosIndicadores({ assunto }: { assunto: AssuntoDaAjuda }) {
+  const { titulo, paragrafos } = useAjudaDosIndicadores()[assunto]
   return (
-    <Topico titulo={AJUDA[assunto].titulo}>
-      {AJUDA[assunto].paragrafos.map((paragrafo) => (
+    <Topico titulo={titulo}>
+      {paragrafos.map((paragrafo) => (
         <p key={paragrafo}>{paragrafo}</p>
       ))}
     </Topico>
@@ -107,6 +113,17 @@ function SecaoPesquisa() {
   const podeSetores = usePode('setores:gerenciar')
   const podePerguntas = usePode('perguntas:gerenciar')
   const podeConfigurar = usePode('configuracoes:gerenciar')
+  // até qual nota perguntar o motivo e o tamanho dos textos, como o paciente os vê; sem eles, o texto fica sem números
+  const limites = useQuery({
+    queryKey: ['limites-da-pesquisa'],
+    queryFn: buscarLimitesDaPesquisa,
+    staleTime: 5 * 60_000,
+  })
+  const motivo = limites.data?.motivoAteNota
+  const notasDoLimite = motivo ? notasDoMotivo(motivo) : null
+  const notasQueAbremOMotivo = notasDoLimite
+    ? `${notasDoLimite.texto} ${notasDoLimite.plural ? 'abrem' : 'abre'}`
+    : 'as notas mais baixas abrem'
   const linkSetores = (
     <Link to="/painel/setores" className={classeDoLink}>
       Setores
@@ -188,10 +205,28 @@ function SecaoPesquisa() {
       </Topico>
       <Topico>
         <p>
-          Nas perguntas de rostinhos, a nota 1 (Muito ruim) ou 2 (Ruim) abre a pergunta &quot;Quer contar o
-          que não foi bom?&quot;, com uma caixa de texto. Escrever é opcional, e a pessoa pode pular. O que
-          ela escreve aparece em Respostas, no detalhe da avaliação, abaixo da nota da pergunta. Até qual nota
-          a pesquisa pergunta é uma configuração do sistema.
+          Nas perguntas de rostinhos, {notasQueAbremOMotivo} a pergunta &quot;Quer contar o que não foi
+          bom?&quot;, com uma caixa de texto. Escrever é opcional, e a pessoa pode pular. O que ela escreve
+          aparece em Respostas, no detalhe da avaliação, abaixo da nota da pergunta.
+        </p>
+        <p>
+          {limites.data
+            ? `Cada texto que o paciente escreve, no que não foi bom, no comentário e nas perguntas de resposta escrita, vai até ${numero(limites.data.limiteDeLetras)} letras.`
+            : 'Cada texto que o paciente escreve, no que não foi bom, no comentário e nas perguntas de resposta escrita, tem um tamanho máximo.'}{' '}
+          {podeConfigurar ? (
+            <>
+              Até qual nota a pesquisa pergunta e o tamanho dos textos ficam em{' '}
+              <Link to="/painel/configuracoes" className={classeDoLink}>
+                Configurações
+              </Link>
+              .
+            </>
+          ) : (
+            <>
+              Quem muda até qual nota a pesquisa pergunta e o tamanho dos textos é o Super Admin, em
+              Configurações.
+            </>
+          )}
         </p>
         <p>
           No fim, o paciente pode deixar um comentário e um telefone para o hospital retornar. No totem, o

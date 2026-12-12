@@ -96,6 +96,15 @@ describe('"O que mudou"', () => {
     expect(textoDoValor('totemInatividadeSegundos', 300)).toBe('300 segundos')
   })
 
+  it('os limites de nota se leem "até a nota", com o rostinho na de 1 a 5, e o tamanho dos textos, em letras', () => {
+    expect(textoDoValor('npsLimiteBaixa', 6)).toBe('até 6')
+    expect(textoDoValor('npsLimiteBaixissima', 0)).toBe('até 0')
+    expect(textoDoValor('escalaLimiteBaixa', 3)).toBe('até 3 (Regular)')
+    expect(textoDoValor('escalaLimiteBaixissima', 1)).toBe('até 1 (Muito ruim)')
+    expect(textoDoValor('escalaMotivoAteNota', 2)).toBe('até 2 (Ruim)')
+    expect(textoDoValor('textoLimiteCaracteres', 1000)).toBe('1.000 letras')
+  })
+
   it('um código que o front ainda não conhece aparece como veio', () => {
     expect(textoDoValor('perfil', 'AUDITOR')).toBe('AUDITOR')
   })

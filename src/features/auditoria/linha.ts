@@ -8,6 +8,7 @@ import type {
   ValorDaMudanca,
 } from '@/lib/api/tipos'
 import { dataCurta, listaPorExtenso, numero } from '@/lib/format'
+import { notaComRostinho } from '@/lib/limites'
 import { ROTULO_CAMPO, ROTULO_CANAL, ROTULO_PERFIL, ROTULO_TIPO_PERGUNTA } from '@/lib/rotulos'
 
 type Exportacao = NonNullable<AcaoRegistrada['exportacao']>
@@ -36,9 +37,27 @@ export const camposDaMudanca = (mudancas: readonly MudancaDaAcao[]) =>
 /** O nome de um código do contrato; um código que o front ainda não conhece aparece como veio. */
 const nomeDoCodigo = (nomes: Record<string, string>, codigo: string) => nomes[codigo] ?? codigo
 
+/** Os limites de nota das configurações, que se leem "até a nota": na de 1 a 5, com o nome do rostinho. */
+const LIMITES_DE_NOTA: Partial<Record<CampoDaMudanca, (nota: number) => string>> = {
+  npsLimiteBaixa: String,
+  npsLimiteBaixissima: String,
+  escalaLimiteBaixa: notaComRostinho,
+  escalaLimiteBaixissima: notaComRostinho,
+  escalaMotivoAteNota: notaComRostinho,
+}
+
+/** Um número de "O que mudou", com a unidade: os tempos em segundos, os textos em letras e as notas "até 6". */
+function numeroDoCampo(campo: CampoDaMudanca, valor: number) {
+  const nomeDaNota = LIMITES_DE_NOTA[campo]
+  if (nomeDaNota) return `até ${nomeDaNota(valor)}`
+  if (campo.endsWith('Segundos')) return `${numero(valor)} segundos`
+  if (campo === 'textoLimiteCaracteres') return `${numero(valor)} letras`
+  return numero(valor)
+}
+
 /**
  * Um valor de "O que mudou" para ler: os códigos de perfil e de tipo de pergunta pelos nomes, a situação como
- * "Ativo" ou "Inativo", os tempos com a unidade e as listas por extenso. `null` quando o campo não tinha valor.
+ * "Ativo" ou "Inativo", os números com a unidade e as listas por extenso. `null` quando o campo não tinha valor.
  * A ordem das perguntas, uma lista numerada, fica com quem desenha a linha.
  */
 export function textoDoValor(campo: CampoDaMudanca, valor: ValorDaMudanca): string | null {
@@ -47,8 +66,7 @@ export function textoDoValor(campo: CampoDaMudanca, valor: ValorDaMudanca): stri
     if (campo === 'ativa') return valor ? 'Ativa' : 'Inativa'
     return valor ? 'Ativo' : 'Inativo'
   }
-  if (typeof valor === 'number')
-    return campo.endsWith('Segundos') ? `${numero(valor)} segundos` : numero(valor)
+  if (typeof valor === 'number') return numeroDoCampo(campo, valor)
   if (Array.isArray(valor)) return valor.length === 0 ? null : listaPorExtenso(valor)
   if (campo === 'perfil') return nomeDoCodigo(ROTULO_PERFIL, valor)
   if (campo === 'tipo') return nomeDoCodigo(ROTULO_TIPO_PERGUNTA, valor)

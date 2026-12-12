@@ -176,6 +176,11 @@ export type Configuracoes = Contrato['Configuracoes']
 /** Um número das configurações, com o padrão e a faixa aceita: a tela os mostra sem repeti-los no código. */
 export type ConfiguracaoNumerica = Contrato['ConfiguracaoNumerica']
 export type MudancaDasConfiguracoes = CorpoDe<'/api/v1/configuracoes', 'patch'>
+/**
+ * Os quatro limites de nota de agora, para a ajuda dos indicadores. Uma avaliação mais antiga pode ter nascido com
+ * outros: a classificação dela vem pronta da API.
+ */
+export type LimitesDeNota = Contrato['LimitesDeNota']
 
 // ---------- TV Wall: do contrato gerado ----------
 
