@@ -8,6 +8,7 @@ import type { AssuntoDaAjuda } from '@/features/dashboard/ajuda'
 import { useAjudaDosIndicadores } from '@/features/dashboard/hooks/useAjudaDosIndicadores'
 import { buscarLimitesDaPesquisa } from '@/features/perguntas/api'
 import { numero } from '@/lib/format'
+import { linkDaTv, linkParaLer } from '@/lib/links'
 import { notasDoMotivo } from '@/lib/limites'
 import { usePode, useSessao } from '@/stores/sessao'
 import { CONTATOS, secoesVisiveis, type IdDaSecao } from '../secoes'
@@ -549,40 +550,88 @@ function SecaoEscalas() {
   )
 }
 
-const PASSOS_DA_TV = [
-  <>
-    Em{' '}
-    <Link to="/painel/tv" className={classeDoLink}>
-      Telas de TV
-    </Link>
-    , toque em &quot;Nova tela&quot; e diga onde a TV fica, como &quot;Recepção principal&quot;.
-  </>,
-  <>
-    Copie o link, que aparece uma vez só. Se quem vai instalar a TV é outra pessoa (a TI, por exemplo), mande
-    o link para ela por e-mail ou pelo chat interno: ela não precisa de acesso ao painel.
-  </>,
-  <>Abra o link no navegador da TV e toque uma vez na tela, para ela ficar em tela cheia.</>,
-  <>
-    Confira em Telas de TV o &quot;Último acesso&quot; da tela: ele aparece em instantes, sem recarregar, e
-    mostra que a TV abriu.
-  </>,
-  <>
-    Para tirar a TV do ar por um tempo, toque em &quot;Desativar&quot;: o mesmo link volta a abrir quando você
-    toca em &quot;Ativar de novo&quot;. Se o link se perder ou vazar, toque em &quot;Excluir&quot; e crie
-    outra tela, com um link novo: o link da tela excluída nunca mais abre, e a exclusão não se desfaz.
-  </>,
-]
+/**
+ * O passo a passo de colocar a TV no ar (ticket 31): o mesmo da janela do código, de "Como colocar na TV", em Telas
+ * de TV, e do README. O endereço é o de onde o painel está aberto, como a janela mostra.
+ */
+function passosDaTv(endereco: string) {
+  return [
+    <>
+      Em{' '}
+      <Link to="/painel/tv" className={classeDoLink}>
+        Telas de TV
+      </Link>
+      , toque em &quot;Nova tela&quot; e diga onde a TV fica, como &quot;Recepção principal&quot;. A janela
+      mostra o endereço e um código de 6 números, que vale por 1 hora e uma vez só.
+    </>,
+    <>
+      No navegador da TV, abra o endereço{' '}
+      <strong translate="no" className="text-foreground">
+        {endereco}
+      </strong>
+      . Se quem vai instalar a TV é outra pessoa (a TI, por exemplo), toque em &quot;Copiar instruções&quot; e
+      mande o texto por e-mail ou pelo chat interno: ela não precisa entrar no painel.
+    </>,
+    <>
+      Na TV, digite o código com as teclas de número do controle remoto ou com o teclado que aparece na tela
+      (as setas e o OK). No sexto número, a TV entra no ar sozinha, em tela cheia, e guarda o acesso: ao ser
+      desligada e ligada, ela volta direto para os números.
+    </>,
+    <>
+      Confira em Telas de TV o &quot;Último acesso&quot; da tela: ele aparece em instantes, sem recarregar, e
+      mostra que a TV entrou.
+    </>,
+  ]
+}
 
 function SecaoTv() {
   const podeSetores = usePode('setores:gerenciar')
+  const endereco = linkParaLer(linkDaTv())
   return (
     <div className="grid gap-5">
       <Topico titulo="Passo a passo">
         <ol className="grid list-decimal gap-2 pl-5 marker:font-semibold marker:text-foreground">
-          {PASSOS_DA_TV.map((passo, i) => (
+          {passosDaTv(endereco).map((passo, i) => (
             <li key={i}>{passo}</li>
           ))}
         </ol>
+      </Topico>
+      <Topico titulo="Quando algo dá errado">
+        <ul className="grid list-disc gap-2 pl-5">
+          <li>
+            <strong className="text-foreground">O código venceu ou não foi aceito:</strong> ele vale 1 hora e
+            uma vez só. Em Telas de TV, toque em &quot;Gerar código&quot; e digite o novo. Depois de 10
+            códigos errados, a TV espera 15 minutos para aceitar outro.
+          </li>
+          <li>
+            <strong className="text-foreground">A TV voltou a pedir o código:</strong> o navegador dela apagou
+            os dados guardados, numa limpeza, numa atualização ou no modo anônimo. Gere outro código e digite
+            de novo.
+          </li>
+          <li>
+            <strong className="text-foreground">Trocar a TV por outro aparelho:</strong> gere um código e
+            digite no aparelho novo. Cada tela fica numa TV só: a antiga para de mostrar os números em até 30
+            segundos. Não precisa excluir a tela.
+          </li>
+          <li>
+            <strong className="text-foreground">O link ou o código foi parar em mãos erradas:</strong> gere um
+            código e digite na TV certa. O código anterior deixa de valer na hora, e o acesso de quem estava
+            com o link ou com o código antigo para assim que o novo é digitado.
+          </li>
+          <li>
+            <strong className="text-foreground">A TV mostra &quot;Esta tela não está ativa&quot;:</strong> a
+            tela foi desativada ou excluída, ou outra TV passou a usá-la com um código novo. Se ela só foi
+            desativada, &quot;Ativar de novo&quot; a traz de volta sozinha, sem mexer na TV. Se não, aperte
+            &quot;Digitar outro código&quot; na TV e use um código novo.
+          </li>
+        </ul>
+      </Topico>
+      <Topico titulo="Pausar ou tirar do ar">
+        <p>
+          Para tirar a TV do ar por um tempo, toque em &quot;Desativar&quot;: ela volta sozinha quando você
+          toca em &quot;Ativar de novo&quot;. &quot;Excluir&quot; tira a tela para sempre, e a exclusão não se
+          desfaz.
+        </p>
       </Topico>
       <Topico titulo="O QR Code da pesquisa">
         <p>
@@ -606,19 +655,22 @@ function SecaoTv() {
         <ul className="grid list-disc gap-2 pl-5">
           <li>
             O mais simples é um computador pequeno ou uma TV box ligada à TV, com o Chrome em modo quiosque
-            abrindo o link ao ligar (chrome --kiosk e o link) e o descanso de tela desligado.
+            abrindo <span translate="no">{endereco}</span> ao ligar (chrome --kiosk e o endereço) e o descanso
+            de tela desligado. Digite o código uma vez: o navegador guarda o acesso, e a TV volta sozinha a
+            cada manhã.
           </li>
           <li>
-            Numa Smart TV só com o controle remoto, digitar o link é difícil, porque ele tem mais de 60
-            caracteres: um teclado USB ou Bluetooth resolve.
+            A tela da TV abre também no navegador das Smart TVs mais antigas, desde as de 2018. Se uma TV não
+            abrir, use um computador pequeno ou uma TV box.
+          </li>
+          <li>
+            Prefere o link? Ele aparece uma vez só, na janela da tela nova, em &quot;Prefere o link?&quot;,
+            para abrir direto num computador ligado à TV. Use o link ou o código: depois que o código for
+            digitado, o link deixa de abrir.
           </li>
           <li>
             A TV troca de visão a cada 15 segundos e busca os números a cada 30, sem ninguém tocar. Sem
             internet, ela mantém os últimos números e avisa no rodapé.
-          </li>
-          <li>
-            Se a TV mostrar &quot;Esta tela não está ativa&quot;, o link está incompleto ou a tela foi
-            desativada ou excluída.
           </li>
         </ul>
       </Topico>
