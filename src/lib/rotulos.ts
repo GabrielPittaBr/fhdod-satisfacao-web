@@ -114,6 +114,7 @@ export const ROTULO_ACAO: Record<AcaoDaAuditoria, string> = {
   criacao_de_turno: 'Criou o turno',
   edicao_de_turno: 'Editou o turno',
   criacao_de_tela_de_tv: 'Criou a tela de TV',
+  geracao_de_codigo_de_tela_de_tv: 'Gerou um código para a tela de TV',
   alteracao_de_status_de_tela_de_tv: 'Mudou a situação da tela de TV',
   exclusao_de_tela_de_tv: 'Excluiu a tela de TV',
   edicao_de_configuracoes: 'Mudou as configurações',

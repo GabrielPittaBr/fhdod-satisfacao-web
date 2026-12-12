@@ -36,6 +36,9 @@ export function dataHoraDeBrasilia(iso: string) {
   return `${partes.day}/${partes.month}/${partes.year} às ${partes.hour}:${partes.minute}`
 }
 
+/** 18:40, no horário de Brasília, qualquer que seja o fuso do aparelho. */
+export const horaDeBrasilia = (iso: string) => dataHoraDeBrasilia(iso).slice(-5)
+
 /**
  * 06/12 às 14:20, no horário de Brasília. O ano só aparece quando não é o de agora: em janeiro, o pedido de
  * dezembro vira "28/12/2026 às 14:20".

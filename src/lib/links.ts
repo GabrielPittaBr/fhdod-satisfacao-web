@@ -22,3 +22,16 @@ export const linkParaLer = (link: string) => link.replace(/^https?:\/\//, '')
  * de acesso.
  */
 export const linkDoConvite = (token: string, origem = window.location.origin) => `${origem}/convite#${token}`
+
+/**
+ * O endereço da TV (`/tv`), sem token: abre a tela do código de 6 números, e a TV que já entrou abre os números
+ * direto (ticket 31). É o que a janela do código e a Ajuda mandam digitar no navegador da TV.
+ */
+export const linkDaTv = (origem = window.location.origin) => `${origem}/tv`
+
+/**
+ * O link da tela com o token (`/tv#<token>`), a alternativa ao código para abrir direto num computador ligado à TV.
+ * O token fica depois do `#`, a parte do endereço que o navegador não manda ao servidor.
+ */
+export const linkDaTelaDeTv = (token: string, origem = window.location.origin) =>
+  `${linkDaTv(origem)}#${token}`

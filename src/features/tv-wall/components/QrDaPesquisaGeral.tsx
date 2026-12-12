@@ -12,10 +12,11 @@ import { linkDaPesquisaGeral, linkParaLer } from '@/lib/links'
 export function QrDaPesquisaGeral() {
   const link = linkDaPesquisaGeral()
   return (
-    // a coluna tem a largura do código: a margem branca dele já separa os módulos da borda do cartão
+    // a coluna tem a largura do código: a margem branca dele já separa os módulos da borda do cartão. Os espaços vêm
+    // da margem, e não do gap, para abrir também nos navegadores das TVs mais antigas
     <aside
       aria-labelledby="tv-qr-titulo"
-      className="tv-qr flex w-[30rem] shrink-0 flex-col items-center justify-center gap-[1.5rem] rounded-[1.5rem] py-[2rem] text-center"
+      className="tv-qr ml-[3rem] flex w-[30rem] shrink-0 flex-col items-center justify-center rounded-[1.5rem] py-[2rem] text-center [&>*+*]:mt-[1.5rem]"
     >
       <h2 id="tv-qr-titulo" className="px-[1.5rem] text-[2.75rem]/[1.15] font-bold text-balance">
         Avalie o seu atendimento

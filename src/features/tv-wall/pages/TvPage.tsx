@@ -1,15 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
 import { WifiOff } from 'lucide-react'
 import { useEffect, useState, type CSSProperties } from 'react'
-import { useLocation } from 'react-router'
-import logo from '@/assets/logo.png'
+import { useLocation, useNavigate } from 'react-router'
 import { ErroApi } from '@/lib/api/erro'
 import type { IndicadoresTv } from '@/lib/api/tipos'
 import { nivelDaMedia } from '@/lib/escala'
 import { decimal, hora, npsComSinal, numero } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { digitarOutroCodigo, guardarAcesso, lerAcessoGuardado, TELA_RECUSADA, tokenDaTela } from '../acesso'
 import { buscarIndicadoresTv } from '../api'
+import { LogoDaTv, MensagemDaTv } from '../components/MensagemDaTv'
 import { QrDaPesquisaGeral } from '../components/QrDaPesquisaGeral'
+import { TelaDoCodigo } from '../components/TelaDoCodigo'
+import { entrarEmTelaCheia } from '../tela-cheia'
 import { setoresDaParte, tituloDaVisao, visoesDaTv, type Visao } from '../visoes'
 
 const SEGUNDOS_POR_VISAO = 15
@@ -46,8 +49,9 @@ function VisaoGeral({ mes }: { mes: IndicadoresTv['mes'] }) {
     return <p className="text-[3rem] text-muted-foreground">{SEM_RESPOSTAS}</p>
   const nivel = mes.mediaEscala === null ? null : nivelDaMedia(mes.mediaEscala)
   return (
-    <div className="grid w-full grid-cols-[auto_1fr] items-center gap-[4rem]">
-      <div className="tv-item" style={naOrdem(0)}>
+    // flex e margens, e não grid e gap: a TV abre também nos navegadores das TVs de 2018 (globals.css, "TV")
+    <div className="flex w-full items-center">
+      <div className="tv-item mr-[4rem] shrink-0" style={naOrdem(0)}>
         <p className="text-[2.5rem] text-muted-foreground">NPS dos últimos 30 dias</p>
         <p className="numeros text-[17rem]/[1] font-bold tracking-tight">{npsComSinal(mes.nps)}</p>
         {/* a nota vem sempre com o tamanho da amostra */}
@@ -56,10 +60,16 @@ function VisaoGeral({ mes }: { mes: IndicadoresTv['mes'] }) {
           Índice de recomendação, de −100 a +100
         </p>
       </div>
-      <div className="grid gap-[3.5rem]">
+      <div className="min-w-0 flex-1 [&>*+*]:mt-[3.5rem]">
         {nivel && mes.mediaEscala !== null && (
-          <div className="tv-item flex items-center gap-[2.5rem]" style={naOrdem(1)}>
-            <img src={nivel.imagem} alt="" width={96} height={96} className="size-[11rem]" />
+          <div className="tv-item flex items-center" style={naOrdem(1)}>
+            <img
+              src={nivel.imagem}
+              alt=""
+              width={96}
+              height={96}
+              className="mr-[2.5rem] size-[11rem] shrink-0"
+            />
             <div>
               <p className="text-[2.5rem]/[1.2] text-balance text-muted-foreground">
                 Média das notas de 1 a 5
@@ -73,7 +83,7 @@ function VisaoGeral({ mes }: { mes: IndicadoresTv['mes'] }) {
           </div>
         )}
         <div className="tv-item" style={naOrdem(2)}>
-          <div className="tv-barra flex h-[3.5rem] gap-[0.25rem]" style={naOrdem(2)}>
+          <div className="tv-barra flex h-[3.5rem] [&>*+*]:ml-[0.25rem]" style={naOrdem(2)}>
             {PARTES.map((parte) => (
               <span
                 key={parte.chave}
@@ -82,11 +92,17 @@ function VisaoGeral({ mes }: { mes: IndicadoresTv['mes'] }) {
               />
             ))}
           </div>
-          <ul className="mt-[1.25rem] flex flex-wrap gap-x-[3rem] gap-y-[0.5rem] text-[2rem]">
+          <ul className="mt-[0.75rem] flex flex-wrap text-[2rem]">
             {PARTES.map((parte) => (
-              <li key={parte.chave} className="flex items-center gap-[0.75rem]">
-                <span className="size-[1.5rem] rounded-[0.25rem]" style={{ backgroundColor: parte.cor }} />
-                {parte.rotulo} <strong>{Math.round((mes[parte.chave] / mes.total) * 100)}%</strong>
+              <li key={parte.chave} className="mt-[0.5rem] mr-[3rem] flex items-center">
+                <span
+                  className="mr-[0.75rem] size-[1.5rem] rounded-[0.25rem]"
+                  style={{ backgroundColor: parte.cor }}
+                />
+                {/* num span, para o espaço entre o nome e o número não sumir entre os itens do flex */}
+                <span>
+                  {parte.rotulo} <strong>{Math.round((mes[parte.chave] / mes.total) * 100)}%</strong>
+                </span>
               </li>
             ))}
           </ul>
@@ -102,20 +118,16 @@ function PorSetor({ setores, minimo }: { setores: IndicadoresTv['npsPorSetor']; 
     // As colunas têm largura fixa, a mesma em todas as partes, para as barras continuarem comparáveis entre elas. O
     // nome tem 26 rem: "Pronto Atendimento" cabe numa linha, e sete nomes de duas linhas ainda cabem na altura. Os
     // números têm o espaço do pior caso, "−100 em 1.234 notas": as notas de 0 a 10, como a visão geral diz antes.
-    <ul className="grid w-full gap-[1.25rem]">
+    <ul className="w-full [&>*+*]:mt-[1.25rem]">
       {setores.map((s, i) => {
         const nps = s.nps ?? 0
         const largura = (Math.abs(nps) / (100 - minimo)) * 100
         const zero = ((0 - minimo) / (100 - minimo)) * 100
         return (
-          <li
-            key={s.setor}
-            className="tv-item grid grid-cols-[26rem_1fr_26rem] items-center gap-[2rem] text-[2.5rem]/[1.15]"
-            style={naOrdem(i)}
-          >
+          <li key={s.setor} className="tv-item flex items-center text-[2.5rem]/[1.15]" style={naOrdem(i)}>
             {/* nome longo quebra em mais linhas, em vez de ser cortado: na TV ninguém passa o mouse para ler */}
-            <span className="font-semibold text-balance wrap-break-word">{s.setor}</span>
-            <span className="relative h-[2.5rem] border-l-2 border-input">
+            <span className="w-[26rem] shrink-0 font-semibold text-balance wrap-break-word">{s.setor}</span>
+            <span className="tv-zero relative mx-[2rem] h-[2.5rem] min-w-0 flex-1">
               <span
                 className="tv-barra absolute inset-y-0"
                 style={{
@@ -128,7 +140,7 @@ function PorSetor({ setores, minimo }: { setores: IndicadoresTv['npsPorSetor']; 
                 }}
               />
             </span>
-            <span className="numeros text-right">
+            <span className="numeros w-[26rem] shrink-0 text-right">
               <strong className="text-[3.5rem]">{npsComSinal(nps)}</strong>{' '}
               <span className="text-[1.75rem] text-muted-foreground">em {notas(s.total)}</span>
             </span>
@@ -145,13 +157,14 @@ function Destaques({ destaques }: { destaques: IndicadoresTv['destaques'] }) {
       <p className="text-[3rem] text-muted-foreground">Ainda não há notas suficientes para os destaques.</p>
     )
   return (
-    <ul className="grid w-full grid-cols-3 gap-[2rem]">
+    // três colunas da mesma largura, também com um ou dois destaques
+    <ul className="flex w-full items-start [&>*+*]:ml-[2rem]">
       {destaques.map((d, i) => {
         const nivel = nivelDaMedia(d.media)
         return (
           <li
             key={`${d.setor}-${d.categoria}`}
-            className="tv-item rounded-[1.5rem] bg-card p-[2rem] wrap-break-word"
+            className="tv-item w-[calc((100%-4rem)/3)] shrink-0 rounded-[1.5rem] bg-card p-[2rem] wrap-break-word"
             style={naOrdem(i)}
           >
             <img src={nivel.imagem} alt="" width={96} height={96} className="size-[8rem]" />
@@ -168,18 +181,6 @@ function Destaques({ destaques }: { destaques: IndicadoresTv['destaques'] }) {
         )
       })}
     </ul>
-  )
-}
-
-function Mensagem({ titulo, texto }: { titulo: string; texto: string }) {
-  return (
-    <div className="dark fixed inset-0 flex flex-col items-center justify-center gap-[2rem] bg-background p-[4rem] text-center text-foreground">
-      <span className="rounded-[1rem] bg-white px-[1.5rem] py-[1rem]">
-        <img src={logo} alt="FHDOD" width={450} height={150} className="h-[5rem] w-auto" />
-      </span>
-      <h1 className="text-[4rem] font-bold">{titulo}</h1>
-      <p className="max-w-[60rem] text-[2.25rem] text-muted-foreground">{texto}</p>
-    </div>
   )
 }
 
@@ -209,15 +210,64 @@ function useRotacao() {
   return { passo, saindo }
 }
 
-/** /tv#<token>: tela pública para corredores e recepções. Só números gerais, nunca dado pessoal. */
+/**
+ * /tv: tela pública para corredores e recepções. Só números gerais, nunca dado pessoal (ticket 16).
+ *
+ * O token da tela vem, nesta ordem: do link `/tv#<token>`, que vale mais e não apaga o acesso guardado; do acesso
+ * guardado pela ativação (`acesso.ts`); ou da tela do código, que o troca pelos 6 números do painel (ticket 31). O
+ * endereço continua `/tv`, sem o token.
+ */
 export default function TvPage() {
-  // o token vem depois do "#": essa parte da URL não é enviada ao servidor
-  const token = useLocation().hash.slice(1)
+  const navegar = useNavigate()
+  // o token do link vem depois do "#": essa parte do endereço não é enviada ao servidor
+  const tokenDoLink = useLocation().hash.slice(1)
+  // o acesso guardado; se o navegador não deixou gravar, ele fica só aqui, até a TV ser fechada
+  const [guardado, setGuardado] = useState(lerAcessoGuardado)
+  const token = tokenDaTela(tokenDoLink, guardado)
+
+  useEffect(() => {
+    document.documentElement.classList.add('tv')
+    // quem toca na tela (ou aperta o ponteiro do controle) põe a TV em tela cheia
+    const telaCheia = () => entrarEmTelaCheia()
+    document.addEventListener('click', telaCheia)
+    return () => {
+      document.documentElement.classList.remove('tv')
+      document.removeEventListener('click', telaCheia)
+    }
+  }, [])
+
+  if (token === '')
+    return (
+      <TelaDoCodigo
+        aoAtivar={(novo) => {
+          guardarAcesso(novo)
+          setGuardado(novo)
+        }}
+      />
+    )
+  return (
+    <Indicadores
+      // outro token, outra tela: a rotação e a consulta recomeçam
+      key={token}
+      token={token}
+      aoDigitarOutroCodigo={() => {
+        const { tirarOLinkDoEndereco } = digitarOutroCodigo(tokenDoLink)
+        setGuardado(null)
+        if (tirarOLinkDoEndereco) void navegar('/tv', { replace: true })
+      }}
+    />
+  )
+}
+
+/**
+ * Os números, com o token da tela. A consulta se repete a cada 30 segundos também depois da recusa: se a tela for
+ * ativada de novo no painel, a TV volta sozinha, sem ninguém tocar.
+ */
+function Indicadores({ token, aoDigitarOutroCodigo }: { token: string; aoDigitarOutroCodigo: () => void }) {
   const { passo, saindo } = useRotacao()
   const consulta = useQuery({
     queryKey: ['tv', token],
     queryFn: () => buscarIndicadoresTv(token),
-    enabled: token !== '',
     refetchInterval: 30_000,
     refetchIntervalInBackground: true,
     staleTime: 0,
@@ -227,33 +277,22 @@ export default function TvPage() {
     networkMode: 'always',
   })
 
-  useEffect(() => {
-    document.documentElement.classList.add('tv')
-    const telaCheia = () => {
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => undefined)
-    }
-    document.addEventListener('click', telaCheia)
-    return () => {
-      document.documentElement.classList.remove('tv')
-      document.removeEventListener('click', telaCheia)
-    }
-  }, [])
-
   const telaRecusada = consulta.error instanceof ErroApi && consulta.error.status === 401
-  if (token === '' || telaRecusada) {
+  if (telaRecusada) {
     return (
-      <Mensagem
-        titulo="Esta tela não está ativa"
-        texto="O link pode estar incompleto, ou a tela foi desativada ou excluída. Peça um novo link a quem administra o sistema."
+      <MensagemDaTv
+        titulo={TELA_RECUSADA.titulo}
+        texto={TELA_RECUSADA.texto}
+        acao={{ rotulo: TELA_RECUSADA.rotulo, aoApertar: aoDigitarOutroCodigo }}
       />
     )
   }
   const dados = consulta.data
   if (!dados) {
     return consulta.isError ? (
-      <Mensagem titulo="Sem conexão" texto="A tela tenta de novo sozinha em instantes." />
+      <MensagemDaTv titulo="Sem conexão" texto="A tela tenta de novo sozinha em instantes." />
     ) : (
-      <Mensagem titulo="Carregando os indicadores" texto="Só um instante." />
+      <MensagemDaTv titulo="Carregando os indicadores" texto="Só um instante." />
     )
   }
 
@@ -264,22 +303,13 @@ export default function TvPage() {
   const minimo = dados.npsPorSetor.some((s) => (s.nps ?? 0) < 0) ? -100 : 0
 
   return (
-    <div className="dark fixed inset-0 flex gap-[3rem] bg-background px-[4rem] py-[3rem] text-foreground">
+    <div className="dark fixed inset-0 flex bg-background px-[4rem] py-[3rem] text-foreground">
       <title>TV Wall | FHDOD</title>
       {/* o cabeçalho, as visões e o rodapé à esquerda; o QR Code, parado à direita, fora da troca animada */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-[2rem]">
-          {/* logo sobre placa branca: o vermelho da marca continua legível no fundo escuro */}
-          <span className="shrink-0 rounded-[0.75rem] bg-white px-[1.25rem] py-[0.75rem]">
-            <img
-              src={logo}
-              alt="FHDOD, Fundação Hospitalar Dr. Oswaldo Diesel"
-              width={450}
-              height={150}
-              className="h-[4rem] w-auto"
-            />
-          </span>
-          <div key={passo} className={cn('tv-titulo text-right', saindo && 'tv-saindo')}>
+        <header className="flex items-center justify-between">
+          <LogoDaTv altura="h-[4rem]" />
+          <div key={passo} className={cn('tv-titulo ml-[2rem] text-right', saindo && 'tv-saindo')}>
             <h1 className="text-[3rem]/[1.2] font-bold">{tituloDaVisao(visao)}</h1>
             <p className="text-[1.75rem] text-muted-foreground">{subtituloDaVisao(visao)}</p>
           </div>
@@ -296,9 +326,9 @@ export default function TvPage() {
           {visao.tipo === 'destaques' && <Destaques destaques={dados.destaques} />}
         </main>
 
-        <footer className="flex items-center gap-[2rem] text-[1.75rem] text-muted-foreground">
+        <footer className="flex items-center text-[1.75rem] text-muted-foreground">
           {/* qual visão está na tela e quanto falta para a próxima */}
-          <ol className="flex flex-1 gap-[0.75rem]" aria-label="Visões da tela">
+          <ol className="flex flex-1 [&>*+*]:ml-[0.75rem]" aria-label="Visões da tela">
             {visoes.map((v, i) => (
               <li
                 key={tituloDaVisao(v)}
@@ -319,8 +349,8 @@ export default function TvPage() {
               </li>
             ))}
           </ol>
-          <p className={cn('flex items-center gap-[0.75rem]', consulta.isError && 'text-foreground')}>
-            {consulta.isError && <WifiOff aria-hidden className="size-[2rem]" />}
+          <p className={cn('ml-[2rem] flex items-center', consulta.isError && 'text-foreground')}>
+            {consulta.isError && <WifiOff aria-hidden className="mr-[0.75rem] size-[2rem]" />}
             {consulta.isError ? 'Sem conexão. Números das' : 'Atualizado às'}{' '}
             {hora(new Date(consulta.dataUpdatedAt))}
           </p>

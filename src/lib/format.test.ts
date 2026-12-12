@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dataHoraDeBrasilia, diaEHoraDeBrasilia, listaPorExtenso } from './format'
+import { dataHoraDeBrasilia, diaEHoraDeBrasilia, horaDeBrasilia, listaPorExtenso } from './format'
 
 describe('formatos brasileiros', () => {
   it('o dia e a hora de Brasília, qualquer que seja o fuso do aparelho', () => {
@@ -7,6 +7,11 @@ describe('formatos brasileiros', () => {
     // 2h30 em UTC ainda é o dia anterior em Brasília
     expect(dataHoraDeBrasilia('2026-12-01T02:30:00.000Z')).toBe('30/11/2026 às 23:30')
     expect(dataHoraDeBrasilia('2026-01-05T03:05:00.000Z')).toBe('05/01/2026 às 00:05')
+  })
+
+  it('só a hora de Brasília, para o prazo do código da TV', () => {
+    expect(horaDeBrasilia('2026-11-24T21:40:00.000Z')).toBe('18:40')
+    expect(horaDeBrasilia('2026-12-01T03:05:00.000Z')).toBe('00:05')
   })
 
   it('a lista por extenso, com "e" antes do último nome', () => {
