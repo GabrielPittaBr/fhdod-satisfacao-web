@@ -130,6 +130,8 @@ export function CampoCopiavel({ rotulo, valor }: { rotulo: string; valor: string
  * Ao fechar, o foco volta ao botão que abriu a confirmação (`useVoltaDoFoco`). Quando confirmar tira esse botão da
  * tela, como o "Excluir" da tela excluída, o `focoAoConfirmar` diz para onde o foco vai depois da confirmação. A
  * `focoReserva` é para o botão que só às vezes já saiu quando a confirmação fecha, porque a API respondeu antes.
+ * Os `children` vão entre a descrição e os botões, para o que não cabe numa frase (as listas da mudança dos limites
+ * de nota): com eles, a janela fica mais larga e rola por dentro quando não cabe na altura da tela.
  */
 export function Confirmacao({
   aberta,
@@ -141,6 +143,7 @@ export function Confirmacao({
   perigosa = false,
   focoAoConfirmar,
   focoReserva,
+  children,
 }: {
   aberta: boolean
   aoFechar: () => void
@@ -151,12 +154,18 @@ export function Confirmacao({
   perigosa?: boolean
   focoAoConfirmar?: RefObject<HTMLElement | null>
   focoReserva?: () => HTMLElement | null
+  children?: ReactNode
 }) {
   const voltaDoFoco = useVoltaDoFoco(focoReserva)
   const confirmou = useRef(false)
   return (
     <AlertDialog open={aberta} onOpenChange={(abrir) => !abrir && aoFechar()}>
       <AlertDialogContent
+        className={
+          children
+            ? 'max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain data-[size=default]:sm:max-w-lg'
+            : undefined
+        }
         onOpenAutoFocus={() => {
           confirmou.current = false
           voltaDoFoco.onOpenAutoFocus()
@@ -172,6 +181,7 @@ export function Confirmacao({
           <AlertDialogTitle>{titulo}</AlertDialogTitle>
           <AlertDialogDescription>{descricao}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction

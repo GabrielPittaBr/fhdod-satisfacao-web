@@ -3,7 +3,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { CampoTexto, ErroDoFormulario } from '@/components/formulario'
-import { Button } from '@/components/ui/button'
 import { aplicarErroDaApi, useSalvar } from '@/lib/salvar'
 import { mudarConfiguracoes } from '../api'
 import {
@@ -13,6 +12,7 @@ import {
   type DadosDoTotem,
   type TemposDoTotem,
 } from '../schemas'
+import { BotaoSalvar, QuandoVale, VoltarAoPadrao } from './partes'
 
 const CAMPOS: { nome: keyof TemposDoTotem; rotulo: string; explicacao: string }[] = [
   {
@@ -79,42 +79,29 @@ export function FormularioDoTotem({ totem }: { totem: TemposDoTotem }) {
               {...form.register(nome, { valueAsNumber: true })}
             />
             {digitados[nome] !== padrao && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-label={`Voltar ao padrão: ${rotulo}`}
-                onClick={() => {
+              <VoltarAoPadrao
+                nome={rotulo}
+                aoVoltar={() => {
                   form.setValue(nome, padrao, { shouldDirty: true, shouldValidate: true })
                   // o botão some: o foco vai para o campo que ele mudou
                   form.setFocus(nome)
                 }}
-              >
-                Voltar ao padrão
-              </Button>
+              />
             )}
           </div>
         )
       })}
 
-      <div className="grid gap-1.5 text-sm text-muted-foreground">
-        <h3 className="font-semibold text-foreground">Quando a mudança vale</h3>
+      <QuandoVale>
         <p>
           Cada totem busca os tempos ao recomeçar. A avaliação que já está na tela ainda usa os antigos, e a
           primeira de um totem que estava parado na abertura, também. Para valer na hora, recarregue a página
           no aparelho.
         </p>
-      </div>
+      </QuandoVale>
 
       <ErroDoFormulario mensagem={erros.root?.message} />
-      {/* sem o `disabled`, que tiraria o foco do botão: quem salva pelo teclado continua nele */}
-      <Button
-        type="submit"
-        className="justify-self-start aria-disabled:opacity-50"
-        aria-disabled={salvar.isPending || undefined}
-      >
-        {salvar.isPending ? 'Salvando…' : 'Salvar'}
-      </Button>
+      <BotaoSalvar salvando={salvar.isPending} />
     </form>
   )
 }
