@@ -64,7 +64,7 @@ Data · Autor (pessoa ou agente)
 1. Pesquisa do paciente no celular, tablet e computador (`/s/:setor`)
 2. Pesquisa em modo totem (`/totem/:setor` e, desde o ticket 26, `/totem`, para todos os setores)
 3. Painel da gestão: login, dashboard, respostas, pedidos de retorno e cadastros
-4. TV Wall (`/tv#<token>`)
+4. TV Wall (`/tv`, com o código de 6 números; o link `/tv#<token>` continua abrindo)
 5. Camada de dados mockada que imita a API
 
 **Fica de fora:**
@@ -158,7 +158,7 @@ Nenhum dado real: nomes, telefones e comentários são inventados.
 | `/s/:setor` | Pesquisa (celular, tablet, computador) | Público |
 | `/totem/:setor` | Pesquisa em modo totem | Público, no aparelho do setor |
 | `/totem` | Pesquisa geral em modo totem (ticket 26) | Público, no aparelho do hospital que atende todos os setores |
-| `/tv#<token>` | TV Wall | Quem tem o link da tela |
+| `/tv` | TV Wall: a tela do código de 6 números e, depois de digitado, os números (ticket 31). O link `/tv#<token>` continua abrindo | A TV, com o código do painel ou com o link da tela |
 | `/login` | Entrada do painel | Público |
 | `/convite#<token>` | Criação da senha pelo convite (ticket 29), com o card do link no WhatsApp no `convite.html` (ticket 30) | Quem recebeu o link e o código |
 | `/painel` | Dashboard | Todos os perfis |
@@ -291,20 +291,22 @@ Atende principalmente a Renata (Ouvidoria): ela domina planilhas e filtros, mas 
 
 - **Categorias e turnos** (`/painel/cadastros`): listar, criar, editar e desativar.
 - **Usuários** (`/painel/usuarios`): criar com o convite (desde o ticket 29: a mensagem pronta para o WhatsApp, com o link, e o código de 6 números, mostrados uma vez), gerar outro convite para quem ainda não criou a senha, editar nome e perfil, escolher setores, ativar e desativar, redefinir senha (que continua com a senha provisória, mostrada uma vez).
-- **Telas de TV** (`/painel/tv`): criar uma tela mostra o link com o token **uma única vez**, com botão de copiar; desativar faz o link parar de funcionar até a tela ser ativada de novo, e excluir tira a tela da lista e faz o link nunca mais abrir (ticket 17).
+- **Telas de TV** (`/painel/tv`): criar uma tela, ou "Gerar código" numa tela ativa, abre a janela do código (ticket 31): o endereço da TV, sem o `https://`, o código de 6 números em dois grupos, que vale 1 hora e uma vez só, o prazo no horário de Brasília e "Copiar instruções", com o texto pronto para quem instala a TV. O código aparece **uma única vez**; o link com o token, só na tela nova, em "Prefere o link?". A lista mostra o código pendente. Desativar pausa a tela até ela ser ativada de novo, e excluir tira a tela da lista e faz a TV nunca mais abrir (ticket 17). Trocar de aparelho ou cortar um acesso que caiu em mãos erradas é gerar outro código, sem excluir a tela.
 - **Escalas** (`/painel/escalas`): enviar a planilha de escala do hospital, conferir a prévia (plantões por setor e turno, profissionais, linhas com problema e as mudanças propostas nos turnos e nos setores), escolher o que aplicar e confirmar; baixar o modelo da planilha; ver as escalas importadas. A avaliação fica ligada à equipe do plantão, nunca a um profissional sozinho (ticket 23).
 - **Configurações** (`/painel/configuracoes`, ticket 27): o que vale para o hospital inteiro, uma seção por assunto, cada uma com o seu "Salvar". Começa com os dois tempos do totem, em segundos, com a faixa e o padrão que a API manda, o "Voltar ao padrão" e o aviso de quando a mudança vale. O ticket 28 acrescenta as seções "Notas" (a nota baixa e a baixíssima da nota de 0 a 10 e das de 1 a 5, e até qual nota perguntar o motivo) e "Textos" (o tamanho máximo do que o paciente escreve). Elas mexem nas avaliações, então cada uma abre com o aviso em destaque de só mudar com certeza do que está fazendo. As notas se escolhem numa lista com a faixa da API, o "Como fica" diz as faixas em palavras enquanto a pessoa escolhe, e mudar um limite pede a confirmação, com o antes e o depois e os efeitos. A ajuda dos indicadores, a Ajuda da pesquisa e a prévia de Perguntas passam a mostrar os números de agora, lidos da API.
 
-## 10. TV Wall (`/tv#<token>`)
+## 10. TV Wall (`/tv`)
 
 Tela pública, em corredores e recepções.
 
-- Token lido da parte da URL depois do `#`. Token inválido ou tela desativada ou excluída mostra uma mensagem simples, sem detalhe técnico.
+- **Pôr no ar é digitar um código** (ticket 31): `/tv` sem token mostra a tela do código, para o controle remoto (as setas, o OK e as teclas de número), com um teclado próprio, sem campo de texto. No sexto número a TV entra no ar sozinha, em tela cheia, e guarda o token da ativação no `localStorage`, a única coisa que o front guarda no navegador: ao recarregar ou religar, volta direto para os números. O link `/tv#<token>` continua abrindo e vale mais que o acesso guardado.
+- Tela desativada, excluída ou que passou para outra TV mostra "Esta tela não está ativa", com o motivo provável e "Digitar outro código", sem detalhe técnico, e continua tentando: se a tela for ativada de novo, volta sozinha.
+- Abre também nos navegadores das Smart TVs desde 2018 (Chromium 53): o build gera uma versão do JavaScript só para eles e reescreve o CSS na forma que eles entendem, e as duas telas da TV usam só o que eles têm (flex com margens, `:focus`, bordas e tamanhos com alternativa). Ver o `AGENTS.md`, em "Navegadores antigos".
 - Tela cheia, tema escuro, números grandes, legíveis a alguns metros.
 - Alterna a cada 15 s entre: visão geral (NPS e total dos últimos 30 dias, e não do mês corrente, para a TV não ficar vazia no começo de cada mês), NPS por setor, evolução e destaques positivos. Algum indicador discreto de qual visão está na tela e quanto falta para a próxima.
 - Atualiza os dados a cada 30 s. Se a rede cair, mantém os últimos números e mostra o horário da última atualização.
 - **Nunca mostra comentários, reclamações, telefones ou qualquer dado pessoal.** O mock da TV nem devolve esses campos.
-- Precisa ficar bem em TV Full HD e 4K, deitada.
+- Precisa ficar bem em TV HD, Full HD e 4K, deitada.
 
 ## 11. Dispositivos e responsividade
 
@@ -317,7 +319,7 @@ Tudo precisa funcionar no celular, no tablet e no computador. Nenhuma tela pode 
 | Tablet deitado | 1024×768, 1280×800 | Totem, painel |
 | Totem vertical | 1080×1920 | Totem |
 | Computador | 1366×768, 1440×900, 1920×1080 | Painel (Renata) |
-| TV | 1920×1080, 3840×2160 | TV Wall |
+| TV | 1280×720, 1920×1080, 3840×2160 | TV Wall e a tela do código |
 
 - A pesquisa é desenhada primeiro para o celular e cresce para as outras telas, sem esticar botões até ficarem estranhos em tela grande.
 - No painel em tela pequena, tabelas viram cartões ou rolam dentro do próprio bloco, e os gráficos se ajustam à largura.

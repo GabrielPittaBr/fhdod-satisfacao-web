@@ -149,8 +149,9 @@ O `pnpm dev` repassa tudo o que começa com `/api` para a API em `http://localho
 | <http://localhost:5173/s/pronto-atendimento> | A pesquisa do setor, para onde o QR Code leva |
 | <http://localhost:5173/totem/pronto-atendimento> | A mesma pesquisa no modo totem, para o aparelho de um setor |
 | <http://localhost:5173/totem> | A pesquisa geral no modo totem, para o aparelho do hospital que atende todos os setores. Nos aparelhos do hospital, abra sempre um link de totem: o `/avaliar` e o `/s/...` não recomeçam sozinhos |
-| <http://localhost:5173/tv#demo-recepcao-fhdod> | A TV Wall da tela de demonstração |
-| `/tv#demo-corredor-desativada` | Uma tela desativada: mostra que a tela não está ativa |
+| <http://localhost:5173/tv> | O endereço da TV: abre a tela do código de 6 números, para digitar com o controle remoto. Depois de digitado, a TV guarda o acesso e volta direto para os números |
+| <http://localhost:5173/tv#demo-recepcao-fhdod> | A TV Wall da tela de demonstração, pelo link |
+| `/tv#demo-corredor-desativada` | Uma tela desativada: mostra que a tela não está ativa, com "Digitar outro código" |
 | `/convite#<token>` | Onde quem foi convidado cria a própria senha. O link sai da janela do convite, em "Usuários"; sem o token, a página diz que o link chegou incompleto. É a única página com HTML próprio, o `convite.html`, que traz o card do link no WhatsApp (ticket 30) |
 | `/s/<setor>` de um setor desativado ou que não existe | A mensagem de pesquisa indisponível |
 
@@ -187,24 +188,29 @@ Cadastre pelo próprio painel, com o Super Admin que o `pnpm db:seed` cria (o `S
 - para a pesquisa abrir, um setor, em "Setores", com perguntas, em "Perguntas". Com o endereço `pronto-atendimento`, os links acima abrem a pesquisa;
 - para entrar com os outros perfis, os usuários, em "Usuários": ao criar a conta, a janela do convite mostra uma vez só a mensagem com o link e o código de 6 números. Abra o link, digite o código e crie a senha. "Redefinir senha" continua mostrando uma senha provisória, também uma vez só;
 - para o dashboard, as respostas, os pedidos de retorno e a TV terem o que mostrar, avaliações respondidas na pesquisa. O telefone para retorno é oferecido na avaliação baixa;
-- para a TV, uma tela, em "Telas de TV": o link dela, com o token depois do `#`, aparece uma vez só, ao criar a tela.
+- para a TV, uma tela, em "Telas de TV": a janela mostra o endereço da TV e o código de 6 números, que vale por 1 hora e uma vez só. Abra `/tv` em outro navegador e digite o código.
 
 </details>
 
 <details>
 <summary><b>📺 Colocar a TV no ar</b></summary>
 
-O passo a passo também está dentro do sistema, na Ajuda (`/painel/ajuda#tv`), e na janela do link, para quem não abre o GitHub.
+O passo a passo também está dentro do sistema, na Ajuda (`/painel/ajuda#tv`), e na janela do código, para quem não abre o GitHub.
 
-1. Em "Telas de TV", "Nova tela", com o lugar onde a TV fica.
-2. Copie o link, que aparece uma vez só. Se quem instala a TV é outra pessoa (a TI, por exemplo), o link vai para ela por e-mail ou pelo chat interno: ela não precisa de acesso ao painel nem ao GitHub.
-3. Abra o link no navegador da TV e toque uma vez na tela, para ela ficar em tela cheia.
-4. Confira em "Telas de TV" o "Último acesso", que mostra que a TV abriu.
-5. Para tirar a TV do ar por um tempo: "Desativar", e o mesmo link volta a abrir com "Ativar de novo". Se o link se perder ou vazar: "Excluir" e criar outra tela; o link da tela excluída nunca mais abre.
+1. Em "Telas de TV", "Nova tela", com o lugar onde a TV fica. A janela mostra o endereço da TV e um código de 6 números, que vale por 1 hora e uma vez só.
+2. No navegador da TV, abra o endereço do site com `/tv` no fim, sem o `https://` (por exemplo, `fhdod-satisfacao.vercel.app/tv`): é o mesmo que a janela mostra. Se quem instala a TV é outra pessoa (a TI, por exemplo), "Copiar instruções" dá o texto pronto, com o endereço, o código e o prazo, para mandar por e-mail ou pelo chat interno: ela não precisa entrar no painel.
+3. Na TV, digite o código com as teclas de número do controle remoto ou com o teclado da tela (as setas e o OK). No sexto número, a TV entra no ar sozinha, em tela cheia, e guarda o acesso: ao ser desligada e ligada, ela volta direto para os números.
+4. Confira em "Telas de TV" o "Último acesso", que mostra que a TV entrou.
+
+**Quando algo dá errado:** o código venceu ou não foi aceito? "Gerar código" na lista e digite o novo (depois de 10 códigos errados, a TV espera 15 minutos). A TV voltou a pedir o código? O navegador dela apagou os dados: gere outro. Para trocar a TV de aparelho, ou se o link ou o código caiu em mãos erradas, gere um código e digite na TV certa: cada tela fica numa TV só, e a anterior para de mostrar os números em até 30 segundos, sem excluir a tela. "Esta tela não está ativa" quer dizer que a tela foi desativada, excluída ou passou para outra TV; desativada, "Ativar de novo" a traz de volta sozinha.
+
+Para tirar a TV do ar por um tempo: "Desativar", e ela volta sozinha com "Ativar de novo". "Excluir" tira a tela para sempre.
 
 A TV mostra, ao lado das visões, o QR Code da pesquisa geral (`/avaliar`), o mesmo link geral de "Setores", com o endereço escrito embaixo. O código usa o endereço pelo qual a TV abriu o sistema: abra a TV pelo mesmo endereço que o paciente usa no celular, e não por um endereço interno da rede.
 
-O mais simples é um computador pequeno ou uma TV box ligada à TV, com o Chrome em modo quiosque (`chrome --kiosk <link>`) abrindo o link ao ligar e o descanso de tela desligado. Numa Smart TV só com o controle remoto, um teclado USB ou Bluetooth resolve a digitação do link.
+O mais simples é um computador pequeno ou uma TV box ligada à TV, com o Chrome em modo quiosque abrindo o endereço da TV ao ligar (`chrome --kiosk https://<endereço>/tv`) e o descanso de tela desligado: o código se digita uma vez, e o navegador guarda o acesso. O link da tela (`/tv#<token>`), que aparece uma vez só, em "Prefere o link?", na janela da tela nova, é a alternativa para abrir direto num computador: use o link ou o código, porque depois que o código é digitado o link deixa de abrir.
+
+**TVs com navegador antigo:** a tela da TV abre também nos navegadores das Smart TVs desde 2018 (Chromium 53, o das LG daquele ano, e mais novos). O build gera uma segunda versão do JavaScript, que só esses navegadores baixam, e o CSS sai na forma que eles entendem; a lista dos navegadores fica no `browserslist` do `package.json`. Se uma TV mais antiga não abrir, use um computador pequeno ou uma TV box.
 
 </details>
 
