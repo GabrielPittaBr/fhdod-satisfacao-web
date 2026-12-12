@@ -23,7 +23,7 @@ import { ROTULO_COMENTARIO } from '@/lib/rotulos'
 import { cn } from '@/lib/utils'
 import { useEscalaDoTexto } from '@/stores/acessibilidade'
 import { usePode } from '@/stores/sessao'
-import { AJUDA, type AssuntoDaAjuda } from '../ajuda'
+import type { AssuntoDaAjuda } from '../ajuda'
 import {
   buscarCategorias,
   buscarComentarios,
@@ -32,6 +32,7 @@ import {
   buscarRanking,
   buscarResumo,
 } from '../api'
+import { useAjudaDosIndicadores } from '../hooks/useAjudaDosIndicadores'
 
 // Indicadores de satisfação não mudam a cada segundo: recarrega a cada 60 s
 // (e ao voltar para a aba); ao trocar o filtro, mantém os números anteriores esmaecidos em vez de piscar.
@@ -50,10 +51,12 @@ const notasCurtas = (total: number) => `${numero(total)} ${total === 1 ? 'nota' 
 const percentual = (parte: number, total: number) => (total ? Math.round((parte / total) * 100) : 0)
 const classeDoLink = 'font-semibold text-primary underline underline-offset-4 hover:no-underline'
 
-/** O "?" de um bloco, com o texto de `ajuda.ts`. */
-const ajuda = (assunto: AssuntoDaAjuda) => (
-  <Ajuda titulo={AJUDA[assunto].titulo} paragrafos={AJUDA[assunto].paragrafos} />
-)
+/** O "?" de um bloco, com o texto de `ajuda.ts` (o das notas baixas, com os limites de agora). */
+function AjudaDoBloco({ assunto }: { assunto: AssuntoDaAjuda }) {
+  const { titulo, paragrafos } = useAjudaDosIndicadores()[assunto]
+  return <Ajuda titulo={titulo} paragrafos={paragrafos} />
+}
+const ajuda = (assunto: AssuntoDaAjuda) => <AjudaDoBloco assunto={assunto} />
 
 function Chips<T extends string>({
   rotulo,

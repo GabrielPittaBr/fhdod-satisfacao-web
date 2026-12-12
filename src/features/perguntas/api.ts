@@ -69,15 +69,18 @@ export async function salvarOrdem(setorId: SetorDasPerguntas, ids: number[]) {
 }
 
 /**
- * Até qual nota a pesquisa pergunta o motivo, para a prévia. É uma configuração da API que o painel não recebe: ela
- * vem em cada pergunta de 1 a 5 da pesquisa (`motivo.ateNota`), e a pesquisa geral (GET /publico/pesquisa, sem
- * login) traz as de todos os setores abertos. `null` sem nenhuma pergunta de 1 a 5 aberta: a prévia não mostra a
- * etapa do motivo.
+ * Até qual nota a pesquisa pergunta o motivo e o tamanho máximo dos textos, para a prévia de Perguntas e a Ajuda da
+ * pesquisa. São configurações que só o Super Admin lê no painel, e o Gestor também precisa delas: a pesquisa geral
+ * (GET /publico/pesquisa, sem login) traz as duas como o paciente as vê. O limite do motivo vem em cada pergunta de
+ * 1 a 5 (`motivo.ateNota`) e fica `null` sem nenhuma aberta: a prévia não mostra a etapa do motivo.
  */
-export async function buscarLimiteDoMotivo(): Promise<number | null> {
-  const { setores } = (await pedir(api.GET('/api/v1/publico/pesquisa'))).data
+export async function buscarLimitesDaPesquisa(): Promise<{
+  motivoAteNota: number | null
+  limiteDeLetras: number
+}> {
+  const { setores, textoLimiteCaracteres } = (await pedir(api.GET('/api/v1/publico/pesquisa'))).data
   const comMotivo = setores.flatMap(({ perguntas }) => perguntas).find(({ motivo }) => motivo)
-  return comMotivo?.motivo?.ateNota ?? null
+  return { motivoAteNota: comMotivo?.motivo?.ateNota ?? null, limiteDeLetras: textoLimiteCaracteres }
 }
 
 /** GET /sugestoes-do-comentario (as mesmas em todos os setores; enquanto ninguém as escolhe, as quatro vazias) */

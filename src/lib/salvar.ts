@@ -15,11 +15,17 @@ export function useSalvar<TDados, TResultado>(
     sucesso?: string
     aoConcluir?: (resultado: TResultado) => void
     aoFalhar?: (erro: unknown) => void
+    /**
+     * o que foi enviado ou devolvido é dado do paciente (o telefone, a conversa): some da memória do TanStack Query
+     * assim que a tela larga a gravação, em vez de ficar lá por cinco minutos
+     */
+    dadoDoPaciente?: boolean
   },
 ) {
   const clienteDeDados = useQueryClient()
   return useMutation({
     mutationFn: acao,
+    gcTime: opcoes.dadoDoPaciente ? 0 : undefined,
     onSuccess: (resultado) => {
       if (opcoes.sucesso) toast.success(opcoes.sucesso)
       opcoes.aoConcluir?.(resultado)
@@ -47,16 +53,21 @@ export async function copiar(texto: string, oQue: string) {
 
 /**
  * A API valida de novo o que o formulário já validou. Erros por campo voltam para o campo;
- * o resto (conflito, rede) vira a mensagem geral.
+ * o resto (conflito, rede) vira a mensagem geral. Com a `secao`, o formulário é só de uma parte do que a API recebe:
+ * em "totem", o erro de `totem.reinicioSegundos` vai para o campo `reinicioSegundos`.
  */
 export function aplicarErroDaApi<T extends FieldValues>(
   form: Pick<UseFormReturn<T>, 'getValues' | 'setError'>,
   erro: unknown,
+  secao?: string,
 ) {
-  const campos = Object.keys(form.getValues())
-  const detalhes = erro instanceof ErroApi ? erro.detalhes.filter((d) => campos.includes(d.campo)) : []
+  const nomes = Object.keys(form.getValues())
+  const detalhes = (erro instanceof ErroApi ? erro.detalhes : []).flatMap(({ campo, mensagem }) => {
+    const nome = nomes.find((n) => campo === (secao ? `${secao}.${n}` : n))
+    return nome ? [{ nome, mensagem }] : []
+  })
   if (detalhes.length === 0) return form.setError('root', { message: mensagemGeral(erro) })
   detalhes.forEach((d, i) =>
-    form.setError(d.campo as Path<T>, { message: d.mensagem }, { shouldFocus: i === 0 }),
+    form.setError(d.nome as Path<T>, { message: d.mensagem }, { shouldFocus: i === 0 }),
   )
 }

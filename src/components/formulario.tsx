@@ -2,6 +2,8 @@
 import { useId, type ComponentProps, type ReactNode } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { numero } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 interface BaseDoCampo {
@@ -43,6 +45,35 @@ export function CampoTexto({ rotulo, erro, dica, ...input }: BaseDoCampo & Compo
         aria-describedby={descricao(id, { erro, dica })}
         {...input}
       />
+    </Moldura>
+  )
+}
+
+/** Caixa de texto livre, com o contador embaixo: "120 de 2.000 letras". `letras` é o tamanho do texto de agora. */
+export function CampoTextoLongo({
+  rotulo,
+  erro,
+  dica,
+  letras,
+  limite,
+  className,
+  ...textarea
+}: BaseDoCampo & { letras: number; limite: number } & Omit<ComponentProps<'textarea'>, 'maxLength'>) {
+  const id = useId()
+  return (
+    <Moldura id={id} rotulo={rotulo} erro={erro} dica={dica}>
+      <Textarea
+        id={id}
+        autoComplete="off"
+        maxLength={limite}
+        aria-invalid={erro ? true : undefined}
+        aria-describedby={[descricao(id, { erro, dica }), `${id}-letras`].filter(Boolean).join(' ')}
+        className={cn('max-h-60 min-h-24', className)}
+        {...textarea}
+      />
+      <p id={`${id}-letras`} className="numeros text-right text-xs text-muted-foreground">
+        {numero(letras)} de {numero(limite)} letras
+      </p>
     </Moldura>
   )
 }

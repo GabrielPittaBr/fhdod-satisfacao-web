@@ -1,10 +1,41 @@
 // Textos da ajuda do dashboard: o "?" de cada bloco e o guia "Como ler os indicadores" usam os mesmos. Cada frase
 // descreve a conta que a API faz (as regras ficam em src/shared/rules/, no repositório da API) e o que a tela
 // mostra, sem interpretação inventada. Mudou uma regra na API? Mude o texto aqui.
+//
+// Os limites de nota baixa mudam em Configurações: a ajuda das notas baixas os recebe da API
+// (`GET /configuracoes/limites-de-nota`, em `textosDaAjuda`) e, sem eles, explica a regra sem números.
+import type { LimitesDeNota } from '@/lib/api/tipos'
 
 export interface TextoDeAjuda {
   titulo: string
   paragrafos: readonly string[]
+}
+
+/** "6 ou menos" ou, quando o limite é a menor nota da escala, só ela: "1". */
+const ouMenos = (limite: number, menorNota: number) =>
+  limite <= menorNota ? String(limite) : `${limite} ou menos`
+
+/**
+ * A ajuda das notas baixas, com os limites que valem agora. Sem eles (carregando, ou a busca falhou), a mesma
+ * explicação sem números. As avaliações antigas seguem os limites da época em que começaram: a classificação de
+ * cada uma vem pronta da API.
+ */
+export function ajudaDasNotasBaixas(limites: LimitesDeNota | null): TextoDeAjuda {
+  const baixa = limites
+    ? `Hoje, é baixa quando a nota de 0 a 10 é ${ouMenos(limites.npsLimiteBaixa, 0)} ou quando alguma nota de 1 a 5 é ${ouMenos(limites.escalaLimiteBaixa, 1)}.`
+    : 'É baixa quando a nota de 0 a 10 ou alguma nota de 1 a 5 fica no limite da nota baixa ou abaixo dele.'
+  const baixissima = limites
+    ? `É baixíssima quando a nota de 0 a 10 é ${ouMenos(limites.npsLimiteBaixissima, 0)} ou quando alguma nota de 1 a 5 é ${ouMenos(limites.escalaLimiteBaixissima, 1)}.`
+    : 'É baixíssima quando fica no limite da nota baixíssima, mais baixo, ou abaixo dele.'
+  return {
+    titulo: 'Avaliações com nota baixa',
+    paragrafos: [
+      `O sistema classifica cada avaliação a cada resposta gravada, pela pior nota dela. ${baixa}`,
+      'A avaliação que parou antes da nota de 0 a 10 também conta, pelas notas de 1 a 5 que teve. Por isso o percentual é sobre todas as avaliações, e não só sobre as do NPS.',
+      `${baixissima} As baixíssimas também entram no total de notas baixas.`,
+      'Esses limites vêm das configurações do sistema. Cada avaliação segue os limites do dia em que começou: se eles mudarem, as avaliações antigas continuam com os de antes. Em Respostas, o filtro Classificação lista cada uma dessas avaliações.',
+    ],
+  }
 }
 
 export const AJUDA = {
@@ -41,15 +72,7 @@ export const AJUDA = {
       'O rostinho e a palavra ao lado são os do nível mais próximo da média: 4,3 aparece como Bom.',
     ],
   },
-  notasBaixas: {
-    titulo: 'Avaliações com nota baixa',
-    paragrafos: [
-      'O sistema classifica cada avaliação a cada resposta gravada, pela pior nota dela. É baixa quando a nota de 0 a 10 é 6 ou menos ou quando alguma nota de 1 a 5 é 3 ou menos.',
-      'A avaliação que parou antes da nota de 0 a 10 também conta, pelas notas de 1 a 5 que teve. Por isso o percentual é sobre todas as avaliações, e não só sobre as do NPS.',
-      'É baixíssima quando a nota de 0 a 10 é 2 ou menos ou quando alguma nota de 1 a 5 é 1. As baixíssimas também entram no total de notas baixas.',
-      'Esses limites vêm das configurações do sistema. Em Respostas, o filtro Classificação lista cada uma dessas avaliações.',
-    ],
-  },
+  notasBaixas: ajudaDasNotasBaixas(null),
   evolucao: {
     titulo: 'Evolução do NPS',
     paragrafos: [
@@ -92,6 +115,12 @@ export const AJUDA = {
 } as const satisfies Record<string, TextoDeAjuda>
 
 export type AssuntoDaAjuda = keyof typeof AJUDA
+
+/** Todos os textos, com os limites de nota que a API mandou; `null` enquanto eles não chegam ou se a busca falhar. */
+export const textosDaAjuda = (limites: LimitesDeNota | null): Record<AssuntoDaAjuda, TextoDeAjuda> => ({
+  ...AJUDA,
+  notasBaixas: ajudaDasNotasBaixas(limites),
+})
 
 /** O guia segue a ordem da página: primeiro os controles, depois cada seção. */
 export const SECOES_DO_GUIA: readonly { titulo: string; assuntos: readonly AssuntoDaAjuda[] }[] = [

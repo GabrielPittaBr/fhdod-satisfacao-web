@@ -5,6 +5,7 @@
       "source": "/api/:path*",
       "destination": "https://fhdod-satisfacao-api-weld.vercel.app/api/:path*"
     },
+    { "source": "/convite", "destination": "/convite.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Classificacao, RespostaCriadaDoSetor } from '@/lib/api/tipos'
-import { progresso, type AcaoFluxo } from './fluxo'
+import { emAndamento, progresso, telefoneDepoisDoComentario, type AcaoFluxo } from './fluxo'
 import {
   algumaBaixa,
   alvoPadrao,
@@ -383,5 +383,91 @@ describe('gravação de cada resposta na pesquisa geral', () => {
       chave: 'chave-raio-x-2',
       dataAtendimento: '2026-11-08',
     })
+  })
+})
+
+describe('pesquisa geral no totem', () => {
+  const ATENDIMENTO = { dataAtendimento: '2026-12-10', turnoId: 3 }
+  const inicioNoTotem = () => estadoInicialGeral({ 21: 2 }, 'chave-geral', false)
+  const escolherNoTotem = (...setores: SetorEscolhido[]): AcaoGeral =>
+    ({ ...escolher(...setores), atendimento: ATENDIMENTO }) as AcaoGeral
+  const ateANota: AcaoGeral[] = [
+    { tipo: 'RESPONDER', item: { perguntaId: 21, valorNumero: 4 } },
+    { tipo: 'PULAR' },
+    { tipo: 'RESPONDER', item: { perguntaId: 11, valorNumero: 5 } },
+    { tipo: 'SELECIONAR_NPS', nps: 9 },
+  ]
+  const comentar: AcaoGeral = { tipo: 'COMENTAR', comentario: { tipo: 'ELOGIO', texto: 'Tudo certo' } }
+
+  it('da escolha vai direto às perguntas, com a data e o turno prontos, e "Voltar" leva à escolha', () => {
+    let e = aplicar(inicioNoTotem(), escolherNoTotem(RAIO_X, PRONTO))
+    expect([e.base.etapa, e.base.indice]).toEqual(['pergunta', 0])
+    expect(e.base).toMatchObject(ATENDIMENTO)
+    expect(progresso(e.base)).toBe(0)
+
+    e = redutorGeral(e, { tipo: 'VOLTAR' })
+    expect(e.base.etapa).toBe('abertura')
+    // a escolha continua na tela, e o limite de tempo também vale nela
+    expect(e.setores.map(({ slug }) => slug)).toEqual(['raio-x', 'pronto-atendimento'])
+    expect(emAndamento(e.base)).toBe(true)
+
+    // setor sem perguntas: direto para a nota
+    expect(aplicar(inicioNoTotem(), escolherNoTotem(LABORATORIO)).base.etapa).toBe('nps')
+  })
+
+  it('as gravações do meio e o envio levam a data, o turno e o canal TOTEM', () => {
+    let e = aplicar(inicioNoTotem(), escolherNoTotem(RAIO_X, PRONTO), ateANota[0]!)
+    expect(proximaGravacaoGeral(e)).toMatchObject({ tipo: 'criar', slug: 'raio-x', ...ATENDIMENTO })
+
+    e = aplicar(e, ...ateANota.slice(1))
+    expect(montarEnvioGeral(e, 'TOTEM')).toMatchObject({
+      canal: 'TOTEM',
+      ...ATENDIMENTO,
+      nps: 9,
+      chaveDaPesquisaGeral: 'chave-geral',
+      setores: [{ slug: 'raio-x' }, { slug: 'pronto-atendimento' }],
+    })
+  })
+
+  it('o telefone só é oferecido na avaliação que a API classificou como baixa', () => {
+    const naNota = aplicar(inicioNoTotem(), escolherNoTotem(RAIO_X, PRONTO), ...ateANota)
+
+    const normal = redutorGeral(naNota, {
+      tipo: 'ENVIADAS',
+      enviadas: [enviada('raio-x', 1, 'NORMAL'), enviada('pronto-atendimento', 2, 'NORMAL')],
+    })
+    expect(telefoneDepoisDoComentario(normal.base)).toBe(false)
+    expect(redutorGeral(normal, comentar).base.etapa).toBe('comentario')
+
+    const baixa = redutorGeral(naNota, {
+      tipo: 'ENVIADAS',
+      enviadas: [enviada('raio-x', 1, 'NORMAL'), enviada('pronto-atendimento', 2, 'BAIXA')],
+    })
+    expect(baixa.alvo).toBe('pronto-atendimento')
+    expect(redutorGeral(baixa, comentar).base.etapa).toBe('contato')
+
+    // o telefone vai para a avaliação do setor marcado: a normal não o oferece
+    const outroSetor = redutorGeral(baixa, { tipo: 'ESCOLHER_ALVO', slug: 'raio-x' })
+    expect(telefoneDepoisDoComentario(outroSetor.base)).toBe(false)
+  })
+
+  it('o reinício apaga a escolha e as respostas, troca a chave e continua no modo totem', () => {
+    const usada = aplicar(inicioNoTotem(), escolherNoTotem(RAIO_X, PRONTO), ...ateANota, {
+      tipo: 'ENVIADAS',
+      enviadas: [enviada('raio-x', 1, 'BAIXA'), enviada('pronto-atendimento', 2, 'NORMAL')],
+    })
+    const nova = redutorGeral(usada, { tipo: 'REINICIAR', chaveIdempotencia: 'chave-geral-2' })
+
+    expect(nova).toEqual(estadoInicialGeral({ 21: 2 }, 'chave-geral-2', false))
+    expect([nova.setores, nova.chaves, nova.base.respostas, nova.enviadas]).toEqual([[], {}, {}, []])
+    expect([nova.base.telefoneSempre, emAndamento(nova.base)]).toEqual([false, false])
+  })
+
+  it('uma gravação da avaliação anterior que termina depois do reinício não muda a nova', () => {
+    const usada = aplicar(inicioNoTotem(), escolherNoTotem(RAIO_X), ateANota[0]!)
+    const gravacao = proximaGravacaoGeral(usada)!
+    const nova = redutorGeral(usada, { tipo: 'REINICIAR', chaveIdempotencia: 'chave-geral-2' })
+
+    expect(redutorGeral(nova, { tipo: 'GRAVADA', gravacao, avaliacao: { id: 1, token: 'a' } })).toBe(nova)
   })
 })

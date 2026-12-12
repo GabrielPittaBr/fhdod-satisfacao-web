@@ -9,7 +9,7 @@ export type DadosUsuario = CorpoDe<'/api/v1/usuarios', 'post'>
 export const listarUsuarios = async () =>
   (await pedirComToken((headers) => api.GET('/api/v1/usuarios', { headers }))).data
 
-/** POST /usuarios (a conta e a senha provisória, que só aparece nesta resposta) */
+/** POST /usuarios (a conta e o convite, cujo token e código só aparecem nesta resposta) */
 export const criarUsuario = async (dados: DadosUsuario) =>
   (await pedirComToken((headers) => api.POST('/api/v1/usuarios', { body: dados, headers }))).data
 
@@ -42,3 +42,14 @@ export const redefinirSenha = async (id: number) =>
       api.POST('/api/v1/usuarios/{id}/redefinir-senha', { params: { path: { id } }, headers }),
     )
   ).data.senhaProvisoria
+
+/**
+ * POST /usuarios/:id/convite (outro convite para quem ainda não criou a senha: o de antes e a senha provisória
+ * deixam de valer; o token e o código só aparecem nesta resposta; quem já tem senha recebe 409)
+ */
+export const gerarConvite = async (id: number) =>
+  (
+    await pedirComToken((headers) =>
+      api.POST('/api/v1/usuarios/{id}/convite', { params: { path: { id } }, headers }),
+    )
+  ).data.convite

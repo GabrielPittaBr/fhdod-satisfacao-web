@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f3f8f7" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Convite para o painel da FHDOD</title>
+    <meta name="description" content="Digite o código que você recebeu e crie a sua senha." />
+    <!--
+      O card do link no WhatsApp (ticket 30). O WhatsApp não roda o JavaScript: as tags precisam vir prontas daqui.
+      O og:url e o og:image ganham o endereço do site no build (scripts/card-do-convite.ts, pelo SITE_URL), e o
+      Vite põe o hash no nome da imagem. O mesmo card vale para todo convite: o token fica depois do #.
+    -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Pesquisa de satisfação | FHDOD" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="Convite para o painel da FHDOD" />
+    <meta property="og:description" content="Digite o código que você recebeu e crie a sua senha." />
+    <meta property="og:url" content="/convite" />
+    <meta property="og:image" content="/src/assets/card-do-convite.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Envelope aberto com os rostinhos da escala de 1 a 5 e o texto: Seu convite para o painel, Pesquisa de satisfação, FHDOD."
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

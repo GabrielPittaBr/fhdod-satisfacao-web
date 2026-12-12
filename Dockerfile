@@ -16,6 +16,11 @@ RUN npm install --global "$(node --print "require('./package.json').packageManag
 RUN pnpm install --frozen-lockfile
 
 COPY . .
+
+# O endereço do site, com https://, para o card do link do convite no WhatsApp (ticket 30): o og:url e o og:image
+# do convite.html precisam do endereço completo. O compose de produção da API passa o CORS_ORIGIN. Sem ele, o
+# build avisa, e o card sai sem a imagem.
+ARG SITE_URL
 RUN pnpm build
 
 # Estágio 2: a imagem final, só com o Caddy, o Caddyfile e o resultado do build (sem Node nem node_modules).

@@ -24,7 +24,7 @@ import { cn } from '@/lib/utils'
 import { usePode, useSessao } from '@/stores/sessao'
 import {
   alterarStatusPergunta,
-  buscarLimiteDoMotivo,
+  buscarLimitesDaPesquisa,
   criarPergunta,
   editarPergunta,
   listarPerguntas,
@@ -236,14 +236,16 @@ function Formulario({
 
 /**
  * Uma pergunta na prévia. Na de rostinhos, a nota até o limite da API mostra a etapa do motivo, como na pesquisa;
- * "Continuar" volta à pergunta. Nada é enviado.
+ * "Continuar" volta à pergunta. As caixas de texto têm o tamanho máximo da API. Nada é enviado.
  */
 function PreviaDaPergunta({
   pergunta,
   limiteDoMotivo,
+  limiteDeLetras,
 }: {
   pergunta: Pergunta
   limiteDoMotivo: number | null
+  limiteDeLetras: number
 }) {
   const [nota, setNota] = useState<number | null>(null)
   const [motivo, setMotivo] = useState('')
@@ -261,7 +263,7 @@ function PreviaDaPergunta({
           <div className="mt-5">
             <PerguntaDaPesquisa
               pergunta={pergunta}
-              limiteTexto={500}
+              limiteTexto={limiteDeLetras}
               aoResponder={({ valorNumero }) => {
                 if (pedeMotivo(valorNumero)) setNota(valorNumero ?? null)
               }}
@@ -275,7 +277,7 @@ function PreviaDaPergunta({
             pergunta={pergunta.texto}
             nota={nota}
             valor={motivo}
-            limite={500}
+            limite={limiteDeLetras}
             sugestoes={pergunta.sugestoes}
             aoEscrever={setMotivo}
             aoContinuar={() => setNota(null)}
@@ -292,10 +294,10 @@ function PreviaDaPergunta({
 
 /** Prévia no formato do celular, com os mesmos componentes que o paciente vê. */
 function Previa({ pergunta }: { pergunta: Pergunta | undefined }) {
-  // até qual nota a pesquisa pergunta o motivo: é da API, e muda pouco
-  const limiteDoMotivo = useQuery({
-    queryKey: ['limite-do-motivo'],
-    queryFn: buscarLimiteDoMotivo,
+  // até qual nota a pesquisa pergunta o motivo e o tamanho dos textos: são da API, e mudam pouco
+  const limites = useQuery({
+    queryKey: ['limites-da-pesquisa'],
+    queryFn: buscarLimitesDaPesquisa,
     staleTime: 5 * 60_000,
   })
   return (
@@ -309,12 +311,18 @@ function Previa({ pergunta }: { pergunta: Pergunta | undefined }) {
         aria-label="Prévia da pergunta"
       >
         {pergunta ? (
-          // a chave recria a prévia quando a pergunta muda de texto, tipo, opções ou sugestões
-          <PreviaDaPergunta
-            key={`${pergunta.id}-${pergunta.tipo}-${pergunta.opcoes?.join('|')}-${pergunta.sugestoes?.join('|')}`}
-            pergunta={pergunta}
-            limiteDoMotivo={limiteDoMotivo.data ?? null}
-          />
+          // sem o tamanho dos textos, a prévia espera: nenhum número fica fixo aqui
+          <Consulta consulta={limites} altura="h-[26rem]">
+            {({ motivoAteNota, limiteDeLetras }) => (
+              // a chave recria a prévia quando a pergunta muda de texto, tipo, opções ou sugestões
+              <PreviaDaPergunta
+                key={`${pergunta.id}-${pergunta.tipo}-${pergunta.opcoes?.join('|')}-${pergunta.sugestoes?.join('|')}`}
+                pergunta={pergunta}
+                limiteDoMotivo={motivoAteNota}
+                limiteDeLetras={limiteDeLetras}
+              />
+            )}
+          </Consulta>
         ) : (
           <p className="flex min-h-[26rem] items-center text-center text-muted-foreground">
             Crie a primeira pergunta para ver a prévia.

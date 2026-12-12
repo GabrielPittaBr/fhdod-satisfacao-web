@@ -56,6 +56,27 @@ describe('erro da API no formulário', () => {
     ])
   })
 
+  it('no formulário de uma seção, o erro de "totem.reinicioSegundos" vai para o campo da seção', () => {
+    const { form, erros } = formulario({ reinicioSegundos: 99, inatividadeSegundos: 60 })
+    const mensagem = 'Use um número inteiro de segundos, de 10 a 15'
+    const erro = new ErroApi(400, 'VALIDACAO', 'Dados inválidos', [
+      { campo: 'totem.reinicioSegundos', mensagem },
+    ])
+    aplicarErroDaApi(form, erro, 'totem')
+    expect(erros).toEqual([{ campo: 'reinicioSegundos', mensagem, foco: true }])
+  })
+
+  it('na seção, o erro que não é de um campo dela vira a mensagem geral', () => {
+    const { form, erros } = formulario({ reinicioSegundos: 12, inatividadeSegundos: 60 })
+    const mensagem = 'Mande pelo menos uma configuração para mudar'
+    aplicarErroDaApi(
+      form,
+      new ErroApi(400, 'VALIDACAO', 'Dados inválidos', [{ campo: 'totem', mensagem }]),
+      'totem',
+    )
+    expect(erros).toEqual([{ campo: 'root', mensagem, foco: false }])
+  })
+
   it('no primeiro acesso, a nova senha igual à provisória vai para "Nova senha", e a senha atual, que não está na tela, para a mensagem geral', () => {
     const primeiroAcesso = { novaSenha: '', confirmacao: '' }
     const igual = formulario(primeiroAcesso)

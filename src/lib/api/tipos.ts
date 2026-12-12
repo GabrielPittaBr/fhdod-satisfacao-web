@@ -44,6 +44,8 @@ export type Turno = Contrato['Turno']
 /** Com `temRespostas`, o tipo não pode mais mudar. */
 export type Pergunta = Contrato['Pergunta']
 export type Usuario = Contrato['Usuario']
+/** O convite com que a pessoa cria a primeira senha: o token e o código só chegam na resposta que o gera. */
+export type ConviteGerado = Contrato['ConviteGerado']
 
 // ---------- Autenticação: do contrato gerado ----------
 
@@ -51,6 +53,8 @@ export type Usuario = Contrato['Usuario']
 export type Sessao = Contrato['Sessao']
 /** Uma conta da entrada de demonstração, em que se entra sem a senha (só na demonstração pública). */
 export type ContaDeDemonstracao = Contrato['ContaDeDemonstracao']
+/** De quem é o convite, depois do código certo: o nome e o e-mail que será o login. */
+export type ConviteConferido = Contrato['ConviteConferido']
 
 // ---------- Pesquisa pública: do contrato gerado ----------
 
@@ -101,7 +105,25 @@ export type ItemResposta = Contrato['ItemResposta']
  * no plantão do atendimento, pela escala importada.
  */
 export type RespostaDetalhe = Contrato['RespostaDetalhe']
+
+// ---------- Pedidos de retorno: do contrato gerado ----------
+
+/**
+ * Um paciente que pediu para o hospital ligar, com a situação do atendimento. O `responsavel`, o `assumidoEm`, as
+ * `ligacoes`, a `ultimaLigacao` e o `encerramento` são opcionais só no contrato: a API sempre os manda.
+ */
 export type PedidoRetorno = Contrato['PedidoRetorno']
+/** O pedido com o `historico`, do passo mais antigo para o mais recente. */
+export type PedidoRetornoDetalhe = Contrato['PedidoRetornoDetalhe']
+/** Uma linha do histórico: quem fez, o quê, quando e, na ligação, o resultado. */
+export type PassoDoRetorno = Contrato['PassoDoRetorno']
+export type ResultadoDaLigacao = Contrato['ResultadoDaLigacao']
+export type DesfechoDoRetorno = Contrato['DesfechoDoRetorno']
+export type NovaLigacao = CorpoDe<'/api/v1/contatos/{id}/ligacoes', 'post'>
+export type DevolucaoDoRetorno = Contrato['DevolucaoDoRetorno']
+export type NovoEncerramento = CorpoDe<'/api/v1/contatos/{id}/encerrar', 'post'>
+/** O status (um ou mais, separados por vírgula), os da própria pessoa (`meus`), o período, o setor e a página. */
+export type FiltrosContatos = ConsultaDe<'/api/v1/contatos'>
 
 // ---------- Escalas: do contrato gerado ----------
 
@@ -147,9 +169,27 @@ export type PessoaDaAuditoria = Contrato['PessoaDaAuditoria']
 /** O período (dias de Brasília), quem fez, a ação, o setor e a página. */
 export type FiltrosAuditoria = ConsultaDe<'/api/v1/auditoria'>
 
+// ---------- Configurações: do contrato gerado ----------
+
+/** O que muda em `/painel/configuracoes`, por seção, e o que os totens recebem com a pesquisa. */
+export type Configuracoes = Contrato['Configuracoes']
+/** Um número das configurações, com o padrão e a faixa aceita: a tela os mostra sem repeti-los no código. */
+export type ConfiguracaoNumerica = Contrato['ConfiguracaoNumerica']
+export type MudancaDasConfiguracoes = CorpoDe<'/api/v1/configuracoes', 'patch'>
+/**
+ * Os quatro limites de nota de agora, para a ajuda dos indicadores. Uma avaliação mais antiga pode ter nascido com
+ * outros: a classificação dela vem pronta da API.
+ */
+export type LimitesDeNota = Contrato['LimitesDeNota']
+
 // ---------- TV Wall: do contrato gerado ----------
 
-/** Uma TV do hospital. O token do link não volta na lista: só aparece ao criar a tela. */
+/**
+ * Uma TV do hospital. O token do link e o código não voltam na lista: só aparecem na resposta que os cria; do código
+ * pendente, a lista traz só até quando ele vale.
+ */
 export type TelaTv = Contrato['TelaTv']
 /** Os números gerais da TV, de todos os setores: só contagens e médias, sem comentário nem dado pessoal. */
 export type IndicadoresTv = Contrato['IndicadoresTv']
+/** O código de 6 números que põe a TV no ar, com até quando ele vale (ticket 31). */
+export type CodigoDaTelaTv = Contrato['CodigoDaTelaTv']

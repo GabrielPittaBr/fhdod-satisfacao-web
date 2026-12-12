@@ -4,7 +4,9 @@ import type {
   CampoDaMudanca,
   Canal,
   Classificacao,
+  DesfechoDoRetorno,
   Perfil,
+  ResultadoDaLigacao,
   StatusRetorno,
   TipoComentario,
   TipoPergunta,
@@ -21,7 +23,7 @@ export const ROTULO_PERFIL: Record<Perfil, string> = {
 export const O_QUE_O_PERFIL_FAZ: Record<Perfil, string> = {
   SUPER_ADMIN: 'Vê e gerencia tudo, inclusive usuários e telefones.',
   GESTOR: 'Vê indicadores e respostas dos seus setores e edita as perguntas deles.',
-  OUVIDORIA: 'Vê todos os setores, as respostas e os telefones de retorno.',
+  OUVIDORIA: 'Vê todos os setores e as respostas e atende os pedidos de retorno.',
   VISUALIZADOR: 'Vê só os indicadores dos seus setores, sem comentários.',
 }
 
@@ -50,12 +52,30 @@ export const ROTULO_TIPO_PERGUNTA: Record<TipoPergunta, string> = {
   TEXTO: 'Texto livre',
 }
 
-/** No MVP, todo pedido de retorno fica NOVO; os outros chegam com o acompanhamento, na fase 2. */
+/**
+ * A situação de um pedido de retorno: na fila (`NOVO`, e `PENDENTE` se já teve ligação), com alguém
+ * (`EM_ATENDIMENTO`) ou encerrado (`RESOLVIDO`), com a mesma palavra do botão "Encerrar" e da aba "Encerrados".
+ */
 export const ROTULO_STATUS_RETORNO: Record<StatusRetorno, string> = {
   NOVO: 'Novo',
   PENDENTE: 'Pendente',
   EM_ATENDIMENTO: 'Em atendimento',
-  RESOLVIDO: 'Resolvido',
+  RESOLVIDO: 'Encerrado',
+}
+
+/** Como terminou uma ligação, nas opções do diálogo "Registrar ligação". */
+export const ROTULO_RESULTADO_DA_LIGACAO: Record<ResultadoDaLigacao, string> = {
+  ATENDEU: 'Atendeu',
+  NAO_ATENDEU: 'Não atendeu',
+  CAIXA_POSTAL: 'Caixa postal',
+  NUMERO_ERRADO: 'Número errado',
+}
+
+/** Como o pedido de retorno terminou, nas opções do encerramento e no pedido encerrado. */
+export const ROTULO_DESFECHO: Record<DesfechoDoRetorno, string> = {
+  CONTATO_FEITO: 'Conversamos com a pessoa',
+  SEM_CONTATO: 'Não conseguimos contato',
+  NUMERO_ERRADO: 'Número errado',
 }
 
 /**
@@ -76,6 +96,10 @@ export const ROTULO_ACAO: Record<AcaoDaAuditoria, string> = {
   exportacao_de_resumo_em_pdf: 'Exportou o resumo em PDF',
   exportacao_de_respostas: 'Exportou as respostas em Excel',
   revelacao_de_telefone: 'Revelou o telefone da resposta',
+  assumiu_pedido_de_retorno: 'Assumiu o pedido de retorno da resposta',
+  registrou_ligacao: 'Registrou uma ligação para o pedido de retorno da resposta',
+  devolveu_pedido_de_retorno: 'Devolveu para a fila o pedido de retorno da resposta',
+  encerrou_pedido_de_retorno: 'Encerrou o pedido de retorno da resposta',
   criacao_de_usuario: 'Criou o usuário',
   alteracao_de_nome_do_usuario: 'Mudou o nome do usuário',
   alteracao_de_perfil: 'Mudou o perfil do usuário',
@@ -90,10 +114,14 @@ export const ROTULO_ACAO: Record<AcaoDaAuditoria, string> = {
   criacao_de_turno: 'Criou o turno',
   edicao_de_turno: 'Editou o turno',
   criacao_de_tela_de_tv: 'Criou a tela de TV',
+  geracao_de_codigo_de_tela_de_tv: 'Gerou um código para a tela de TV',
   alteracao_de_status_de_tela_de_tv: 'Mudou a situação da tela de TV',
   exclusao_de_tela_de_tv: 'Excluiu a tela de TV',
+  edicao_de_configuracoes: 'Mudou as configurações',
   importacao_de_escala: 'Enviou a planilha de escala',
   confirmacao_de_escala: 'Confirmou a escala',
+  geracao_de_convite: 'Gerou um convite para o usuário',
+  aceite_de_convite: 'Criou a própria senha pelo convite',
 }
 
 /** O nome de cada campo em "O que mudou". Tipado pelo enum do contrato, como as ações. */
@@ -118,4 +146,12 @@ export const ROTULO_CAMPO: Record<CampoDaMudanca, string> = {
   horaFim: 'Fim',
   ativa: 'Situação',
   ativo: 'Situação',
+  totemReinicioSegundos: 'Tempo do agradecimento no totem',
+  totemInatividadeSegundos: 'Tempo sem toque no totem',
+  npsLimiteBaixa: 'Nota baixa de 0 a 10',
+  npsLimiteBaixissima: 'Nota baixíssima de 0 a 10',
+  escalaLimiteBaixa: 'Nota baixa de 1 a 5',
+  escalaLimiteBaixissima: 'Nota baixíssima de 1 a 5',
+  escalaMotivoAteNota: 'Pergunta do que não foi bom',
+  textoLimiteCaracteres: 'Tamanho máximo dos textos',
 }

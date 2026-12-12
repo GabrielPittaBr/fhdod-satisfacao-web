@@ -8,6 +8,15 @@
 @custom-variant dark (&:is(.dark *));
 /* Telas altas (tablet em pé, totem vertical): o conteúdo da pesquisa fica no meio, ao alcance da mão. */
 @custom-variant alta (@media (min-height: 60rem));
+/* Totem deitado: as letras são grandes e a tela é baixa. As margens e a escolha dos setores se apertam, para a lista
+   e os botões do rodapé aparecerem sem rolar. */
+@custom-variant totem-deitado {
+  @media (orientation: landscape) {
+    &:is(html.totem *) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --font-sans: 'Lexend Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -162,8 +171,15 @@
   /* TV: a tipografia acompanha o tamanho da tela (HD, Full HD e 4K): vale a menor das proporções, para a tela
      caber inteira também em TVs menos largas. */
   html.tv {
-    font-size: clamp(10px, min(0.84vw, 1.49vh), 40px);
+    /* nos navegadores de TV sem clamp() e min() (antes do Chromium 79), só a largura, nas TVs 16:9. A regra fica
+       separada do @supports porque, na mesma regra, a minificação apagaria esta linha como repetida */
+    font-size: 0.84vw;
     overflow: hidden;
+  }
+  @supports (font-size: clamp(1px, 1px, 1px)) {
+    html.tv {
+      font-size: clamp(10px, min(0.84vw, 1.49vh), 40px);
+    }
   }
 
   /* Tamanho do texto escolhido em "Acessibilidade". Como o Tailwind mede tudo em rem, texto, espaços, campos e
@@ -308,4 +324,94 @@
 .tv-visao.tv-saindo,
 .tv-titulo.tv-saindo {
   animation: tv-sai 0.45s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+/* TV: a tela do código (ticket 31), feita para o controle remoto e para os navegadores das TVs desde 2018. Por isso o
+   CSS é próprio, sem os utilitários do Tailwind que dependem de recursos novos: a borda vem inteira (no Tailwind,
+   o estilo dela depende do @property, do Chromium 85), o espaço entre os itens vem da margem (o gap no flex é do 84)
+   e o destaque vem do :focus (o :focus-visible é do 86). */
+.tv-casa {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 7rem;
+  height: 9rem;
+  border: 0.375rem solid var(--input);
+  border-radius: 1rem;
+  font-size: 6rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.tv-casa + .tv-casa {
+  margin-left: 1.25rem;
+}
+.tv-casa-preenchida {
+  border-color: var(--foreground);
+}
+/* a próxima casa a preencher */
+.tv-casa-atual {
+  border-color: var(--primary);
+  background-color: var(--card);
+}
+.tv-grupo + .tv-grupo {
+  margin-left: 3rem;
+}
+.tv-linha {
+  display: flex;
+}
+.tv-linha + .tv-linha {
+  margin-top: 1.25rem;
+}
+.tv-tecla,
+.tv-botao {
+  border: 0.375rem solid transparent;
+  border-radius: 1.25rem;
+  background-color: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  /* nas TVs de toque, sem a espera do toque duplo */
+  touch-action: manipulation;
+  outline: none;
+  /* só o tamanho anima: as cores do destaque trocam na hora, sem meio-termo com pouco contraste */
+  transition: transform 0.1s ease-out;
+}
+.tv-tecla {
+  width: 10rem;
+  height: 7.5rem;
+  font-size: 4rem;
+  line-height: 1;
+}
+.tv-tecla + .tv-tecla {
+  margin-left: 1.25rem;
+}
+/* o canto vazio ao lado do 0 guarda o lugar, para o 0 ficar embaixo do 8 */
+.tv-tecla-vazia {
+  visibility: hidden;
+}
+.tv-tecla-apagar {
+  font-size: 2.25rem;
+}
+.tv-botao {
+  padding: 1.25rem 3rem;
+  font-size: 2.5rem;
+}
+/* o destaque se vê do sofá: a tecla inverte as cores, ganha a borda branca e cresce um pouco */
+.tv-tecla:focus,
+.tv-tecla:hover,
+.tv-botao:focus,
+.tv-botao:hover {
+  border-color: #ffffff;
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  -webkit-transform: scale(1.06);
+  transform: scale(1.06);
+}
+.tv-tecla[aria-disabled='true'] {
+  cursor: progress;
+}
+/* a linha do zero no "NPS por setor", com a borda inteira pelo mesmo motivo das casas */
+.tv-zero {
+  border-left: 2px solid var(--input);
 }

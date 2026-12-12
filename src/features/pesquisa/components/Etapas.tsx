@@ -51,8 +51,9 @@ export function Etapas({
   const chaveDaTela = `${estado.etapa}-${estado.indice}`
 
   // A cada tela, o foco vai para o título: o leitor de tela anuncia a nova pergunta
-  // e quem usa teclado recomeça do topo.
+  // e quem usa teclado recomeça do topo. A tela também abre no topo, sem a rolagem da anterior (a lista de setores).
   useEffect(() => {
+    window.scrollTo(0, 0)
     conteudo.current?.querySelector('h1')?.focus()
   }, [chaveDaTela])
 

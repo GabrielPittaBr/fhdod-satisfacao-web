@@ -98,6 +98,11 @@ function useTroca<T extends FieldValues>(
   })
 }
 
+/** O e-mail escondido: sem ele, o gerenciador de senhas não sabe de qual conta é a senha nova. */
+export function EmailParaOGerenciador({ email }: { email: string }) {
+  return <input type="email" name="usuario" autoComplete="username" value={email} readOnly hidden />
+}
+
 function Formulario({
   email,
   erro,
@@ -115,8 +120,7 @@ function Formulario({
 }) {
   return (
     <form noValidate className="mt-6 grid gap-4" onSubmit={aoEnviar}>
-      {/* sem o e-mail, o gerenciador de senhas não sabe de qual conta é a senha nova */}
-      <input type="email" name="usuario" autoComplete="username" value={email} readOnly hidden />
+      <EmailParaOGerenciador email={email} />
       {children}
       <ErroDoFormulario mensagem={erro} />
       <Button type="submit" size="lg" disabled={enviando}>
@@ -129,9 +133,9 @@ function Formulario({
 
 /**
  * "Nova senha" e "Repita a nova senha", com o `new-password`: o gerenciador de senhas oferece uma senha nova.
- * Os mesmos nos dois formulários.
+ * Os mesmos nos dois formulários e na criação da senha pelo convite (/convite).
  */
-function CamposDaNovaSenha({
+export function CamposDaNovaSenha({
   novaSenha,
   confirmacao,
   erros,

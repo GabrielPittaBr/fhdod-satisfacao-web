@@ -1,9 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
 import { useReducer } from 'react'
 import type { Canal, ItemEnvio, PesquisaPublica, RespostaCriada } from '@/lib/api/tipos'
-import { isoDoDia } from '@/lib/format'
 import { enviarResposta, gravarNota } from '../api'
 import {
+  atendimentoDoCanal,
   estadoInicial,
   limitesDoMotivo,
   montarConclusao,
@@ -11,7 +11,6 @@ import {
   progresso,
   proximaGravacaoDoSetor,
   redutor,
-  turnoDoHorario,
   type Conclusao,
 } from '../fluxo'
 import { useComplemento } from './useComplemento'
@@ -82,15 +81,7 @@ export function useFluxoPesquisa(pesquisa: PesquisaPublica, canal: Canal) {
     /** As frases prontas do comentário no fim, por tipo, as mesmas em todos os setores. */
     sugestoesDoComentario: pesquisa.setor.sugestoesDoComentario,
 
-    comecar: () =>
-      despachar({
-        tipo: 'COMECAR',
-        // totem: vale a data de hoje e o turno do horário atual
-        atendimento:
-          canal === 'TOTEM'
-            ? { dataAtendimento: isoDoDia(), turnoId: turnoDoHorario(pesquisa.turnos, new Date()) }
-            : undefined,
-      }),
+    comecar: () => despachar({ tipo: 'COMECAR', atendimento: atendimentoDoCanal(canal, pesquisa.turnos) }),
     definirData: (dataAtendimento: string) => despachar({ tipo: 'DEFINIR_DATA', dataAtendimento }),
     definirTurno: (turnoId: number) => despachar({ tipo: 'DEFINIR_TURNO', turnoId }),
     responder: (item: ItemEnvio) => despachar({ tipo: 'RESPONDER', item }),

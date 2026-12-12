@@ -17,21 +17,30 @@ const MARTA: Usuario = {
   trocarSenha: true,
   setorIds: [],
   ultimoLoginEm: null,
+  convite: { situacao: 'PENDENTE', expiraEm: '2026-12-14T21:40:00.000Z' },
 }
-// senha de mentira, só para o teste
+// senha, token e código de mentira, só para o teste
 const PROVISORIA = 'teste-provisoria-1'
+const CONVITE = { token: 'tokendeteste123', codigoDeAcesso: '048213', expiraEm: '2026-12-14T21:40:00.000Z' }
 
 describe('usuários na API', () => {
-  it('cria e devolve a conta com a senha provisória', async () => {
-    falsa.rotas.set('POST /api/v1/usuarios', () =>
-      json(201, { data: { usuario: MARTA, senhaProvisoria: PROVISORIA } }),
-    )
+  it('cria e devolve a conta com o convite', async () => {
+    falsa.rotas.set('POST /api/v1/usuarios', () => json(201, { data: { usuario: MARTA, convite: CONVITE } }))
     const dados = { nome: 'Marta Exemplo', email: 'marta@exemplo.com.br', perfil: 'GESTOR' } as const
-    await expect(usuarios.criarUsuario(dados)).resolves.toEqual({
-      usuario: MARTA,
-      senhaProvisoria: PROVISORIA,
-    })
+    await expect(usuarios.criarUsuario(dados)).resolves.toEqual({ usuario: MARTA, convite: CONVITE })
     await falsa.conferirChamada('POST /api/v1/usuarios', dados)
+  })
+
+  it('gera outro convite e devolve só o convite', async () => {
+    falsa.rotas.set('POST /api/v1/usuarios/4/convite', () => json(200, { data: { convite: CONVITE } }))
+    await expect(usuarios.gerarConvite(4)).resolves.toEqual(CONVITE)
+    await falsa.conferirChamada('POST /api/v1/usuarios/4/convite')
+  })
+
+  it('o convite de quem já tem senha chega com a mensagem da API', async () => {
+    const mensagem = 'Esta pessoa já criou a senha dela. Se ela esqueceu, use "Redefinir senha".'
+    falsa.rotas.set('POST /api/v1/usuarios/4/convite', () => erroDaApi(409, 'CONFLITO', mensagem))
+    await expect(usuarios.gerarConvite(4)).rejects.toMatchObject({ status: 409, message: mensagem })
   })
 
   it('define os setores com a lista inteira', async () => {

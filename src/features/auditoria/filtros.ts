@@ -14,7 +14,7 @@ export type FiltrosDoRegistro = Omit<FiltrosAuditoria, 'pagina' | 'porPagina'>
 
 /** As ações no filtro "Ação", em grupos pelo assunto, com os nomes de `ROTULO_ACAO`. */
 export const GRUPOS_DE_ACOES: readonly { titulo: string; acoes: readonly AcaoDaAuditoria[] }[] = [
-  { titulo: 'Acesso ao painel', acoes: ['login', 'troca_de_senha'] },
+  { titulo: 'Acesso ao painel', acoes: ['login', 'troca_de_senha', 'aceite_de_convite'] },
   {
     titulo: 'Perguntas',
     acoes: [
@@ -27,18 +27,24 @@ export const GRUPOS_DE_ACOES: readonly { titulo: string; acoes: readonly AcaoDaA
     ],
   },
   {
-    titulo: 'Exportações e telefones',
+    titulo: 'Exportações',
+    acoes: ['exportacao_de_resumo', 'exportacao_de_resumo_em_pdf', 'exportacao_de_respostas'],
+  },
+  {
+    titulo: 'Pedidos de retorno',
     acoes: [
-      'exportacao_de_resumo',
-      'exportacao_de_resumo_em_pdf',
-      'exportacao_de_respostas',
+      'assumiu_pedido_de_retorno',
       'revelacao_de_telefone',
+      'registrou_ligacao',
+      'devolveu_pedido_de_retorno',
+      'encerrou_pedido_de_retorno',
     ],
   },
   {
     titulo: 'Usuários',
     acoes: [
       'criacao_de_usuario',
+      'geracao_de_convite',
       'alteracao_de_nome_do_usuario',
       'alteracao_de_perfil',
       'alteracao_de_setores_do_usuario',
@@ -53,9 +59,15 @@ export const GRUPOS_DE_ACOES: readonly { titulo: string; acoes: readonly AcaoDaA
   },
   {
     titulo: 'Telas de TV',
-    acoes: ['criacao_de_tela_de_tv', 'alteracao_de_status_de_tela_de_tv', 'exclusao_de_tela_de_tv'],
+    acoes: [
+      'criacao_de_tela_de_tv',
+      'geracao_de_codigo_de_tela_de_tv',
+      'alteracao_de_status_de_tela_de_tv',
+      'exclusao_de_tela_de_tv',
+    ],
   },
   { titulo: 'Escalas', acoes: ['importacao_de_escala', 'confirmacao_de_escala'] },
+  { titulo: 'Configurações', acoes: ['edicao_de_configuracoes'] },
 ]
 
 // Um valor que a API não conhece (endereço digitado ou cortado à mão) vale como "todos", em vez de virar erro.

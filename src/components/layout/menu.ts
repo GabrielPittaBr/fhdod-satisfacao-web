@@ -10,6 +10,7 @@ import {
   ListChecks,
   MessagesSquare,
   PhoneCall,
+  Settings,
   Tags,
   Tv,
   Users,
@@ -64,7 +65,8 @@ export const MENU: GrupoDoMenu[] = [
         rotulo: 'Pedidos de retorno',
         rotuloCurto: 'Retornos',
         icone: PhoneCall,
-        descricao: 'As pessoas que deixaram o telefone e autorizaram o hospital a ligar.',
+        descricao:
+          'As pessoas que deixaram o telefone e autorizaram o hospital a ligar: assuma um pedido, registre as ligações e encerre no fim.',
         permissoes: ['contatos:ver'],
       },
     ],
@@ -77,7 +79,7 @@ export const MENU: GrupoDoMenu[] = [
         rotulo: 'Setores',
         icone: Building2,
         descricao:
-          'Os setores avaliados, com o endereço da pesquisa de cada um, os links e QR Codes para imprimir e o link geral, em que a pessoa escolhe os setores.',
+          'Os setores avaliados, com o endereço da pesquisa de cada um, os links e QR Codes para imprimir e os links gerais, do celular e do totem, em que a pessoa escolhe os setores.',
         permissoes: ['setores:gerenciar'],
       },
       {
@@ -138,8 +140,17 @@ export const MENU: GrupoDoMenu[] = [
         rotuloCurto: 'Registro',
         icone: History,
         descricao:
-          'Quem fez o quê no painel e quando: as entradas, as mudanças nos cadastros e nas perguntas, as exportações e os telefones revelados.',
+          'Quem fez o quê no painel e quando: as entradas, as mudanças nos cadastros e nas perguntas, as exportações, os telefones revelados e o atendimento dos pedidos de retorno.',
         permissoes: ['auditoria:ver'],
+      },
+      {
+        para: '/painel/configuracoes',
+        rotulo: 'Configurações',
+        rotuloCurto: 'Ajustes',
+        icone: Settings,
+        descricao:
+          'O que vale para o hospital inteiro: quanto tempo o agradecimento fica na tela do totem e quanto tempo o aparelho espera sem ninguém tocar.',
+        permissoes: ['configuracoes:gerenciar'],
       },
     ],
   },

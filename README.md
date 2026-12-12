@@ -65,8 +65,8 @@ O paciente avalia o atendimento pelo celular, lendo o QR Code do setor, ou pelo 
 
 | | Área | Para quem | O que faz |
 | :---: | --- | --- | --- |
-| 📱 | **Pesquisa** | O paciente, no celular, no tablet e no totem | Pelo QR Code do setor ou pelo link geral (`/avaliar`), em que a pessoa escolhe os setores. Os rostinhos de 1 a 5, com o motivo da nota ruim opcional, e a nota de 0 a 10, com comentário e telefone para retorno opcionais. No motivo e no comentário, frases prontas para tocar em vez de escrever. Cada resposta é gravada na hora: quem para no meio já deixou as respostas que deu. No totem, reinicia sozinha para o próximo paciente |
-| 📊 | **Painel** | A gestão, no computador e no celular | Indicadores em seções (visão geral, desempenho, comparação entre setores e comentários), com ajuda em cada um; respostas, pedidos de retorno, cadastros, usuários, escalas (a planilha do hospital e quem estava no plantão de cada avaliação), telas de TV, exportações e o registro de ações (quem fez o quê e quando). O menu de cada perfil fica em grupos (Resultados, Pesquisa e Administração), com a Ajuda no fim |
+| 📱 | **Pesquisa** | O paciente, no celular, no tablet e no totem | Pelo QR Code do setor ou pelo link geral (`/avaliar`), em que a pessoa escolhe os setores. Os rostinhos de 1 a 5, com o motivo da nota ruim opcional, e a nota de 0 a 10, com comentário e telefone para retorno opcionais. No motivo e no comentário, frases prontas para tocar em vez de escrever. Cada resposta é gravada na hora: quem para no meio já deixou as respostas que deu. No totem, o de um setor (`/totem/<setor>`) ou o de todos (`/totem`), reinicia sozinha para o próximo paciente |
+| 📊 | **Painel** | A gestão, no computador e no celular | Indicadores em seções (visão geral, desempenho, comparação entre setores e comentários), com ajuda em cada um; respostas, pedidos de retorno (assumir, registrar as ligações e encerrar), cadastros, usuários, escalas (a planilha do hospital e quem estava no plantão de cada avaliação), telas de TV, exportações, o registro de ações (quem fez o quê e quando) e as configurações (os tempos do totem, os limites de nota baixa, até qual nota perguntar o motivo e o tamanho dos textos). O menu de cada perfil fica em grupos (Resultados, Pesquisa e Administração), com a Ajuda no fim |
 | 📺 | **TV Wall** | A recepção, numa TV em tela cheia | Os números dos últimos 30 dias em três visões que se leem de longe, sem ninguém tocar na tela, renovados a cada 30 segundos e sem nenhum dado pessoal. Ao lado delas, parado, o QR Code da pesquisa geral, para quem espera avaliar o atendimento pelo celular |
 | ♿ | **Acessibilidade** | Quem usa a pesquisa, o login e o painel | O menu "Acessibilidade" no topo, com o tamanho do texto em quatro níveis (para diminuir ou aumentar) e a tradução para Libras pelo VLibras, do governo federal |
 
@@ -93,7 +93,7 @@ Para testar sem instalar nada: **https://fhdod-satisfacao.vercel.app**, com os d
 - **Paciente:** https://fhdod-satisfacao.vercel.app/avaliar (a pesquisa geral) ou o link de um setor, como https://fhdod-satisfacao.vercel.app/s/laboratorio.
 - **TV:** https://fhdod-satisfacao.vercel.app/tv#demo-recepcao-fhdod.
 
-O site e a API ficam na Vercel, e o banco, no Supabase. O `vercel.json` repassa o `/api` para a API, como o Caddy faz no servidor. A entrada sem senha só existe na demonstração: quem a liga é a API (`DEMO_LOGIN_ENABLED`, no README de lá, em "Demonstração pública na Vercel").
+O site e a API ficam na Vercel, e o banco, no Supabase. O `vercel.json` repassa o `/api` para a API, como o Caddy faz no servidor, e serve o `convite.html` em `/convite`. O card do convite no WhatsApp leva o domínio de produção do projeto (`VERCEL_PROJECT_PRODUCTION_URL`, que a Vercel passa ao build), sem configurar nada. A entrada sem senha só existe na demonstração: quem a liga é a API (`DEMO_LOGIN_ENABLED`, no README de lá, em "Demonstração pública na Vercel").
 
 ## 🚀 Como rodar
 
@@ -142,13 +142,17 @@ O `pnpm dev` repassa tudo o que começa com `/api` para a API em `http://localho
 | <http://localhost:5173/painel/ajuda> | A Ajuda do painel, para todos os perfis: o menu, os indicadores, a pesquisa, a senha, as escalas, como colocar a TV no ar, o registro de ações e o contato de quem desenvolveu o sistema |
 | <http://localhost:5173/painel/perguntas> | As perguntas da pesquisa, com a escolha do setor no topo; o setor escolhido fica no endereço (`/painel/perguntas?setor=1`). O Super Admin escolhe entre todos os setores, e o gestor, entre os seus. O endereço de antes, `/painel/setores/1/perguntas`, leva à página nova. Os setores, os QR Codes e o link geral ficam em `/painel/setores`, só para o Super Admin |
 | <http://localhost:5173/painel/auditoria> | O registro de ações, no grupo Administração do menu: quem fez o quê no painel e quando, com o antes e o depois de cada mudança. O Super Admin vê tudo, com o IP; o Gestor, as ações das pessoas dos seus setores |
+| <http://localhost:5173/painel/configuracoes> | As configurações do hospital inteiro, no grupo Administração do menu (só o Super Admin): quanto tempo o agradecimento fica na tela do totem e quanto tempo o aparelho espera sem ninguém tocar; quais notas contam como baixas e baixíssimas, até qual nota a pesquisa pergunta o que não foi bom e quanto o paciente pode escrever. As notas e os textos mexem nas avaliações: a tela avisa em destaque e confirma antes de mudar um limite. Cada totem passa a usar os tempos novos quando recomeça, e os limites novos valem para as avaliações que começarem depois de salvar |
 | <http://localhost:5173/painel/escalas> | As escalas, no grupo Administração do menu (o Super Admin e o Gestor): o envio da planilha de escala, a prévia com as mudanças propostas, a confirmação e as escalas importadas, com o modelo da planilha para baixar. Com a escala, o detalhe de cada avaliação, em Respostas, mostra quem estava no plantão. Para testar, as planilhas de `../fhdod-satisfacao-api/docs/modelos/` têm só nomes inventados |
 | <http://localhost:5173/painel/categorias> e <http://localhost:5173/painel/turnos> | As categorias e os turnos, cada um na sua página, no grupo Pesquisa do menu (só o Super Admin). O endereço de antes, `/painel/cadastros`, leva às categorias |
 | <http://localhost:5173/avaliar> | A pesquisa geral, no lugar do link do Google Forms: a pessoa escolhe os setores e responde só as perguntas deles |
 | <http://localhost:5173/s/pronto-atendimento> | A pesquisa do setor, para onde o QR Code leva |
-| <http://localhost:5173/totem/pronto-atendimento> | A mesma pesquisa no modo totem |
-| <http://localhost:5173/tv#demo-recepcao-fhdod> | A TV Wall da tela de demonstração |
-| `/tv#demo-corredor-desativada` | Uma tela desativada: mostra que a tela não está ativa |
+| <http://localhost:5173/totem/pronto-atendimento> | A mesma pesquisa no modo totem, para o aparelho de um setor |
+| <http://localhost:5173/totem> | A pesquisa geral no modo totem, para o aparelho do hospital que atende todos os setores. Nos aparelhos do hospital, abra sempre um link de totem: o `/avaliar` e o `/s/...` não recomeçam sozinhos |
+| <http://localhost:5173/tv> | O endereço da TV: abre a tela do código de 6 números, para digitar com o controle remoto. Depois de digitado, a TV guarda o acesso e volta direto para os números |
+| <http://localhost:5173/tv#demo-recepcao-fhdod> | A TV Wall da tela de demonstração, pelo link |
+| `/tv#demo-corredor-desativada` | Uma tela desativada: mostra que a tela não está ativa, com "Digitar outro código" |
+| `/convite#<token>` | Onde quem foi convidado cria a própria senha. O link sai da janela do convite, em "Usuários"; sem o token, a página diz que o link chegou incompleto. É a única página com HTML próprio, o `convite.html`, que traz o card do link no WhatsApp (ticket 30) |
 | `/s/<setor>` de um setor desativado ou que não existe | A mensagem de pesquisa indisponível |
 
 As contas de demonstração são as do README da API, uma de cada perfil. No primeiro acesso, o painel pede uma senha nova antes de abrir: só a nova e a confirmação, porque a provisória acabou de ser digitada no login. A entrada com a senha provisória vale por 30 minutos.
@@ -182,26 +186,31 @@ O código fica em [`prisma/seeds/demonstracao/`](https://github.com/GabrielPitta
 Cadastre pelo próprio painel, com o Super Admin que o `pnpm db:seed` cria (o `SEED_ADMIN_EMAIL` e a senha provisória `SEED_ADMIN_PASSWORD` do `.env` da API), o que a pesquisa e os outros perfis precisam:
 
 - para a pesquisa abrir, um setor, em "Setores", com perguntas, em "Perguntas". Com o endereço `pronto-atendimento`, os links acima abrem a pesquisa;
-- para entrar com os outros perfis, os usuários, em "Usuários": a senha provisória aparece uma vez só, ao criar a conta ou ao redefinir a senha, com o botão de copiar;
+- para entrar com os outros perfis, os usuários, em "Usuários": ao criar a conta, a janela do convite mostra uma vez só a mensagem com o link e o código de 6 números. Abra o link, digite o código e crie a senha. "Redefinir senha" continua mostrando uma senha provisória, também uma vez só;
 - para o dashboard, as respostas, os pedidos de retorno e a TV terem o que mostrar, avaliações respondidas na pesquisa. O telefone para retorno é oferecido na avaliação baixa;
-- para a TV, uma tela, em "Telas de TV": o link dela, com o token depois do `#`, aparece uma vez só, ao criar a tela.
+- para a TV, uma tela, em "Telas de TV": a janela mostra o endereço da TV e o código de 6 números, que vale por 1 hora e uma vez só. Abra `/tv` em outro navegador e digite o código.
 
 </details>
 
 <details>
 <summary><b>📺 Colocar a TV no ar</b></summary>
 
-O passo a passo também está dentro do sistema, na Ajuda (`/painel/ajuda#tv`), e na janela do link, para quem não abre o GitHub.
+O passo a passo também está dentro do sistema, na Ajuda (`/painel/ajuda#tv`), e na janela do código, para quem não abre o GitHub.
 
-1. Em "Telas de TV", "Nova tela", com o lugar onde a TV fica.
-2. Copie o link, que aparece uma vez só. Se quem instala a TV é outra pessoa (a TI, por exemplo), o link vai para ela por e-mail ou pelo chat interno: ela não precisa de acesso ao painel nem ao GitHub.
-3. Abra o link no navegador da TV e toque uma vez na tela, para ela ficar em tela cheia.
-4. Confira em "Telas de TV" o "Último acesso", que mostra que a TV abriu.
-5. Para tirar a TV do ar por um tempo: "Desativar", e o mesmo link volta a abrir com "Ativar de novo". Se o link se perder ou vazar: "Excluir" e criar outra tela; o link da tela excluída nunca mais abre.
+1. Em "Telas de TV", "Nova tela", com o lugar onde a TV fica. A janela mostra o endereço da TV e um código de 6 números, que vale por 1 hora e uma vez só.
+2. No navegador da TV, abra o endereço do site com `/tv` no fim, sem o `https://` (por exemplo, `fhdod-satisfacao.vercel.app/tv`): é o mesmo que a janela mostra. Se quem instala a TV é outra pessoa (a TI, por exemplo), "Copiar instruções" dá o texto pronto, com o endereço, o código e o prazo, para mandar por e-mail ou pelo chat interno: ela não precisa entrar no painel.
+3. Na TV, digite o código com as teclas de número do controle remoto ou com o teclado da tela (as setas e o OK). No sexto número, a TV entra no ar sozinha, em tela cheia, e guarda o acesso: ao ser desligada e ligada, ela volta direto para os números.
+4. Confira em "Telas de TV" o "Último acesso", que mostra que a TV entrou.
+
+**Quando algo dá errado:** o código venceu ou não foi aceito? "Gerar código" na lista e digite o novo (depois de 10 códigos errados, a TV espera 15 minutos). A TV voltou a pedir o código? O navegador dela apagou os dados: gere outro. Para trocar a TV de aparelho, ou se o link ou o código caiu em mãos erradas, gere um código e digite na TV certa: cada tela fica numa TV só, e a anterior para de mostrar os números em até 30 segundos, sem excluir a tela. "Esta tela não está ativa" quer dizer que a tela foi desativada, excluída ou passou para outra TV; desativada, "Ativar de novo" a traz de volta sozinha.
+
+Para tirar a TV do ar por um tempo: "Desativar", e ela volta sozinha com "Ativar de novo". "Excluir" tira a tela para sempre.
 
 A TV mostra, ao lado das visões, o QR Code da pesquisa geral (`/avaliar`), o mesmo link geral de "Setores", com o endereço escrito embaixo. O código usa o endereço pelo qual a TV abriu o sistema: abra a TV pelo mesmo endereço que o paciente usa no celular, e não por um endereço interno da rede.
 
-O mais simples é um computador pequeno ou uma TV box ligada à TV, com o Chrome em modo quiosque (`chrome --kiosk <link>`) abrindo o link ao ligar e o descanso de tela desligado. Numa Smart TV só com o controle remoto, um teclado USB ou Bluetooth resolve a digitação do link.
+O mais simples é um computador pequeno ou uma TV box ligada à TV, com o Chrome em modo quiosque abrindo o endereço da TV ao ligar (`chrome --kiosk https://<endereço>/tv`) e o descanso de tela desligado: o código se digita uma vez, e o navegador guarda o acesso. O link da tela (`/tv#<token>`), que aparece uma vez só, em "Prefere o link?", na janela da tela nova, é a alternativa para abrir direto num computador: use o link ou o código, porque depois que o código é digitado o link deixa de abrir.
+
+**TVs com navegador antigo:** a tela da TV abre também nos navegadores das Smart TVs desde 2018 (Chromium 53, o das LG daquele ano, e mais novos). O build gera uma segunda versão do JavaScript, que só esses navegadores baixam, e o CSS sai na forma que eles entendem; a lista dos navegadores fica no `browserslist` do `package.json`. Se uma TV mais antiga não abrir, use um computador pequeno ou uma TV box.
 
 </details>
 
@@ -275,6 +284,12 @@ docker run --rm -p 8080:80 --add-host=host.docker.internal:host-gateway \
 | `DOMAIN` | nenhum: HTTP na porta 80 | O domínio do site, como `avaliacao.exemplo.com.br`. Com ele, o Caddy emite e renova o HTTPS sozinho e manda o HTTP para o HTTPS |
 | `API_UPSTREAM` | `api:3333` | Para onde vai o `/api`: o serviço e a porta da API no compose de produção |
 
+No **build** da imagem (`--build-arg`), não no `docker run`:
+
+| Argumento | Padrão | Para quê |
+| --- | --- | --- |
+| `SITE_URL` | nenhum: o build avisa, e o card sai sem a imagem | O endereço do site, com `https://`, como `https://avaliacao.exemplo.com.br`. Entra no `og:url` e no `og:image` do card do link do convite no WhatsApp (ticket 30), que precisam do endereço completo. Aceita a lista do `CORS_ORIGIN` da API e usa o primeiro endereço; o compose de produção da API passa o `CORS_ORIGIN` |
+
 > [!WARNING]
 > `DOMAIN` vazio não é o mesmo que sem `DOMAIN`: com `DOMAIN=`, o Caddy não sobe e acusa `unrecognized global option`. No compose, use `${DOMAIN:?defina o DOMAIN no .env}`. Para testar na máquina, `DOMAIN=:80` serve em HTTP, e `DOMAIN=localhost`, em HTTPS com o certificado do próprio Caddy (`-p 8443:443` e o aviso do navegador são o esperado).
 
@@ -286,7 +301,8 @@ docker run --rm -p 8080:80 --add-host=host.docker.internal:host-gateway \
 | `/api` e `/api/*` | Repassado para a API, com o caminho inteiro | O que a API mandar |
 | `/assets/*` | Arquivo do build, com hash no nome; 404 se não existir | Um ano (`immutable`): o nome muda quando o arquivo muda |
 | Arquivo que existe, como `/favicon.svg` | O arquivo | Conferido a cada acesso (`no-cache`) |
-| Qualquer outro caminho: `/s/...`, `/totem/...`, `/tv`, `/painel/...` | O `index.html`, para o link abrir direto e ao recarregar | Conferido a cada acesso (`no-cache`), para uma versão nova chegar na hora |
+| `/convite` | O `convite.html`: a mesma aplicação, com o card do link no WhatsApp no `<head>` | Conferido a cada acesso (`no-cache`) |
+| Qualquer outro caminho: `/s/...`, `/totem`, `/totem/...`, `/tv`, `/painel/...` | O `index.html`, para o link abrir direto e ao recarregar | Conferido a cada acesso (`no-cache`), para uma versão nova chegar na hora |
 
 O que é texto (HTML, JS, CSS, JSON e SVG) sai comprimido com zstd ou gzip, conforme o navegador aceitar. Não há log de acesso: os tokens da TV e do complemento da pesquisa vão em cabeçalhos, e quem registra cada chamada é a API.
 
@@ -306,7 +322,10 @@ Por exemplo, num compose em `infra/`, no repositório da API (os caminhos são r
 
 ```yaml
 caddy:
-  build: ../../fhdod-satisfacao-web
+  build:
+    context: ../../fhdod-satisfacao-web
+    args:
+      SITE_URL: ${CORS_ORIGIN:?defina o CORS_ORIGIN no .env}
   environment:
     DOMAIN: ${DOMAIN:?defina o DOMAIN no .env}
   ports:
@@ -321,7 +340,7 @@ caddy:
       condition: service_healthy
 ```
 
-**Hospedagem estática:** o build também é um site estático comum, que pode ir para uma hospedagem estática numa demonstração. O `vercel.json` (Vercel) e o `public/_redirects` (Netlify e Cloudflare Pages) fazem os links diretos abrirem ao recarregar. Sem a API atrás do `/api`, a pesquisa, o painel e a TV mostram que não deu para abrir.
+**Hospedagem estática:** o build também é um site estático comum, que pode ir para uma hospedagem estática numa demonstração. O `vercel.json` (Vercel) e o `public/_redirects` (Netlify e Cloudflare Pages) fazem os links diretos abrirem ao recarregar, com o `/convite` no `convite.html`. Fora da Vercel, o build precisa do `SITE_URL` para o card do convite ter a imagem. Sem a API atrás do `/api`, a pesquisa, o painel e a TV mostram que não deu para abrir.
 
 </details>
 

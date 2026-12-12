@@ -8,13 +8,15 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
-import { AJUDA, SECOES_DO_GUIA } from '../ajuda'
+import { SECOES_DO_GUIA } from '../ajuda'
+import { useAjudaDosIndicadores } from '../hooks/useAjudaDosIndicadores'
 
 /**
  * "Como ler os indicadores": o guia completo do dashboard num painel lateral, na ordem da página. É o mesmo texto
  * dos "?" de cada bloco, reunido para quem abre o painel pela primeira vez.
  */
 export function GuiaDosIndicadores() {
+  const ajuda = useAjudaDosIndicadores()
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -42,8 +44,8 @@ export function GuiaDosIndicadores() {
               </h3>
               {secao.assuntos.map((assunto) => (
                 <div key={assunto} className="grid gap-1.5">
-                  <h4 className="text-base font-semibold">{AJUDA[assunto].titulo}</h4>
-                  {AJUDA[assunto].paragrafos.map((paragrafo) => (
+                  <h4 className="text-base font-semibold">{ajuda[assunto].titulo}</h4>
+                  {ajuda[assunto].paragrafos.map((paragrafo) => (
                     <p key={paragrafo} className="text-sm/relaxed text-muted-foreground">
                       {paragrafo}
                     </p>

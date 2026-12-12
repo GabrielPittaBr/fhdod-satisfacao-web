@@ -1,10 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { Carregando, TelaMensagem } from '@/components/TelaMensagem'
 import { ErroApi } from '@/lib/api/erro'
 import type { PesquisaPublica } from '@/lib/api/tipos'
 import { buscarPesquisa } from '../api'
+import { useConsultaDaPesquisa } from '../hooks/useConsultaDaPesquisa'
 import { BotaoPrincipal } from './botoes'
 
 /**
@@ -19,12 +19,10 @@ export function CarregaPesquisa({
   children: (pesquisa: PesquisaPublica, atualizar: () => void, versao: number) => ReactNode
 }) {
   const { setor = '' } = useParams()
-  const consulta = useQuery({
-    queryKey: ['pesquisa', setor],
-    queryFn: () => buscarPesquisa(setor),
-    staleTime: Infinity,
-    // o totem fica ligado o dia todo: se a rede cair na abertura, tenta de novo sozinho
-    refetchInterval: (q) => (totem && q.state.status === 'error' ? 30_000 : false),
+  const { consulta, versao } = useConsultaDaPesquisa({
+    chave: ['pesquisa', setor],
+    buscar: () => buscarPesquisa(setor),
+    totem,
   })
 
   if (consulta.isPending) return <Carregando texto="Abrindo a pesquisa…" />
@@ -62,7 +60,7 @@ export function CarregaPesquisa({
   return (
     <>
       <title>{`Avaliação do atendimento: ${consulta.data.setor.nome} | FHDOD`}</title>
-      {children(consulta.data, () => void consulta.refetch(), consulta.dataUpdatedAt)}
+      {children(consulta.data, () => void consulta.refetch(), versao)}
     </>
   )
 }

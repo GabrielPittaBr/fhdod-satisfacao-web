@@ -62,16 +62,16 @@ Data · Autor (pessoa ou agente)
 **Entra agora:**
 
 1. Pesquisa do paciente no celular, tablet e computador (`/s/:setor`)
-2. Pesquisa em modo totem (`/totem/:setor`)
+2. Pesquisa em modo totem (`/totem/:setor` e, desde o ticket 26, `/totem`, para todos os setores)
 3. Painel da gestão: login, dashboard, respostas, pedidos de retorno e cadastros
-4. TV Wall (`/tv#<token>`)
+4. TV Wall (`/tv`, com o código de 6 números; o link `/tv#<token>` continua abrindo)
 5. Camada de dados mockada que imita a API
 
 **Fica de fora:**
 
 - Backend, banco, Docker, Caddy e deploy (o build precisa estar pronto para hospedagem estática, mas publicar não faz parte deste plano)
 - Geração de tipos a partir do `openapi.json` (ainda não existe)
-- Tudo o que o Plano de Desenvolvimento marca como fase 2 ou 3: status da Ouvidoria, e-mails, escalas e equipes, configurações, auditoria, SSE, WhatsApp, fila offline do totem
+- Tudo o que o Plano de Desenvolvimento marca como fase 2 ou 3: status da Ouvidoria, e-mails, escalas e equipes, configurações (entraram depois, a partir do ticket 27), auditoria, SSE, WhatsApp, fila offline do totem
 
 ## 4. Stack
 
@@ -157,8 +157,10 @@ Nenhum dado real: nomes, telefones e comentários são inventados.
 | --- | --- | --- |
 | `/s/:setor` | Pesquisa (celular, tablet, computador) | Público |
 | `/totem/:setor` | Pesquisa em modo totem | Público, no aparelho do setor |
-| `/tv#<token>` | TV Wall | Quem tem o link da tela |
+| `/totem` | Pesquisa geral em modo totem (ticket 26) | Público, no aparelho do hospital que atende todos os setores |
+| `/tv` | TV Wall: a tela do código de 6 números e, depois de digitado, os números (ticket 31). O link `/tv#<token>` continua abrindo | A TV, com o código do painel ou com o link da tela |
 | `/login` | Entrada do painel | Público |
+| `/convite#<token>` | Criação da senha pelo convite (ticket 29), com o card do link no WhatsApp no `convite.html` (ticket 30) | Quem recebeu o link e o código |
 | `/painel` | Dashboard | Todos os perfis |
 | `/painel/respostas` | Respostas e comentários | Super Admin, Gestor, Ouvidoria |
 | `/painel/contatos` | Pedidos de retorno | Super Admin, Ouvidoria |
@@ -168,6 +170,7 @@ Nenhum dado real: nomes, telefones e comentários são inventados.
 | `/painel/usuarios` | Usuários e seus setores | Super Admin |
 | `/painel/tv` | Telas de TV Wall | Super Admin |
 | `/painel/escalas` | Escalas: importar a planilha e ver as importadas (ticket 23) | Super Admin e Gestor, nos seus setores |
+| `/painel/configuracoes` | Configurações: os tempos do totem (ticket 27), os limites de nota, o motivo e o tamanho dos textos (ticket 28) | Super Admin |
 
 Também precisam existir: troca de senha (tela ou modal, obrigatória no primeiro acesso), página 404, página de acesso negado e a tela de setor inexistente ou inativo na pesquisa.
 
@@ -183,7 +186,7 @@ O build é uma SPA estática: links diretos como `/s/pronto-atendimento` (que v�
 
 1. **Abertura (P00).** Logo, nome do setor vindo da URL, aviso de que é anônimo e rápido, botão para começar. Sem cadastro, sem senha. Setor inexistente ou inativo mostra uma mensagem amigável, nunca uma tela de erro técnica.
 2. **Data e turno (D02).** Botões "Hoje", "Ontem" e "Outra data" (data futura não é permitida), depois os turnos em botões. A data é a do **atendimento**, não a do envio (dor da Camila).
-3. **Perguntas do setor (D03).** Uma por tela, na ordem que vem do mock. "Pular" sempre visível. Escala e sim/não avançam com um toque, depois de mostrar por um instante o que foi escolhido. Texto livre tem botão para continuar e contador de 500 caracteres. Deve existir um jeito de voltar à pergunta anterior. Na escala, a nota até o limite que a API manda (no padrão, 1 ou 2) abre "Quer contar o que não foi bom?", com uma caixa de texto opcional, antes da próxima pergunta (ticket 18). Acima da caixa, as frases prontas que quem cadastrou a pergunta escolheu: tocar numa põe a frase na caixa, onde dá para mudar (ticket 19).
+3. **Perguntas do setor (D03).** Uma por tela, na ordem que vem do mock. "Pular" sempre visível. Escala e sim/não avançam com um toque, depois de mostrar por um instante o que foi escolhido. Texto livre tem botão para continuar e contador de letras, com o tamanho máximo que a API manda (500 no padrão, que o Super Admin muda em Configurações, ticket 28). Deve existir um jeito de voltar à pergunta anterior. Na escala, a nota até o limite que a API manda (no padrão, 1 ou 2; o Super Admin o muda em Configurações, ticket 28) abre "Quer contar o que não foi bom?", com uma caixa de texto opcional, antes da próxima pergunta (ticket 18). Acima da caixa, as frases prontas que quem cadastrou a pergunta escolheu: tocar numa põe a frase na caixa, onde dá para mudar (ticket 19).
 4. **NPS de 0 a 10 (D05).** Obrigatório, sem "Pular", texto vindo do mock. Botões grandes, em duas linhas no celular, com legenda nas pontas ("Nada provável" e "Muito provável"). O toque **seleciona** e um botão "Enviar avaliação" **confirma**: protege a Sônia de um toque acidental. Até o ticket 23, era nesse momento que a resposta era gravada; desde o ticket 24, cada resposta é gravada no toque, em segundo plano, e a confirmação da nota conclui a avaliação. Quem para antes deixa as respostas que deu, que contam nas médias e nas notas baixas, e não no NPS.
 5. **Complemento.** Depende da classificação devolvida pelo mock:
    - **Baixa ou baixíssima (D07):** "Quer contar o que aconteceu?" (comentário com tipo: elogio, reclamação, sugestão ou outro) e "Quer que o hospital entre em contato?" (telefone com máscara brasileira e consentimento explícito, nunca marcado de antemão, dizendo quem verá o número).
@@ -215,14 +218,15 @@ Os rostinhos precisam ser **emojis coloridos**, não ícones de linha. Pessoas d
 
 A cor nos botões do NPS é opcional. Se usar, siga a mesma lógica dos rostinhos.
 
-## 8. Modo totem (`/totem/:setor`)
+## 8. Modo totem (`/totem/:setor` e `/totem`)
 
 Mesma pesquisa, com estas diferenças (atende a Sônia, no tablet do hospital):
 
 - **Sem a etapa de data e turno:** vale a data de hoje e o turno do horário atual, calculado com os horários do mock (inclusive o turno da noite, que passa da meia-noite).
 - Canal enviado como `TOTEM`.
-- **Reinício automático** no agradecimento: contagem regressiva visível (15 s por padrão, vindo do mock) e um botão para começar uma nova avaliação na hora.
-- **Inatividade:** 60 s sem toque no meio da pesquisa mostra "Ainda está aí?"; sem resposta em 10 s, volta ao início.
+- **Reinício automático** no agradecimento: contagem regressiva visível (15 s por padrão; o tempo vem da API, e o Super Admin o muda em Configurações, ticket 27) e um botão para começar uma nova avaliação na hora.
+- **Inatividade:** 60 s sem toque no meio da pesquisa (o padrão, também mudado em Configurações) mostra "Ainda está aí?"; sem resposta em 10 s, volta ao início. A conta é pela hora do último toque: se a tela apagou e os dois prazos passaram, a avaliação recomeça direto ao voltar, sem o aviso (ticket 26).
+- **Totem geral (`/totem`, ticket 26):** a pesquisa do `/avaliar` com estas mesmas regras, para o aparelho que atende todos os setores. A abertura é a escolha dos setores; os marcados e não enviados também somem por inatividade. Nos aparelhos do hospital, abre-se sempre um link de totem, e nunca o `/avaliar` ou o `/s/:setor`, que não recomeçam sozinhos.
 - Ao reiniciar, **todo o estado é apagado**. Nada da pesquisa vai para `localStorage`, `sessionStorage` ou URL: o próximo paciente não pode ver nada do anterior.
 - Tela cheia ao primeiro toque, tela sempre acesa (Screen Wake Lock, quando o navegador permitir) e sem zoom, seleção de texto ou rolagem acidental.
 - **O bloqueio de zoom vale só no totem.** Na pesquisa pelo celular, o zoom do navegador precisa continuar funcionando (acessibilidade).
@@ -264,11 +268,13 @@ Atende principalmente a Renata (Ouvidoria): ela domina planilhas e filtros, mas 
 ### Pedidos de retorno (`/painel/contatos`)
 
 - Lista com setor, data, classificação, comentário e telefone mascarado (ex.: `•••• 0042`).
-- Botão "Revelar telefone", só para quem tem `contatos:ver`, avisando que a ação fica registrada.
-- No MVP, todo pedido tem o status NOVO; o fluxo de status é da fase 2.
+- Abas "Na fila", "Comigo", "Em atendimento", "Encerrados" e "Todos", no endereço (ticket 25). Cada cartão diz a situação numa linha: na fila desde quando, com quem está ou quem encerrou, com o desfecho e a mensagem.
+- Quem vai ligar assume o pedido, registra cada ligação e encerra; quem não vai mais ligar devolve para a fila. O Super Admin libera o pedido de outra pessoa. "Ver histórico" mostra cada passo.
+- Botão "Revelar telefone", no pedido que está com a própria pessoa e, para o Super Admin, em todos, avisando que a ação fica registrada.
 
 ### Setores (`/painel/setores`)
 
+- No topo, o link geral (`/avaliar`), com o QR Code, e o link do totem geral (`/totem`), cada um com o botão de copiar.
 - Criar, editar (nome, slug, descrição), ativar e desativar. Slug repetido mostra erro de conflito (409).
 - Para cada setor: link da pesquisa, link do totem, botão para copiar e **QR Code pronto para imprimir** (folha com o QR, o nome do setor e um convite curto para avaliar).
 
@@ -284,20 +290,23 @@ Atende principalmente a Renata (Ouvidoria): ela domina planilhas e filtros, mas 
 ### Cadastros, usuários e telas de TV
 
 - **Categorias e turnos** (`/painel/cadastros`): listar, criar, editar e desativar.
-- **Usuários** (`/painel/usuarios`): criar com senha provisória (mostrada uma vez), editar nome e perfil, escolher setores, ativar e desativar, redefinir senha.
-- **Telas de TV** (`/painel/tv`): criar uma tela mostra o link com o token **uma única vez**, com botão de copiar; desativar faz o link parar de funcionar até a tela ser ativada de novo, e excluir tira a tela da lista e faz o link nunca mais abrir (ticket 17).
+- **Usuários** (`/painel/usuarios`): criar com o convite (desde o ticket 29: a mensagem pronta para o WhatsApp, com o link, e o código de 6 números, mostrados uma vez), gerar outro convite para quem ainda não criou a senha, editar nome e perfil, escolher setores, ativar e desativar, redefinir senha (que continua com a senha provisória, mostrada uma vez).
+- **Telas de TV** (`/painel/tv`): criar uma tela, ou "Gerar código" numa tela ativa, abre a janela do código (ticket 31): o endereço da TV, sem o `https://`, o código de 6 números em dois grupos, que vale 1 hora e uma vez só, o prazo no horário de Brasília e "Copiar instruções", com o texto pronto para quem instala a TV. O código aparece **uma única vez**; o link com o token, só na tela nova, em "Prefere o link?". A lista mostra o código pendente. Desativar pausa a tela até ela ser ativada de novo, e excluir tira a tela da lista e faz a TV nunca mais abrir (ticket 17). Trocar de aparelho ou cortar um acesso que caiu em mãos erradas é gerar outro código, sem excluir a tela.
 - **Escalas** (`/painel/escalas`): enviar a planilha de escala do hospital, conferir a prévia (plantões por setor e turno, profissionais, linhas com problema e as mudanças propostas nos turnos e nos setores), escolher o que aplicar e confirmar; baixar o modelo da planilha; ver as escalas importadas. A avaliação fica ligada à equipe do plantão, nunca a um profissional sozinho (ticket 23).
+- **Configurações** (`/painel/configuracoes`, ticket 27): o que vale para o hospital inteiro, uma seção por assunto, cada uma com o seu "Salvar". Começa com os dois tempos do totem, em segundos, com a faixa e o padrão que a API manda, o "Voltar ao padrão" e o aviso de quando a mudança vale. O ticket 28 acrescenta as seções "Notas" (a nota baixa e a baixíssima da nota de 0 a 10 e das de 1 a 5, e até qual nota perguntar o motivo) e "Textos" (o tamanho máximo do que o paciente escreve). Elas mexem nas avaliações, então cada uma abre com o aviso em destaque de só mudar com certeza do que está fazendo. As notas se escolhem numa lista com a faixa da API, o "Como fica" diz as faixas em palavras enquanto a pessoa escolhe, e mudar um limite pede a confirmação, com o antes e o depois e os efeitos. A ajuda dos indicadores, a Ajuda da pesquisa e a prévia de Perguntas passam a mostrar os números de agora, lidos da API.
 
-## 10. TV Wall (`/tv#<token>`)
+## 10. TV Wall (`/tv`)
 
 Tela pública, em corredores e recepções.
 
-- Token lido da parte da URL depois do `#`. Token inválido ou tela desativada ou excluída mostra uma mensagem simples, sem detalhe técnico.
+- **Pôr no ar é digitar um código** (ticket 31): `/tv` sem token mostra a tela do código, para o controle remoto (as setas, o OK e as teclas de número), com um teclado próprio, sem campo de texto. No sexto número a TV entra no ar sozinha, em tela cheia, e guarda o token da ativação no `localStorage`, a única coisa que o front guarda no navegador: ao recarregar ou religar, volta direto para os números. O link `/tv#<token>` continua abrindo e vale mais que o acesso guardado.
+- Tela desativada, excluída ou que passou para outra TV mostra "Esta tela não está ativa", com o motivo provável e "Digitar outro código", sem detalhe técnico, e continua tentando: se a tela for ativada de novo, volta sozinha.
+- Abre também nos navegadores das Smart TVs desde 2018 (Chromium 53): o build gera uma versão do JavaScript só para eles e reescreve o CSS na forma que eles entendem, e as duas telas da TV usam só o que eles têm (flex com margens, `:focus`, bordas e tamanhos com alternativa). Ver o `AGENTS.md`, em "Navegadores antigos".
 - Tela cheia, tema escuro, números grandes, legíveis a alguns metros.
 - Alterna a cada 15 s entre: visão geral (NPS e total dos últimos 30 dias, e não do mês corrente, para a TV não ficar vazia no começo de cada mês), NPS por setor, evolução e destaques positivos. Algum indicador discreto de qual visão está na tela e quanto falta para a próxima.
 - Atualiza os dados a cada 30 s. Se a rede cair, mantém os últimos números e mostra o horário da última atualização.
 - **Nunca mostra comentários, reclamações, telefones ou qualquer dado pessoal.** O mock da TV nem devolve esses campos.
-- Precisa ficar bem em TV Full HD e 4K, deitada.
+- Precisa ficar bem em TV HD, Full HD e 4K, deitada.
 
 ## 11. Dispositivos e responsividade
 
@@ -310,7 +319,7 @@ Tudo precisa funcionar no celular, no tablet e no computador. Nenhuma tela pode 
 | Tablet deitado | 1024×768, 1280×800 | Totem, painel |
 | Totem vertical | 1080×1920 | Totem |
 | Computador | 1366×768, 1440×900, 1920×1080 | Painel (Renata) |
-| TV | 1920×1080, 3840×2160 | TV Wall |
+| TV | 1280×720, 1920×1080, 3840×2160 | TV Wall e a tela do código |
 
 - A pesquisa é desenhada primeiro para o celular e cresce para as outras telas, sem esticar botões até ficarem estranhos em tela grande.
 - No painel em tela pequena, tabelas viram cartões ou rolam dentro do próprio bloco, e os gráficos se ajustam à largura.

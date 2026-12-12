@@ -153,7 +153,7 @@ describe('sugestões do comentário no fim da pesquisa, de todos os setores', ()
   })
 })
 
-describe('limite do motivo, para a prévia', () => {
+describe('limites da pesquisa, para a prévia e a Ajuda', () => {
   const setor = (
     perguntas: { id: number; tipo: 'ESCALA_1_5' | 'SIM_NAO'; motivo: { ateNota: number } | null }[],
   ) => ({
@@ -163,7 +163,7 @@ describe('limite do motivo, para a prévia', () => {
     perguntas: perguntas.map((p) => ({ ...p, texto: 'Pergunta', opcoes: null })),
   })
 
-  it('vem da pergunta de 1 a 5 da pesquisa geral, sem a sessão do painel', async () => {
+  it('vêm da pesquisa geral, sem a sessão do painel: o motivo, da pergunta de 1 a 5, e o tamanho dos textos', async () => {
     falsa.rotas.set(PESQUISA_GERAL, (pedido) => {
       expect(pedido.headers.get('Authorization')).toBeNull()
       return json(200, {
@@ -172,18 +172,27 @@ describe('limite do motivo, para a prévia', () => {
             setor([{ id: 1, tipo: 'SIM_NAO', motivo: null }]),
             setor([{ id: 2, tipo: 'ESCALA_1_5', motivo: { ateNota: 3 } }]),
           ],
+          textoLimiteCaracteres: 750,
         },
       })
     })
-    await expect(perguntas.buscarLimiteDoMotivo()).resolves.toBe(3)
+    await expect(perguntas.buscarLimitesDaPesquisa()).resolves.toEqual({
+      motivoAteNota: 3,
+      limiteDeLetras: 750,
+    })
     await falsa.conferirChamada(PESQUISA_GERAL)
   })
 
-  it('sem nenhuma pergunta de 1 a 5 aberta, não há limite', async () => {
+  it('sem nenhuma pergunta de 1 a 5 aberta, não há limite do motivo, e o tamanho dos textos vem do mesmo jeito', async () => {
     falsa.rotas.set(PESQUISA_GERAL, () =>
-      json(200, { data: { setores: [setor([{ id: 1, tipo: 'SIM_NAO', motivo: null }])] } }),
+      json(200, {
+        data: { setores: [setor([{ id: 1, tipo: 'SIM_NAO', motivo: null }])], textoLimiteCaracteres: 200 },
+      }),
     )
-    await expect(perguntas.buscarLimiteDoMotivo()).resolves.toBeNull()
+    await expect(perguntas.buscarLimitesDaPesquisa()).resolves.toEqual({
+      motivoAteNota: null,
+      limiteDeLetras: 200,
+    })
   })
 })
 

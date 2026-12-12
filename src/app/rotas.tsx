@@ -8,9 +8,11 @@ import { ErroInesperado, NaoEncontrada, Raiz } from './Raiz'
 const PesquisaPage = lazy(() => import('@/features/pesquisa/pages/PesquisaPage'))
 const PesquisaGeralPage = lazy(() => import('@/features/pesquisa/pages/PesquisaGeralPage'))
 const TotemPage = lazy(() => import('@/features/pesquisa/pages/TotemPage'))
+const TotemGeralPage = lazy(() => import('@/features/pesquisa/pages/TotemGeralPage'))
 const TvPage = lazy(() => import('@/features/tv-wall/pages/TvPage'))
 const LoginPage = lazy(() => import('@/features/auth/pages/LoginPage'))
 const SenhaPage = lazy(() => import('@/features/auth/pages/SenhaPage'))
+const ConvitePage = lazy(() => import('@/features/auth/pages/ConvitePage'))
 const PainelLayout = lazy(() => import('@/components/layout/PainelLayout'))
 const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'))
 const RespostasPage = lazy(() => import('@/features/respostas/pages/RespostasPage'))
@@ -23,6 +25,7 @@ const UsuariosPage = lazy(() => import('@/features/usuarios/pages/UsuariosPage')
 const EscalasPage = lazy(() => import('@/features/escalas/pages/EscalasPage'))
 const TelasTvPage = lazy(() => import('@/features/tv-wall/pages/TelasTvPage'))
 const AuditoriaPage = lazy(() => import('@/features/auditoria/pages/AuditoriaPage'))
+const ConfiguracoesPage = lazy(() => import('@/features/configuracoes/pages/ConfiguracoesPage'))
 const AjudaPage = lazy(() => import('@/features/ajuda/pages/AjudaPage'))
 const ExigeSessao = lazy(() => import('./guards').then((m) => ({ default: m.ExigeSessao })))
 const ExigePermissao = lazy(() => import('./guards').then((m) => ({ default: m.ExigePermissao })))
@@ -46,8 +49,12 @@ export const rotas: RouteObject[] = [
       // o link geral, que substitui o do Google Forms: a pessoa escolhe os setores
       { path: '/avaliar', element: <PesquisaGeralPage /> },
       { path: '/totem/:setor', element: <TotemPage /> },
+      // a pesquisa geral no aparelho do hospital que atende todos os setores
+      { path: '/totem', element: <TotemGeralPage /> },
       { path: '/tv', element: <TvPage /> },
       { path: '/login', element: <LoginPage /> },
+      // quem recebeu o convite cria a própria senha; o token vem depois do #, como o da TV
+      { path: '/convite', element: <ConvitePage /> },
       {
         path: '/painel',
         element: <ExigeSessao />,
@@ -75,6 +82,7 @@ export const rotas: RouteObject[] = [
               { path: 'escalas', element: com(['escalas:gerenciar'], <EscalasPage />) },
               { path: 'tv', element: com(['tvwall:gerenciar'], <TelasTvPage />) },
               { path: 'auditoria', element: com(['auditoria:ver'], <AuditoriaPage />) },
+              { path: 'configuracoes', element: com(['configuracoes:gerenciar'], <ConfiguracoesPage />) },
               // a ajuda é de todos os perfis: cada seção aparece pelas permissões de quem lê
               { path: 'ajuda', element: <AjudaPage /> },
               { path: '*', element: <NaoEncontrada /> },
