@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { linkDaPesquisaGeral, linkDoConvite, linkDoTotemGeral, linkParaLer } from './links'
+import {
+  linkDaPesquisaGeral,
+  linkDaTelaDeTv,
+  linkDaTv,
+  linkDoConvite,
+  linkDoTotemGeral,
+  linkParaLer,
+} from './links'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -43,5 +50,17 @@ describe('linkDoConvite', () => {
 
   it('monta o link sobre outro endereço', () => {
     expect(linkDoConvite('aBc', 'http://localhost:5173')).toBe('http://localhost:5173/convite#aBc')
+  })
+})
+
+describe('linkDaTv e linkDaTelaDeTv', () => {
+  it('o endereço curto da TV é o /tv do endereço em que o painel está aberto, sem token', () => {
+    vi.stubGlobal('window', { location: { origin: 'https://fhdod.org.br' } })
+    expect(linkDaTv()).toBe('https://fhdod.org.br/tv')
+    expect(linkParaLer(linkDaTv())).toBe('fhdod.org.br/tv')
+  })
+
+  it('o link da tela leva o token depois do #', () => {
+    expect(linkDaTelaDeTv('jIWDi92T', 'http://localhost:5173')).toBe('http://localhost:5173/tv#jIWDi92T')
   })
 })

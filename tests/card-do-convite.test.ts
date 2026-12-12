@@ -129,8 +129,12 @@ describe('build', () => {
   })
 
   it('o convite é a mesma aplicação: os mesmos scripts e estilos do index.html', () => {
+    // cada HTML tem a sua entrada, de uma linha, que só importa o mesmo main.tsx (e a dos navegadores antigos, do
+    // plugin legacy); o resto é igual
     const recursos = (html: string) =>
-      [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1])
+      [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) =>
+        m[1]!.replace(/^\/assets\/(?:index|convite)(-legacy)?-[\w-]+\.js$/, 'entrada$1'),
+      )
     expect(recursos(ler('convite.html')).filter((r) => !r.includes('card-do-convite'))).toEqual(
       recursos(ler('index.html')),
     )

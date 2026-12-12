@@ -184,7 +184,12 @@ export type LimitesDeNota = Contrato['LimitesDeNota']
 
 // ---------- TV Wall: do contrato gerado ----------
 
-/** Uma TV do hospital. O token do link não volta na lista: só aparece ao criar a tela. */
+/**
+ * Uma TV do hospital. O token do link e o código não voltam na lista: só aparecem na resposta que os cria; do código
+ * pendente, a lista traz só até quando ele vale.
+ */
 export type TelaTv = Contrato['TelaTv']
 /** Os números gerais da TV, de todos os setores: só contagens e médias, sem comentário nem dado pessoal. */
 export type IndicadoresTv = Contrato['IndicadoresTv']
+/** O código de 6 números que põe a TV no ar, com até quando ele vale (ticket 31). */
+export type CodigoDaTelaTv = Contrato['CodigoDaTelaTv']

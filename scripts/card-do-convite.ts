@@ -100,6 +100,8 @@ export function cardDoConvite(env: Record<string, string | undefined>): Plugin {
     generateBundle: {
       order: 'post',
       handler(_opcoes, bundle) {
+        // a saída dos navegadores antigos (o plugin legacy) só tem JavaScript: os HTMLs saem na outra
+        if (!Object.keys(bundle).some((arquivo) => arquivo.endsWith('.html'))) return
         const html = bundle[HTML_DO_CONVITE]
         if (html?.type !== 'asset') return this.error(`O build não gerou o ${HTML_DO_CONVITE}.`)
         html.source = completarCard(String(html.source), origem)
