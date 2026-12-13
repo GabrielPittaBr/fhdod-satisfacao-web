@@ -1,5 +1,5 @@
 # Caddy do front: serve o build do Vite e repassa /api para a API, no mesmo domínio.
-# Gerar e rodar a imagem: README, em "Imagem Docker".
+# Gerar e rodar a imagem: docs/referencia.md, em "Imagem Docker".
 #
 # Variáveis de ambiente, lidas quando o Caddy sobe:
 #   DOMAIN        Domínio do site, como pesquisa.exemplo.com.br. Com um domínio, o Caddy emite e renova o
