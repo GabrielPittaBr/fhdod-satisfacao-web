@@ -90,6 +90,15 @@ Os tipos das rotas vêm só do `openapi.json` que a API gera: quando o contrato 
 | [Plano de Desenvolvimento](https://github.com/GabrielPittaBr/fhdod-satisfacao-api/blob/develop/docs/Plano%20de%20Desenvolvimento%20-%20FHDOD.md) | As regras de negócio, o contrato e a arquitetura, no repositório da API |
 | [`docs/tickets/`](docs/tickets/) e [`docs/registros/`](docs/registros/) | O que fazer, um ticket por arquivo, e o registro de cada etapa, com as decisões |
 
+## 👥 Autores
+
+<div align="center">
+
+| <img src="https://github.com/GabrielPittaBr.png" width="110" alt=""><br>**Gabriel Fernandes Pitta**<br>[@GabrielPittaBr](https://github.com/GabrielPittaBr) | <img src="https://github.com/BeFinkler.png" width="110" alt=""><br>**Bernardo Pedroso Finkler**<br>[@BeFinkler](https://github.com/BeFinkler) |
+|:--:|:--:|
+
+</div>
+
 <div align="center">
 <br>
 <sub>Feito para a <b>Fundação Hospitalar Dr. Oswaldo Diesel</b> · a API fica no <a href="https://github.com/GabrielPittaBr/fhdod-satisfacao-api">fhdod-satisfacao-api</a></sub>
