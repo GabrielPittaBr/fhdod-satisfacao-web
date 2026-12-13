@@ -1,4 +1,4 @@
-// A mensagem do convite: o texto que quem cria a conta copia e cola no WhatsApp (ticket 29).
+// A mensagem do convite: o texto que quem cria a conta manda no WhatsApp, ou por outro meio (ticket 29).
 //
 // Ela leva só o nome de quem recebe, o de quem convida, o link e o prazo. O código, o e-mail, o perfil e os
 // setores ficam de fora: o código é passado por outro caminho, para quem receber só o link não entrar, e o resto
@@ -39,6 +39,16 @@ export function mensagemDoConvite(
     `O link vale até ${diaEHoraDeBrasilia(validoAte, agora)} e só funciona uma vez. Não encaminhe esta mensagem.`,
   ].join('\n')
 }
+
+/**
+ * Abre o WhatsApp com a mensagem pronta, e a pessoa só escolhe a conversa. O texto vai inteiro codificado: o `#` do
+ * link do convite, solto, cortaria a mensagem ali.
+ */
+export const linkDoWhatsApp = (texto: string) => `https://wa.me/?text=${encodeURIComponent(texto)}`
+
+/** Abre o e-mail com a mensagem no corpo, sem destinatário: quem convida escolhe para quem vai. */
+export const linkDoEmail = (texto: string) =>
+  `mailto:?subject=${encodeURIComponent('Seu acesso ao painel da FHDOD')}&body=${encodeURIComponent(texto)}`
 
 /** O selo de quem ainda não criou a senha, na lista de usuários. `aviso` pinta o selo de âmbar. */
 export interface SeloDaSenha {

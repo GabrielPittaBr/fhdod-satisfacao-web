@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Usuario } from '@/lib/api/tipos'
-import { mensagemDoConvite, podeGerarConvite, primeiroNome, seloDaSenha } from './convite'
+import {
+  linkDoEmail,
+  linkDoWhatsApp,
+  mensagemDoConvite,
+  podeGerarConvite,
+  primeiroNome,
+  seloDaSenha,
+} from './convite'
 
 const agora = new Date('2026-12-11T12:00:00Z')
 const dados = {
@@ -46,6 +53,24 @@ describe('mensagemDoConvite', () => {
 
   it('sem nome, cumprimenta sem a vírgula', () => {
     expect(mensagemDoConvite({ ...dados, nome: '  ' }, agora)).toMatch(/^Olá! Aqui é Carlos Lima, da FHDOD\./)
+  })
+})
+
+describe('linkDoWhatsApp e linkDoEmail', () => {
+  const texto = mensagemDoConvite(dados, agora)
+
+  it('o WhatsApp recebe a mensagem inteira, com o # do link e as quebras de linha', () => {
+    const link = new URL(linkDoWhatsApp(texto))
+    expect(link.origin).toBe('https://wa.me')
+    expect(link.hash).toBe('')
+    expect(link.searchParams.get('text')).toBe(texto)
+  })
+
+  it('o e-mail sai sem destinatário, com o assunto e a mensagem inteira no corpo', () => {
+    const link = linkDoEmail(texto)
+    expect(link).toMatch(/^mailto:\?subject=/)
+    expect(link).not.toContain('#')
+    expect(decodeURIComponent(/body=(.*)$/.exec(link)![1])).toBe(texto)
   })
 })
 
