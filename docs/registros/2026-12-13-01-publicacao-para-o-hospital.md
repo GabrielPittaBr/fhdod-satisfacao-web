@@ -6,7 +6,7 @@
 
 ## O que foi feito
 
-- **README enxuto:** o que o front é, as quatro áreas, a "Publicação" (que manda para o roteiro da API e diz o que é deste repositório: o destino do `/api` no `vercel.json`, a imagem Docker gerada pelo compose da API e o "Testar sem senha", que só a API liga), o "Como rodar" e a documentação. Caiu de 378 para 80 linhas (de 30 KB para 6 KB), sem as badges.
+- **README enxuto:** o que o front é, as quatro áreas, a "Publicação" (que manda para o roteiro da API e diz o que é deste repositório: o destino do `/api` no `vercel.json`, a imagem Docker gerada pelo compose da API e o "Testar sem senha", que só a API liga), o "Como rodar" e a documentação. Caiu de 378 para cerca de 95 linhas, com as badges das tecnologias.
 - **`docs/referencia.md`, novo:** o que saiu do README e se consulta de vez em quando: os endereços de cada tela, os dados de demonstração e o caminho sem eles, a TV no ar, as falhas, o `.env`, os tipos do contrato, a imagem Docker, o que o Caddy responde e a hospedagem estática.
 - **`CLAUDE.md`:** não carrega mais o `AGENTS.md` sozinho. Diz ao Claude Code que publicar é seguir o README da API, e que mudar o código pede ler o `AGENTS.md` antes.
 - **Referências ao README antigo** trocadas pelo `docs/referencia.md` e pelo `docs/demonstracao.md` da API: `AGENTS.md`, `Caddyfile` e `Dockerfile`.
