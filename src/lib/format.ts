@@ -70,16 +70,43 @@ export const decimal = (valor: number) =>
 /** NPS com sinal: +51, 0, −12 */
 export const npsComSinal = (nps: number) => (nps > 0 ? `+${nps}` : nps < 0 ? `−${Math.abs(nps)}` : '0')
 
-const conjuncao = new Intl.ListFormat('pt-BR', { style: 'long', type: 'conjunction' })
+// O Intl.ListFormat só existe desde o Chromium 72. Sem ele (os navegadores das TVs mais antigas, que também
+// carregam este arquivo), a lista sai montada à mão, com as mesmas partes: sem o teste, a tela da TV quebrava ao
+// abrir, antes de desenhar qualquer coisa.
+const conjuncao =
+  typeof Intl.ListFormat === 'function'
+    ? new Intl.ListFormat('pt-BR', { style: 'long', type: 'conjunction' })
+    : null
+
+type ParteDaLista = { type: 'element' | 'literal'; value: string }
+
+/** As partes de "A, B e C", como o Intl.ListFormat as dá em português. */
+function partesNaMao(nomes: readonly string[]): ParteDaLista[] {
+  return nomes.flatMap((value, i): ParteDaLista[] => {
+    const separador = i === nomes.length - 2 ? ' e ' : i < nomes.length - 2 ? ', ' : null
+    return separador
+      ? [
+          { type: 'element', value },
+          { type: 'literal', value: separador },
+        ]
+      : [{ type: 'element', value }]
+  })
+}
 
 /**
  * "Raio-X, Laboratório e Internação" em partes: os nomes e os separadores. Assim a tela pode impedir a quebra
  * de linha dentro de um nome (o hífen de "Raio-X" quebraria).
  */
-export const partesDaLista = (nomes: string[]) => conjuncao.formatToParts(nomes)
+export const partesDaLista = (nomes: string[]) =>
+  conjuncao ? conjuncao.formatToParts(nomes) : partesNaMao(nomes)
 
 /** "Raio-X, Laboratório e Internação" */
-export const listaPorExtenso = (nomes: readonly string[]) => conjuncao.format(nomes)
+export const listaPorExtenso = (nomes: readonly string[]) =>
+  conjuncao
+    ? conjuncao.format(nomes)
+    : partesNaMao(nomes)
+        .map((parte) => parte.value)
+        .join('')
 
 /** Máscara brasileira enquanto a pessoa digita: (51) 99999-0000 ou (51) 3333-0000. */
 export function mascararTelefone(valor: string) {
