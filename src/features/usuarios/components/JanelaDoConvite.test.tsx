@@ -20,10 +20,10 @@ const desenhar = (dados = DADOS) =>
 const mensagem = (html: string) => /<p[^>]*whitespace-pre-wrap[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1] ?? ''
 
 describe('a janela do convite', () => {
-  it('tem os dois passos, cada um com o botão de copiar', () => {
+  it('tem os dois passos: compartilhar a mensagem e copiar o código', () => {
     const html = desenhar()
     expect(html).toContain('1. Mande a mensagem')
-    expect(html).toContain('Copiar mensagem')
+    expect(html).toContain('Compartilhar mensagem')
     expect(html).toContain('2. Passe o código')
     expect(html).toContain('Copiar código')
   })

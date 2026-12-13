@@ -351,8 +351,11 @@ function Indicadores({ token, aoDigitarOutroCodigo }: { token: string; aoDigitar
           </ol>
           <p className={cn('ml-[2rem] flex items-center', consulta.isError && 'text-foreground')}>
             {consulta.isError && <WifiOff aria-hidden className="mr-[0.75rem] size-[2rem]" />}
-            {consulta.isError ? 'Sem conexão. Números das' : 'Atualizado às'}{' '}
-            {hora(new Date(consulta.dataUpdatedAt))}
+            {/* num span: no flex dos navegadores antigos das TVs, o espaço entre os dois textos sumia */}
+            <span>
+              {consulta.isError ? 'Sem conexão. Números das' : 'Atualizado às'}{' '}
+              {hora(new Date(consulta.dataUpdatedAt))}
+            </span>
           </p>
         </footer>
       </div>

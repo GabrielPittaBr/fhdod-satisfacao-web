@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest'
-import { dataHoraDeBrasilia, diaEHoraDeBrasilia, horaDeBrasilia, listaPorExtenso } from './format'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  dataHoraDeBrasilia,
+  diaEHoraDeBrasilia,
+  horaDeBrasilia,
+  listaPorExtenso,
+  partesDaLista,
+} from './format'
 
 describe('formatos brasileiros', () => {
   it('o dia e a hora de Brasília, qualquer que seja o fuso do aparelho', () => {
@@ -27,5 +33,28 @@ describe('dia e hora de Brasília, sem o ano', () => {
     expect(diaEHoraDeBrasilia('2025-12-28T17:20:00.000Z', agora)).toBe('28/12/2025 às 14:20')
     // ainda é 31/12/2026 em Brasília
     expect(diaEHoraDeBrasilia('2027-01-01T02:00:00.000Z', agora)).toBe('31/12 às 23:00')
+  })
+})
+
+describe('a lista por extenso nos navegadores sem o Intl.ListFormat (antes do Chromium 72)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  })
+
+  it('monta a mesma lista e as mesmas partes à mão, sem quebrar ao carregar', async () => {
+    // o Intl de verdade, sem o ListFormat: as outras partes do Intl continuam valendo
+    vi.stubGlobal('Intl', Object.create(Intl, { ListFormat: { value: undefined } }))
+    vi.resetModules()
+    const sem = await import('./format')
+    expect(sem.listaPorExtenso([])).toBe('')
+    expect(sem.listaPorExtenso(['Raio-X'])).toBe('Raio-X')
+    expect(sem.listaPorExtenso(['Raio-X', 'Laboratório'])).toBe('Raio-X e Laboratório')
+    expect(sem.listaPorExtenso(['Raio-X', 'Laboratório', 'Internação'])).toBe(
+      'Raio-X, Laboratório e Internação',
+    )
+    const nomes = ['Raio-X', 'Laboratório', 'Internação', 'Pediatria']
+    expect(sem.partesDaLista(nomes)).toEqual(partesDaLista(nomes))
+    expect(sem.listaPorExtenso(nomes)).toBe(listaPorExtenso(nomes))
   })
 })
