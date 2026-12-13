@@ -1,5 +1,5 @@
 # Imagem do front: o Caddy serve o build do Vite com HTTPS automático e repassa /api para a API.
-# Como gerar e rodar: README, em "Imagem Docker". As regras de cada endereço estão no Caddyfile.
+# Como gerar e rodar: docs/referencia.md, em "Imagem Docker". As regras de cada endereço estão no Caddyfile.
 
 # Estágio 1: o build, numa imagem completa do Node 26, a mesma versão do .nvmrc e do CI.
 FROM node:26 AS build
