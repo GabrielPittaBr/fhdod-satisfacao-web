@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { ErroDoFormulario } from '@/components/formulario'
 import { mensagemDeErro } from '@/lib/api/erro'
 import type { ContaDeDemonstracao } from '@/lib/api/tipos'
+import { listaPorExtenso } from '@/lib/format'
 import { O_QUE_O_PERFIL_FAZ, ROTULO_PERFIL } from '@/lib/rotulos'
 import { cn } from '@/lib/utils'
 import { buscarContasDeDemonstracao, entrarNaDemonstracao } from '../api'
@@ -10,7 +11,7 @@ import { buscarContasDeDemonstracao, entrarNaDemonstracao } from '../api'
 /** Quem é a conta: o nome e, para quem enxerga só alguns setores, quais. */
 function quemEntra({ nome, setores }: ContaDeDemonstracao) {
   if (setores.length === 0) return `Entra como ${nome}, com todos os setores`
-  return `Entra como ${nome}, com ${new Intl.ListFormat('pt-BR').format(setores.map((s) => s.nome))}`
+  return `Entra como ${nome}, com ${listaPorExtenso(setores.map((s) => s.nome))}`
 }
 
 /**

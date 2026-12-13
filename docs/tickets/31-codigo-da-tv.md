@@ -10,7 +10,7 @@ Junto com o ticket, a pedido do time, entrou uma quarta parte, que antes estava 
 
 **Bloqueado por:** API 37 — TV Wall: código de 6 números para ativar a tela ([GabrielPittaBr/fhdod-satisfacao-api#79](https://github.com/GabrielPittaBr/fhdod-satisfacao-api/issues/79)), `done` na `develop` de lá.
 
-**Status:** in-progress (falta a conferência num Chromium antigo: ver o [registro](../registros/2026-12-12-02-codigo-da-tv.md))
+**Status:** done
 
 **Critérios de aceite:**
 
@@ -46,7 +46,7 @@ Junto com o ticket, a pedido do time, entrou uma quarta parte, que antes estava 
 - [x] A tela da TV (o código e os indicadores) abre e funciona com o controle nos navegadores das TVs desde 2018: Chromium 53 (LG webOS 4) e mais novos, como o Chromium 56 das Samsung de 2018. Abaixo disso o navegador não tem variáveis de CSS, a base do Tailwind 4.
 - [x] O jeito é simples e fica no build, sem uma segunda versão das telas: os navegadores ficam numa lista só (`browserslist`, no `package.json`); o `@vitejs/plugin-legacy` gera uma versão do JavaScript só para os navegadores antigos, com o que falta neles, e os novos continuam baixando a de hoje; o CSS sai sem o que os antigos descartam por inteiro (camadas, media queries com `>=`, aninhamento e propriedades lógicas).
 - [x] As duas telas da TV não dependem do que não tem como ser traduzido para os navegadores antigos: grid, `gap` no flex, `:focus-visible`, `:is()` e `:where()`, `clamp()` e `min()` sem alternativa e tela cheia só sem prefixo.
-- [ ] Conferido num Chromium antigo de verdade, o mesmo motor das TVs: a tela do código e a dos indicadores, com as setas, o OK e os números.
+- [x] Conferido num Chromium antigo de verdade, o mesmo motor das TVs: a tela do código e a dos indicadores, com as setas, o OK e os números.
 - [x] Um teste do build impede a volta do que quebra os navegadores antigos.
 
 **Geral**
